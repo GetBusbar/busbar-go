@@ -1,0 +1,17 @@
+{{range .}}{{$opid := .OperationId}}
+{{range .Bodies}}
+{{if .IsSupported -}}
+{{$contentType := .ContentType -}}
+{{with .TypeDef $opid}}
+// {{.TypeName}} defines body for {{$opid}} for {{$contentType}} ContentType.
+{{- with .DeprecationComment}}
+//
+{{.}}
+{{- end}}
+{{/* Preserve custom JSON methods for every inline or referenced union wrapper. */}}
+{{$alias := or .IsAlias .Schema.UnionElements .Schema.HasCustomMarshalJSON -}}
+type {{.TypeName}} {{if $alias}}={{end}} {{.Schema.TypeDecl}}
+{{end}}
+{{end}}
+{{end}}
+{{end}}

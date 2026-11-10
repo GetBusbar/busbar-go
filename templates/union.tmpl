@@ -1,0 +1,178 @@
+{{range .Types}}
+    {{$typeName := .TypeName -}}
+    {{/* hook_settings_json.go projects and updates the public map directly. */ -}}
+    {{if eq $typeName "PatchHooksNameSettingsJSONBody"}}{{continue}}{{end -}}
+    {{$discriminator := .Schema.Discriminator}}
+    {{$schema := .Schema -}}
+    {{$checksVariant := or (eq $typeName "DeleteKeysId409JSONResponseBody") (eq $typeName "PatchKeysId409JSONResponseBody") (eq $typeName "PostKeysIdRotate409JSONResponseBody") (eq $typeName "ConfigSettingsMutationView") (eq $typeName "AuditEvidenceView") (eq $typeName "MetricFamily_Series_Item") (eq $typeName "LibraryCredentialView") -}}
+    {{$closedVariants := or (eq $typeName "ConfigInputLimit") (eq $typeName "PutConfigSettingsJSONBody") -}}
+    {{range .Schema.UnionElements}}
+        {{$stamp := $schema.DiscriminatorStampFor . -}}
+        // As{{ .Method }} returns the union data inside the {{$typeName}} as a {{.}}
+        func (t {{$typeName}}) As{{ .Method }}() ({{.}}, error) {
+            var body {{.}}
+            {{if $checksVariant -}}
+            if err := decodeValidatedUnionVariant(t.union, "{{$typeName}}", "{{.Method}}", &body); err != nil {
+                return body, err
+            }
+            return body, nil
+            {{else -}}
+            {{if or (eq $typeName "AuditRecipeValue") (eq $typeName "AuditRecipeElement") -}}
+            if err := validateAuditRecipe(t.union); err != nil {
+                return body, err
+            }
+            {{else if $closedVariants -}}
+            if err := validateClosedUnionVariant(t.union, "{{$typeName}}", "{{.Method}}", body); err != nil {
+                return body, err
+            }
+            {{else if eq $typeName "HookPosition" -}}
+            if err := validateHookPosition(t.union, "{{.Method}}"); err != nil {
+                return body, err
+            }
+            {{end -}}
+            err := json.Unmarshal(t.union, &body)
+            return body, err
+            {{end -}}
+        }
+
+        // From{{ .Method }} overwrites any union data inside the {{$typeName}} as the provided {{.}}
+        func (t *{{$typeName}}) From{{ .Method }} (v {{.}}) error {
+            {{if and $stamp $stamp.Property -}}
+                if err := setUnionJSON(&t.union, v, `{{$stamp.JSONPatch}}`); err != nil {
+                    return err
+                }
+                {{if $stamp.Property.IsPointer -}}
+                    var discriminator {{$stamp.Property.Schema.TypeDecl}} = "{{$stamp.Value}}"
+                    t.{{$stamp.Property.GoFieldName}} = &discriminator
+                {{else -}}
+                    t.{{$stamp.Property.GoFieldName}} = "{{$stamp.Value}}"
+                {{end -}}
+                return nil
+            {{else if and (eq $typeName "PutConfigSettingsJSONBody") (eq .Method "PutConfigSettingsJSONBody2") -}}
+                return setInstanceEditUnion(&t.union, v)
+            {{else -}}
+                return setUnionJSON(&t.union, v, {{if $stamp}}`{{$stamp.JSONPatch}}`{{else}}""{{end}})
+            {{end -}}
+        }
+
+        // Merge{{ .Method }} performs a merge with any union data inside the {{$typeName}}, using the provided {{.}}
+        func (t *{{$typeName}}) Merge{{ .Method }} (v {{.}}) error {
+            {{if and $stamp $stamp.Property -}}
+                if err := mergeUnionJSON(&t.union, v, `{{$stamp.JSONPatch}}`); err != nil {
+                    return err
+                }
+                {{if $stamp.Property.IsPointer -}}
+                    var discriminator {{$stamp.Property.Schema.TypeDecl}} = "{{$stamp.Value}}"
+                    t.{{$stamp.Property.GoFieldName}} = &discriminator
+                {{else -}}
+                    t.{{$stamp.Property.GoFieldName}} = "{{$stamp.Value}}"
+                {{end -}}
+                return nil
+            {{else if eq .Method "AuditRecipeElement1" -}}
+                return mergeAuditRecipeObject(&t.union, v)
+            {{else if eq $typeName "PutConfigSettingsJSONBody" -}}
+                return mergeConfigSettingsUnion(&t.union, v, {{if eq .Method "PutConfigSettingsJSONBody1"}}configSettingsDocument{{else if eq .Method "PutConfigSettingsJSONBody2"}}configSettingsInstance{{else}}configSettingsRoot{{end}})
+            {{else if or (eq $typeName "PutConfigSettingsJSONBody_0_Advanced") (eq $typeName "PutConfigSettingsJSONBody_0_Health") (eq $typeName "PutConfigSettingsJSONBody_0_Limits") (eq $typeName "PutConfigSettingsJSONBody_0_Routing") (eq $typeName "PutConfigSettingsJSONBody_0_Security") -}}
+                return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
+            {{else if or (eq $typeName "PutConfigSettingsJSONBody_0_AdminTls") (eq $typeName "PutConfigSettingsJSONBody_0_Tls") -}}
+                return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
+            {{else if eq $typeName "PutConfigSettingsJSONBody_0_Store" -}}
+                return mergeRootStoreSectionUnion(&t.union, v)
+            {{else if eq $typeName "ConfigInputLimit" -}}
+                return mergeConfigInputLimitUnion(&t.union, v)
+            {{else if $checksVariant -}}
+                return mergeUnionVariant(&t.union, v, "{{$typeName}}", "{{.Method}}")
+            {{else -}}
+                {{if eq .Method "HookPositionWord" -}}
+                if err := validateHookPositionWord(v); err != nil {
+                    return err
+                }
+                {{end -}}
+                return mergeUnionJSON(&t.union, v, {{if $stamp}}`{{$stamp.JSONPatch}}`{{else}}""{{end}})
+            {{end -}}
+        }
+    {{end}}
+
+    {{if $discriminator}}
+        func (t {{.TypeName}}) Discriminator() (string, error) {
+            var discriminator struct {
+                Discriminator string {{$discriminator.JSONTag}}
+            }
+            err := json.Unmarshal(t.union, &discriminator)
+            return discriminator.Discriminator, err
+        }
+
+        {{$cases := $schema.DiscriminatorCases -}}
+        {{if $cases}}
+            func (t {{.TypeName}}) ValueByDiscriminator() (interface{}, error) {
+                discriminator, err := t.Discriminator()
+                if err != nil {
+                    return nil, err
+                }
+                switch discriminator{
+                    {{range $cases -}}
+                        case "{{.Value}}":
+                            return t.As{{.Method}}()
+                    {{end -}}
+                    default:
+                        return nil, errors.New("unknown discriminator value: "+discriminator)
+                }
+            }
+        {{end}}
+    {{end}}
+
+    {{if not .Schema.HasAdditionalProperties}}
+
+    func (t {{.TypeName}}) MarshalJSON() ([]byte, error) {
+        {{if ne 0 (len .Schema.Properties) -}}
+            b, err := t.union.MarshalJSON()
+            if err != nil {
+                return nil, err
+            }
+            object := make(map[string]json.RawMessage)
+            if t.union != nil {
+              err = json.Unmarshal(b, &object)
+              if err != nil {
+                return nil, err
+              }
+            }
+            {{range .Schema.Properties}}
+            {{if .RequiresNilCheck}}if t.{{.GoFieldName}} != nil { {{end}}
+                object["{{.JsonFieldName}}"], err = json.Marshal(t.{{.GoFieldName}})
+                if err != nil {
+                    return nil, fmt.Errorf("error marshaling '{{.JsonFieldName}}': %w", err)
+                }
+            {{if .RequiresNilCheck}} }{{end}}
+            {{end -}}
+            b, err = json.Marshal(object)
+            return b, err
+        {{else -}}
+            return marshalOwnedRawJSON(t.union)
+        {{end -}}
+    }
+
+    func (t *{{.TypeName}}) UnmarshalJSON(b []byte) error {
+        staged := *t
+        {{/* Keep the nil state without reusing bytes shared by copies of the union. */ -}}
+        staged.union = t.union[:0:0]
+        if err := staged.union.UnmarshalJSON(b); err != nil {
+            return err
+        }
+        {{if ne 0 (len .Schema.Properties) -}}
+            object := make(map[string]json.RawMessage)
+            if err := json.Unmarshal(b, &object); err != nil {
+                return err
+            }
+            {{range .Schema.Properties}}
+                if raw, found := object["{{.JsonFieldName}}"]; found {
+                    if err := decodeReplacementField(raw, &staged.{{.GoFieldName}}); err != nil {
+                        return fmt.Errorf("error reading '{{.JsonFieldName}}': %w", err)
+                    }
+                }
+            {{end}}
+        {{end -}}
+        *t = staged
+        return nil
+    }
+    {{end}}
+{{end}}

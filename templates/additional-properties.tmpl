@@ -1,0 +1,173 @@
+{{range .Types}}
+{{$createKey := eq .TypeName "CreateKeyReq"}}
+{{$createdKeyView := eq .TypeName "CreatedKeyView"}}
+
+// Getter for additional properties for {{.TypeName}}. Returns the specified
+// element and whether it was found
+func (a {{.TypeName}}) Get(fieldName string) (value busbarAdditionalPropertyValue, found bool) {
+    if a.AdditionalProperties != nil {
+        value, found = a.AdditionalProperties[fieldName]
+    }
+    return
+}
+
+// Setter for additional properties for {{.TypeName}}
+func (a *{{.TypeName}}) Set(fieldName string, value busbarAdditionalPropertyValue) {
+    if a.AdditionalProperties == nil {
+        a.AdditionalProperties = make(map[string]busbarAdditionalPropertyValue)
+    }
+    a.AdditionalProperties[fieldName] = value
+}
+
+{{if and (ne .TypeName "UpdateKeyReq") (eq 0 (len .Schema.UnionElements)) -}}
+// Override default JSON handling for {{.TypeName}} to handle AdditionalProperties
+{{- $snapshot := or (eq .TypeName "AuditChainRecordView") (eq .TypeName "CreatedKeyView") (eq .TypeName "KeyView") (eq .TypeName "RotatedKeyView")}}
+{{- $keyGrants := or (eq .TypeName "CreateKeyReq") (eq .TypeName "CreatedKeyView") (eq .TypeName "KeyView") (eq .TypeName "RotatedKeyView")}}
+func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
+    {{- if $snapshot}}
+    var staged {{.TypeName}}
+    {{- else}}
+    staged := *a
+    {{- end}}
+    {{- if $keyGrants}}
+    var decoded map[string]busbarAdditionalPropertyValue
+    err := visitJSONObject(b, func(fieldName string, raw json.RawMessage) error {
+        var err error
+        switch fieldName {
+        {{- range .Schema.Properties}}
+        case "{{.JsonFieldName}}":
+        {{- if or (eq .JsonFieldName "allow_caller_credential") (and $createKey (eq .JsonFieldName "issue"))}}
+        err = decodeNullableStringList(raw, &staged.{{.GoFieldName}})
+        {{- else if eq .JsonFieldName "labels"}}
+        {{- if $createKey}}
+        err = decodeNullableStringMap(raw, &staged.{{.GoFieldName}})
+        {{- else}}
+        err = decodeStringMap(raw, &staged.{{.GoFieldName}})
+        {{- end}}
+        {{- else if eq .JsonFieldName "admin"}}
+        {{- if $createKey}}
+        err = decodeNullableAdminReq(raw, &staged.{{.GoFieldName}})
+        {{- else}}
+        err = decodeNullableKeyAdminView(raw, &staged.{{.GoFieldName}})
+        {{- end}}
+        {{- else if eq .JsonFieldName "credentials"}}
+        err = decodeNonNullStructSlice(raw, &staged.{{.GoFieldName}})
+        {{- else if and $createdKeyView (eq .JsonFieldName "issued")}}
+        err = decodeNullableNonNullStructSlice(raw, &staged.{{.GoFieldName}})
+        {{- else}}
+        err = decodeReplacementField(raw, &staged.{{.GoFieldName}})
+        {{- end}}
+        {{- end}}
+        default:
+            {{- if $createKey}}
+            if !isKeyGrantName(fieldName) {
+                return fmt.Errorf("invalid key grant field %q", fieldName)
+            }
+            {{- end}}
+            var fieldVal busbarAdditionalPropertyValue
+            if err := decodeNullableStringList(raw, &fieldVal); err != nil {
+                {{- if not $createKey}}
+                if !isKeyGrantName(fieldName) {
+                    return nil
+                }
+                {{- end}}
+                return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+            }
+            if decoded == nil {
+                decoded = make(map[string]busbarAdditionalPropertyValue)
+            }
+            decoded[fieldName] = fieldVal
+        }
+        if err != nil {
+            return fmt.Errorf("error reading '%s': %w", fieldName, err)
+        }
+        return nil
+    })
+    if err != nil {
+        return err
+    }
+    if decoded != nil {
+    {{- else}}
+    object := make(map[string]json.RawMessage)
+	err := json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+{{range .Schema.Properties}}
+    if raw, found := object["{{.JsonFieldName}}"]; found {
+        err = decodeReplacementField(raw, &staged.{{.GoFieldName}})
+        if err != nil {
+            return fmt.Errorf("error reading '{{.JsonFieldName}}': %w", err)
+        }
+        delete(object, "{{.JsonFieldName}}")
+    }
+{{end}}
+    if len(object) != 0 {
+        decoded := make(map[string]busbarAdditionalPropertyValue, len(object))
+        {{- if and (eq .TypeName "AuditChainRecordView") (eq .Schema.AdditionalPropertiesType.TypeDecl "AuditRecipeValue")}}
+        for fieldName, fieldBuf := range object {
+            // RawMessage already owns a copy of the value. The audit union
+            // stores the same bytes verbatim.
+            decoded[fieldName] = AuditRecipeValue{union: fieldBuf}
+        }
+        {{- else}}
+        for _, fieldName := range sortedRawObjectKeys(object) {
+            fieldBuf := object[fieldName]
+            var fieldVal busbarAdditionalPropertyValue
+            err := json.Unmarshal(fieldBuf, &fieldVal)
+            if err != nil {
+                return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+            }
+            decoded[fieldName] = fieldVal
+        }
+        {{- end}}
+    {{- end}}
+        {{- if $snapshot}}
+        staged.AdditionalProperties = decoded
+        {{- else}}
+        if staged.AdditionalProperties == nil {
+            staged.AdditionalProperties = decoded
+        } else {
+            for fieldName, fieldVal := range decoded {
+                staged.AdditionalProperties[fieldName] = fieldVal
+            }
+        }
+        {{- end}}
+    }
+    *a = staged
+	return nil
+}
+
+// Override default JSON handling for {{.TypeName}} to handle AdditionalProperties
+func (a {{.TypeName}}) MarshalJSON() ([]byte, error) {
+    var err error
+    object := make(map[string]json.RawMessage)
+{{range .Schema.Properties}}
+{{if .RequiresNilCheck}}if a.{{.GoFieldName}} != nil { {{end}}
+    object["{{.JsonFieldName}}"], err = json.Marshal(a.{{.GoFieldName}})
+    if err != nil {
+        return nil, fmt.Errorf("error marshaling '{{.JsonFieldName}}': %w", err)
+    }
+{{if .RequiresNilCheck}} }{{end}}
+{{end}}
+    for fieldName, field := range a.AdditionalProperties {
+        {{- if $createKey}}
+        if !isKeyGrantName(fieldName) {
+            return nil, fmt.Errorf("invalid key grant field %q", fieldName)
+        }
+        {{- end}}
+        {{- if .Schema.Properties}}
+        switch fieldName {
+        case {{range $i, $prop := .Schema.Properties}}{{if $i}}, {{end}}{{.JsonFieldName | toGoString}}{{end}}:
+            return nil, fmt.Errorf("additional property %q conflicts with a declared field", fieldName)
+        }
+        {{- end}}
+		object[fieldName], err = json.Marshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return json.Marshal(object)
+}
+{{end}}
+{{end}}

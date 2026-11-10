@@ -1,0 +1,527 @@
+// RequestEditorFn modifies a request before it is sent. An editor may replace
+// req.Body or wrap the body it receives. The client closes displaced bodies
+// after use. Use SetRequestBody to set a replacement body, content length,
+// and a replay factory for redirects that resend the body.
+type RequestEditorFn func(ctx context.Context, req *http.Request) error
+
+// Doer performs HTTP requests.
+//
+// The standard http.Client implements this interface and owns the request
+// body: its transport may still read the body after Do returns, then closes it.
+// A custom doer that delegates to an http.Client or http.RoundTripper must
+// declare that ownership with a ClosesRequestBody() bool method returning true.
+// Otherwise the client closes an editor-replaced body as soon as Do returns, so
+// a doer without that method must finish using the body before returning.
+type HttpRequestDoer interface {
+	Do(req *http.Request) (*http.Response, error)
+}
+
+{{$clientTypeName := opts.OutputOptions.ClientTypeName -}}
+
+// {{ $clientTypeName }} which conforms to the OpenAPI3 specification for this service.
+type {{ $clientTypeName }} struct {
+	// The endpoint of the server conforming to this interface, with scheme,
+	// https://api.deepmap.com for example. This can contain a path relative
+	// to the server, such as https://api.deepmap.com/dev-test, and all the
+	// paths in the swagger spec will be appended to the server.
+	Server string
+
+	// Doer for performing requests, typically a *http.Client with any
+	// customized settings, such as certificate chains.
+	Client HttpRequestDoer
+
+	// A list of callbacks for modifying requests which are generated before sending over
+	// the network.
+	RequestEditors []RequestEditorFn
+
+	serverURLs serverURLCache
+}
+
+// ClientOption allows setting custom parameters during construction
+type ClientOption func(*{{ $clientTypeName }}) error
+
+// Creates a new {{ $clientTypeName }}, with reasonable defaults
+func NewClient(server string, opts ...ClientOption) (*{{ $clientTypeName }}, error) {
+    // create a client with sane default values
+    client := {{ $clientTypeName }}{
+        Server: server,
+    }
+    // mutate client and add all optional params
+    for _, o := range opts {
+        if o == nil {
+            return nil, fmt.Errorf("client option is nil")
+        }
+        if err := o(&client); err != nil {
+            return nil, err
+        }
+    }
+    for i, editor := range client.RequestEditors {
+        if editor == nil {
+            return nil, fmt.Errorf("request editor at index %d is nil", i)
+        }
+    }
+    client.Server = normalizeClientServer(client.Server)
+    // create httpClient, if not already present
+    if client.Client == nil {
+        client.Client = newDefaultHTTPClient()
+    } else if isTypedNilDoer(client.Client) {
+        return nil, fmt.Errorf("HTTP request doer is a typed nil")
+    }
+    return &client, nil
+}
+
+// WithHTTPClient allows overriding the default Doer, which is
+// automatically created using http.Client. This is useful for tests. A doer
+// that wraps an http.Client must implement ClosesRequestBody() bool and return
+// true; see HttpRequestDoer.
+func WithHTTPClient(doer HttpRequestDoer) ClientOption {
+	return func(c *{{ $clientTypeName }}) error {
+		c.Client = doer
+		return nil
+	}
+}
+
+// WithRequestEditorFn allows setting up a callback function, which will be
+// called right before sending the request. This can be used to mutate the request.
+func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
+	return func(c *{{ $clientTypeName }}) error {
+		if fn == nil {
+			return fmt.Errorf("request editor is nil")
+		}
+		c.RequestEditors = append(c.RequestEditors, fn)
+		return nil
+	}
+}
+
+// The interface specification for the client above.
+type ClientInterface interface {
+{{range . -}}
+{{$hasParams := .RequiresParamObject -}}
+{{$pathParams := .PathParams -}}
+{{$opid := .OperationId -}}
+{{$parent := . -}}
+{{$deprecationComment := .DeprecationComment -}}
+    {{ if .HasBody }}
+        {{ .GenerateFunctionComment $opid "WithBody" false }}
+    {{ else -}}
+        {{ .GenerateFunctionComment $opid "" false }}
+    {{ end -}}
+    {{with $deprecationComment}}//
+    {{.}}
+    {{end -}}{{$opid}}{{if .HasBody}}WithBody{{end}}(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}, reqEditors... RequestEditorFn) (*http.Response, error)
+{{range .Bodies}}
+    {{if .IsSupportedByClient -}}
+    {{ .GenerateFunctionComment $opid $parent .Suffix false }}
+    {{with $deprecationComment}}//
+    {{.}}
+    {{end -}}{{$opid}}{{.Suffix}}(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody, reqEditors... RequestEditorFn) (*http.Response, error)
+    {{end -}}
+{{end}}{{/* range .Bodies */}}
+{{end}}{{/* range . $opid := .OperationId */}}
+}
+
+
+{{/* Generate client methods */}}
+{{range . -}}
+{{$hasParams := .RequiresParamObject -}}
+{{$pathParams := .PathParams -}}
+{{$opid := .OperationId -}}
+{{$parent := . -}}
+
+{{ if .HasBody }}
+    {{ .GenerateFunctionComment $opid "WithBody" false }}
+{{ else }}
+    {{ .GenerateFunctionComment $opid "" false }}
+{{ end -}}
+{{with .DeprecationComment}}{{.}}
+{{end -}}func (c *{{ $clientTypeName }}) {{$opid}}{{if .HasBody}}WithBody{{end}}(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}, reqEditors... RequestEditorFn) (*http.Response, error) {
+    req, err := new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx, &c.serverURLs, c.Server{{genParamNames .PathParams}}{{if $hasParams}}, params{{end}}{{if .HasBody}}, contentType, body{{end}})
+    if err != nil {
+        {{- if .HasBody}}
+        if closer, ok := body.(io.Closer); ok {
+            _ = closer.Close()
+        }
+        {{- end}}
+        return nil, err
+    }
+    requireContext(ctx)
+    return c.doWithEditors(ctx, req, reqEditors)
+}
+
+{{$deprecationComment := .DeprecationComment -}}
+{{range .Bodies}}
+{{if .IsSupportedByClient -}}
+{{ .GenerateFunctionComment $opid $parent .Suffix false }}
+{{with $deprecationComment}}{{.}}
+{{end -}}func (c *{{ $clientTypeName }}) {{$opid}}{{.Suffix}}(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody, reqEditors... RequestEditorFn) (*http.Response, error) {
+    req, err := new{{$opid}}Request{{.Suffix}}(ctx, &c.serverURLs, c.Server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, body)
+    if err != nil {
+        return nil, err
+    }
+    requireContext(ctx)
+    return c.doWithEditors(ctx, req, reqEditors)
+}
+{{end -}}{{/* if .IsSupported */}}
+{{end}}{{/* range .Bodies */}}
+{{end}}
+
+{{/* Generate request builders */}}
+{{range .}}
+{{$hasParams := .RequiresParamObject -}}
+{{$pathParams := .PathParams -}}
+{{$opid := .OperationId -}}
+
+{{range .Bodies}}
+{{if .IsSupportedByClient -}}
+// New{{$opid}}Request{{.Suffix}} calls the generic {{$opid}} builder with {{.ContentType}} body
+func New{{$opid}}Request{{.Suffix}}(server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody) (*http.Request, error) {
+    return new{{$opid}}Request{{.Suffix}}(context.Background(), nil, server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, body)
+}
+
+func new{{$opid}}Request{{.Suffix}}(ctx context.Context, cache *serverURLCache, server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody) (*http.Request, error) {
+    if ctx != nil {
+        if err := ctx.Err(); err != nil {
+            return nil, err
+        }
+    }
+    var bodyReader io.Reader
+    {{if .IsJSON -}}
+        {{with .TypeDef $opid -}}
+        {{/* Defined request structs use ordinary encoding/json externally. The SDK sends extensions through the base model's codec. */ -}}
+        {{$useBase := and .Schema.HasAdditionalProperties (not (or .IsAlias .Schema.UnionElements .Schema.HasCustomMarshalJSON)) -}}
+        buf, err := json.Marshal({{if $useBase}}{{.Schema.TypeDecl}}(body){{else}}body{{end}})
+        {{end -}}
+        if err != nil {
+            return nil, err
+        }
+        bodyReader = bytes.NewReader(buf)
+    {{else if eq .NameTag "Formdata" -}}
+        bodyStr, err := runtime.MarshalForm(body, nil)
+        if err != nil {
+            return nil, err
+        }
+        bodyReader = strings.NewReader(bodyStr.Encode())
+    {{else if eq .NameTag "Text" -}}
+        if stringer, ok := interface{}(body).(fmt.Stringer); ok {
+            bodyReader = strings.NewReader(stringer.String())
+        } else {
+        {{if .Schema.IsPrimitive -}}
+            bodyReader = strings.NewReader(fmt.Sprint(body))
+        {{else -}}
+            return nil, fmt.Errorf("text/plain is not supported for complex types, define a String() method on {{.Schema.TypeDecl}} to marshal it as text")
+        {{end -}}
+        }
+    {{end -}}
+    return new{{$opid}}RequestWithBody(ctx, cache, server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, {{.ContentType | toGoString}}, bodyReader)
+}
+{{end -}}
+{{end}}
+
+// New{{$opid}}Request{{if .HasBody}}WithBody{{end}} constructs an http.Request for the {{$opid}} method{{if .HasBody}}, with any body, and a specified content type{{end}}
+func New{{$opid}}Request{{if .HasBody}}WithBody{{end}}(server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}) (*http.Request, error) {
+    return new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(context.Background(), nil, server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}{{if .HasBody}}, contentType, body{{end}})
+}
+
+func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, cache *serverURLCache, server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}) (*http.Request, error) {
+{{- $hasRequiredQueryParams := false}}
+{{- range .QueryParams}}
+    {{- if .Required}}{{$hasRequiredQueryParams = true}}{{end}}
+{{- end}}
+{{- if $hasRequiredQueryParams}}
+    if params == nil {
+        return nil, fmt.Errorf("{{$opid}}: missing required query parameters")
+    }
+{{end}}
+    var err error
+{{range $paramIdx, $param := .PathParams}}
+    var pathParam{{$paramIdx}} string
+    {{if .IsPassThrough}}
+    pathParam{{$paramIdx}} = {{.GoVariableName}}
+    {{end}}
+    {{if .IsJson}}
+    var pathParamBuf{{$paramIdx}} []byte
+    pathParamBuf{{$paramIdx}}, err = json.Marshal({{.GoVariableName}})
+    if err != nil {
+        return nil, err
+    }
+    pathParam{{$paramIdx}} = string(pathParamBuf{{$paramIdx}})
+    {{end}}
+    {{if .IsStyled}}
+    pathParam{{$paramIdx}}, err = runtime.StyleParamWithOptions("{{.Style}}", {{.Explode}}, "{{.ParamName}}", {{.GoVariableName}}, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "{{.SchemaType}}", Format: "{{.SchemaFormat}}"})
+    if err != nil {
+        return nil, err
+    }
+    {{end}}
+    if pathParam{{$paramIdx}} == "" {
+        return nil, fmt.Errorf("required path parameter %q must not be empty", {{printf "%q" .ParamName}})
+    }
+    pathParam{{$paramIdx}} = escapeDotPathParameter(pathParam{{$paramIdx}})
+{{end}}
+    serverURL, err := cache.parse(server)
+    if err != nil {
+        return nil, err
+    }
+
+    {{- /* OpenAPI operation paths start with /. A dot keeps resolution relative to the server. */}}
+
+    operationPath := busbarOperationPath({{printf "%q" (printf ".%s" .Path)}}{{range $paramIdx, $param := .PathParams}}, {{printf "%q" .ParamName}}, pathParam{{$paramIdx}}{{end}})
+
+    queryURL, err := serverURL.Parse(operationPath)
+    if err != nil {
+        return nil, err
+    }
+
+{{if .QueryParams}}
+    if params != nil {
+        {{- $needsValues := false}}{{range .QueryParams}}{{if or .IsPassThrough .IsJson}}{{$needsValues = true}}{{end}}{{end}}
+        {{- if $needsValues}}
+        // queryValues collects non-styled parameters (passthrough, JSON)
+        // that are safe to round-trip through url.Values.Encode().
+        queryValues := queryURL.Query()
+        {{- end}}
+        // rawQueryFragments collects pre-encoded query fragments from
+        // styled parameters, preserving literal commas as delimiters
+        // per the OpenAPI spec (e.g. "color=blue,black,brown").
+        rawQueryFragments := make([]string, 0, {{len .QueryParams}})
+            {{range .QueryParams}}
+            {{if eq .SchemaType "array"}}
+            if {{if .HasOptionalPointer}}params.{{.GoName}} != nil && {{end}}len({{if .HasOptionalPointer}}*{{end}}params.{{.GoName}}) > 0 {
+            {{else if .RequiresNilCheck}} if params.{{.GoName}} != nil { {{end}}
+            {{if .IsPassThrough}}
+            queryValues.Add("{{.ParamName}}", {{if .HasOptionalPointer}}*{{end}}params.{{.GoName}})
+            {{end}}
+            {{if .IsJson}}
+            if queryParamBuf, err := json.Marshal({{if .HasOptionalPointer}}*{{end}}params.{{.GoName}}); err != nil {
+                return nil, err
+            } else {
+                queryValues.Add("{{.ParamName}}", string(queryParamBuf))
+            }
+
+            {{end}}
+            {{if .IsStyled}}
+            if queryFrag, err := runtime.StyleParamWithOptions("{{.Style}}", {{.Explode}}, "{{.ParamName}}", {{if and .RequiresNilCheck .HasOptionalPointer}}*{{end}}params.{{.GoName}}, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "{{.SchemaType}}", Format: "{{.SchemaFormat}}"}); err != nil {
+                return nil, err
+            } else {
+                rawQueryFragments = append(rawQueryFragments, queryFrag)
+            }
+            {{end}}
+            {{if or .RequiresNilCheck (eq .SchemaType "array")}}}{{end}}
+        {{end}}
+        {{- if $needsValues}}
+        if encoded := queryValues.Encode(); encoded != "" {
+            rawQueryFragments = append(rawQueryFragments, encoded)
+        }
+        {{- else}}
+        // Without passthrough or JSON parameters, url.Values contributes only
+        // a query the resolved URL already carried, which is normally none.
+        if queryURL.RawQuery != "" {
+            if encoded := queryURL.Query().Encode(); encoded != "" {
+                rawQueryFragments = append(rawQueryFragments, encoded)
+            }
+        }
+        {{- end}}
+        queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+    }
+{{end}}{{/* if .QueryParams */}}
+    req, err := http.NewRequestWithContext(requestContext(ctx), {{.Method | httpMethodConstant}}, queryURL.String(), {{if .HasBody}}body{{else}}nil{{end}})
+    if err != nil {
+        return nil, err
+    }
+
+    {{if .HasBody}}req.Header.Add("Content-Type", contentType){{end}}
+{{ if .HeaderParams }}
+    if params != nil {
+    {{range $paramIdx, $param := .HeaderParams}}
+        {{if .RequiresNilCheck}} if params.{{.GoName}} != nil { {{end}}
+        var headerParam{{$paramIdx}} string
+        {{if .IsPassThrough}}
+        headerParam{{$paramIdx}} = {{if .HasOptionalPointer}}*{{end}}params.{{.GoName}}
+        {{end}}
+        {{if .IsJson}}
+        var headerParamBuf{{$paramIdx}} []byte
+        headerParamBuf{{$paramIdx}}, err = json.Marshal({{if .HasOptionalPointer}}*{{end}}params.{{.GoName}})
+        if err != nil {
+            return nil, err
+        }
+        headerParam{{$paramIdx}} = string(headerParamBuf{{$paramIdx}})
+        {{end}}
+        {{if .IsStyled}}
+        headerParam{{$paramIdx}}, err = runtime.StyleParamWithOptions("{{.Style}}", {{.Explode}}, "{{.ParamName}}", {{if .HasOptionalPointer}}*{{end}}params.{{.GoName}}, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "{{.SchemaType}}", Format: "{{.SchemaFormat}}"})
+        if err != nil {
+            return nil, err
+        }
+        {{end}}
+        req.Header.Set("{{.ParamName}}", headerParam{{$paramIdx}})
+        {{if .RequiresNilCheck}}}{{end}}
+    {{end}}
+    }
+{{- end }}{{/* if .HeaderParams */}}
+
+{{ if .CookieParams }}
+    if params != nil {
+    {{range $paramIdx, $param := .CookieParams}}
+        {{if .RequiresNilCheck}} if params.{{.GoName}} != nil { {{end}}
+        var cookieParam{{$paramIdx}} string
+        {{if .IsPassThrough}}
+        cookieParam{{$paramIdx}} = {{if .HasOptionalPointer}}*{{end}}params.{{.GoName}}
+        {{end}}
+        {{if .IsJson}}
+        var cookieParamBuf{{$paramIdx}} []byte
+        cookieParamBuf{{$paramIdx}}, err = json.Marshal({{if .HasOptionalPointer}}*{{end}}params.{{.GoName}})
+        if err != nil {
+            return nil, err
+        }
+        cookieParam{{$paramIdx}} = url.QueryEscape(string(cookieParamBuf{{$paramIdx}}))
+        {{end}}
+        {{if .IsStyled}}
+        cookieParam{{$paramIdx}}, err = runtime.StyleParamWithOptions("simple", {{.Explode}}, "{{.ParamName}}", {{if .HasOptionalPointer}}*{{end}}params.{{.GoName}}, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationCookie, Type: "{{.SchemaType}}", Format: "{{.SchemaFormat}}"})
+        if err != nil {
+            return nil, err
+        }
+        {{end}}
+        cookie{{$paramIdx}} := &http.Cookie{
+            Name:"{{.ParamName}}",
+            Value:cookieParam{{$paramIdx}},
+        }
+        req.AddCookie(cookie{{$paramIdx}})
+        {{if .RequiresNilCheck}}}{{end}}
+    {{ end -}}
+    }
+{{- end }}{{/* if .CookieParams */}}
+    return req, nil
+}
+
+{{end}}{{/* Range */}}
+
+func (c *{{ $clientTypeName }}) doWithEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*http.Response, error) {
+    // http.Client (and any custom HttpRequestDoer implementing `ClosesRequestBody() bool`) owns
+    // req.Body and may still be sending it asynchronously when Do returns.
+    _, ownsBody := c.Client.(*http.Client)
+    if !ownsBody {
+        if owner, ok := c.Client.(interface{ ClosesRequestBody() bool }); ok && owner.ClosesRequestBody() {
+            ownsBody = true
+        }
+    }
+    cleanup, err := c.applyEditors(ctx, req, additionalEditors, !ownsBody)
+    if err != nil {
+        return nil, err
+    }
+    if !ownsBody && cleanup != nil {
+        defer cleanup.Close()
+    }
+    return c.Client.Do(req)
+}
+
+func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn, cleanupUnchangedBody bool) (*editorTrackedBody, error) {
+    var state *requestBodyEditState
+    if len(c.RequestEditors) != 0 || len(additionalEditors) != 0 {
+        state = &requestBodyEditState{}
+        activeRequestBodyEdits.Store(req, state)
+        defer activeRequestBodyEdits.Delete(req)
+    }
+    var displaced []*editorTrackedBody
+    editorInstalledBody := false
+    for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
+        for i, edit := range editors {
+            tracked := state.trackBody(req.Body)
+            if tracked != nil {
+                req.Body = tracked
+            }
+            before := req.Body // Always nil, http.NoBody, or a tracker.
+            beforeContentLength := req.ContentLength
+            origGetBody := req.GetBody
+            var sentinel func() (io.ReadCloser, error)
+            if origGetBody != nil {
+                sentinel = func() (io.ReadCloser, error) { return origGetBody() }
+                req.GetBody = sentinel
+            }
+            state.getBodySet = false
+            state.initial = tracked
+            state.helperBody = nil
+            state.helperContentLength = 0
+            state.helperGetBody = nil
+            state.origHelperGetBody = nil
+            state.displaced = nil
+            var err error
+            if edit == nil {
+                err = fmt.Errorf("request editor at index %d is nil", i)
+            } else {
+                err = edit(ctx, req)
+            }
+            current := state.trackBody(req.Body)
+            if current != nil {
+                req.Body = current
+            }
+            bodyChanged := req.Body != before
+            if tracked != nil && bodyChanged {
+                displaced = append(displaced, tracked)
+            }
+            state.displace(state.helperBody, current)
+            displaced = append(displaced, state.displaced...)
+            if err != nil {
+                // No doer will receive the request and close its body.
+                if req.Body != nil {
+                    _ = req.Body.Close()
+                }
+                _ = closeDisplacedBodies(displaced)
+                return nil, err
+            }
+            // Compare the reflected function values to recognize this step's
+            // closure, including its captured state.
+            unchangedGetBody := !state.getBodySet && sentinel != nil &&
+                sameEditorGetBody(req.GetBody, sentinel)
+            if unchangedGetBody {
+                req.GetBody = origGetBody
+            }
+            unchangedHelperGetBody := state.helperGetBody != nil &&
+                sameEditorGetBody(req.GetBody, state.helperGetBody)
+            if unchangedHelperGetBody {
+                req.GetBody = state.origHelperGetBody
+            }
+            helperOverwritten := state.getBodySet && current != state.helperBody
+            if bodyChanged || helperOverwritten {
+                if req.Body == nil || req.Body == http.NoBody {
+                    req.ContentLength = 0
+                    req.GetBody = nil
+                } else {
+                    editorInstalledBody = true
+                    if (!state.getBodySet && req.ContentLength == beforeContentLength) ||
+                        (helperOverwritten && req.ContentLength == state.helperContentLength) {
+                        req.ContentLength = -1
+                    }
+                    if unchangedGetBody || (helperOverwritten && unchangedHelperGetBody) {
+                        req.GetBody = nil
+                    }
+                }
+            }
+        }
+    }
+    if req.Body == nil || req.Body == http.NoBody {
+        req.ContentLength = 0
+        req.GetBody = nil
+        _ = closeDisplacedBodies(displaced)
+        return nil, nil
+    }
+    if len(displaced) == 0 && !editorInstalledBody {
+        if !cleanupUnchangedBody {
+            if tracked, ok := req.Body.(*editorTrackedBody); ok && state != nil {
+                req.Body = tracked.ReadCloser
+            }
+            return nil, nil
+        }
+        var cleanup *editorTrackedBody
+        if state != nil {
+            cleanup = state.trackBody(req.Body)
+        } else {
+            cleanup = &editorTrackedBody{ReadCloser: req.Body}
+        }
+        req.Body = cleanup
+        return cleanup, nil
+    }
+    cleanup := state.trackBody(req.Body)
+    if len(displaced) > 0 {
+        cleanup = &editorTrackedBody{ReadCloser: editedRequestBody{cleanup, displaced}}
+    }
+    req.Body = cleanup
+    return cleanup, nil
+}
