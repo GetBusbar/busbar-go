@@ -8201,11 +8201,11 @@ type ClientInterface interface {
 //
 // Corresponds with POST /api/v1/admin/adjust (the `PostAdjust` operationId).
 func (c *Client) PostAdjustWithBody(ctx context.Context, params *PostAdjustParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostAdjustRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostAdjustRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8220,11 +8220,11 @@ func (c *Client) PostAdjustWithBody(ctx context.Context, params *PostAdjustParam
 //
 // Corresponds with POST /api/v1/admin/adjust (the `PostAdjust` operationId).
 func (c *Client) PostAdjust(ctx context.Context, params *PostAdjustParams, body PostAdjustJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostAdjustRequest(c.Server, params, body)
+	req, err := newPostAdjustRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8235,11 +8235,11 @@ func (c *Client) PostAdjust(ctx context.Context, params *PostAdjustParams, body 
 //
 // Corresponds with GET /api/v1/admin/admin-auth (the `GetAdminAuth` operationId).
 func (c *Client) GetAdminAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAdminAuthRequest(c.Server)
+	req, err := newGetAdminAuthRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8252,11 +8252,11 @@ func (c *Client) GetAdminAuth(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with PUT /api/v1/admin/admin-auth (the `PutAdminAuth` operationId).
 func (c *Client) PutAdminAuthWithBody(ctx context.Context, params *PutAdminAuthParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutAdminAuthRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPutAdminAuthRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8269,11 +8269,11 @@ func (c *Client) PutAdminAuthWithBody(ctx context.Context, params *PutAdminAuthP
 //
 // Corresponds with PUT /api/v1/admin/admin-auth (the `PutAdminAuth` operationId).
 func (c *Client) PutAdminAuth(ctx context.Context, params *PutAdminAuthParams, body PutAdminAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutAdminAuthRequest(c.Server, params, body)
+	req, err := newPutAdminAuthRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8284,11 +8284,11 @@ func (c *Client) PutAdminAuth(ctx context.Context, params *PutAdminAuthParams, b
 //
 // Corresponds with GET /api/v1/admin/agents (the `GetAgents` operationId).
 func (c *Client) GetAgents(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAgentsRequest(c.Server)
+	req, err := newGetAgentsRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8299,11 +8299,11 @@ func (c *Client) GetAgents(ctx context.Context, reqEditors ...RequestEditorFn) (
 //
 // Corresponds with DELETE /api/v1/admin/agents/{name} (the `DeleteAgentsName` operationId).
 func (c *Client) DeleteAgentsName(ctx context.Context, name string, params *DeleteAgentsNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteAgentsNameRequest(c.Server, name, params)
+	req, err := newDeleteAgentsNameRequest(ctx, c.Server, name, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8314,11 +8314,11 @@ func (c *Client) DeleteAgentsName(ctx context.Context, name string, params *Dele
 //
 // Corresponds with GET /api/v1/admin/agents/{name} (the `GetAgentsName` operationId).
 func (c *Client) GetAgentsName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAgentsNameRequest(c.Server, name)
+	req, err := newGetAgentsNameRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8331,11 +8331,11 @@ func (c *Client) GetAgentsName(ctx context.Context, name string, reqEditors ...R
 //
 // Corresponds with PUT /api/v1/admin/agents/{name} (the `PutAgentsName` operationId).
 func (c *Client) PutAgentsNameWithBody(ctx context.Context, name string, params *PutAgentsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutAgentsNameRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPutAgentsNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8348,11 +8348,11 @@ func (c *Client) PutAgentsNameWithBody(ctx context.Context, name string, params 
 //
 // Corresponds with PUT /api/v1/admin/agents/{name} (the `PutAgentsName` operationId).
 func (c *Client) PutAgentsName(ctx context.Context, name string, params *PutAgentsNameParams, body PutAgentsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutAgentsNameRequest(c.Server, name, params, body)
+	req, err := newPutAgentsNameRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8365,11 +8365,11 @@ func (c *Client) PutAgentsName(ctx context.Context, name string, params *PutAgen
 //
 // Corresponds with POST /api/v1/admin/agents/{name}/approve (the `PostAgentsNameApprove` operationId).
 func (c *Client) PostAgentsNameApproveWithBody(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostAgentsNameApproveRequestWithBody(c.Server, name, contentType, body)
+	req, err := newPostAgentsNameApproveRequestWithBody(ctx, c.Server, name, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8382,11 +8382,11 @@ func (c *Client) PostAgentsNameApproveWithBody(ctx context.Context, name string,
 //
 // Corresponds with POST /api/v1/admin/agents/{name}/approve (the `PostAgentsNameApprove` operationId).
 func (c *Client) PostAgentsNameApprove(ctx context.Context, name string, body PostAgentsNameApproveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostAgentsNameApproveRequest(c.Server, name, body)
+	req, err := newPostAgentsNameApproveRequest(ctx, c.Server, name, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8397,11 +8397,11 @@ func (c *Client) PostAgentsNameApprove(ctx context.Context, name string, body Po
 //
 // Corresponds with POST /api/v1/admin/agents/{name}/connect (the `PostAgentsNameConnect` operationId).
 func (c *Client) PostAgentsNameConnect(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostAgentsNameConnectRequest(c.Server, name)
+	req, err := newPostAgentsNameConnectRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8414,11 +8414,11 @@ func (c *Client) PostAgentsNameConnect(ctx context.Context, name string, reqEdit
 //
 // Corresponds with PATCH /api/v1/admin/agents/{name}/settings (the `PatchAgentsNameSettings` operationId).
 func (c *Client) PatchAgentsNameSettingsWithBody(ctx context.Context, name string, params *PatchAgentsNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchAgentsNameSettingsRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPatchAgentsNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8431,11 +8431,11 @@ func (c *Client) PatchAgentsNameSettingsWithBody(ctx context.Context, name strin
 //
 // Corresponds with PATCH /api/v1/admin/agents/{name}/settings (the `PatchAgentsNameSettings` operationId).
 func (c *Client) PatchAgentsNameSettings(ctx context.Context, name string, params *PatchAgentsNameSettingsParams, body PatchAgentsNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchAgentsNameSettingsRequest(c.Server, name, params, body)
+	req, err := newPatchAgentsNameSettingsRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8446,11 +8446,11 @@ func (c *Client) PatchAgentsNameSettings(ctx context.Context, name string, param
 //
 // Corresponds with GET /api/v1/admin/audit (the `GetAudit` operationId).
 func (c *Client) GetAudit(ctx context.Context, params *GetAuditParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAuditRequest(c.Server, params)
+	req, err := newGetAuditRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8463,11 +8463,11 @@ func (c *Client) GetAudit(ctx context.Context, params *GetAuditParams, reqEditor
 //
 // Corresponds with GET /api/v1/admin/audit/head (the `GetAuditHead` operationId).
 func (c *Client) GetAuditHead(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAuditHeadRequest(c.Server)
+	req, err := newGetAuditHeadRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8480,11 +8480,11 @@ func (c *Client) GetAuditHead(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with GET /api/v1/admin/audit/keys (the `GetAuditKeys` operationId).
 func (c *Client) GetAuditKeys(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAuditKeysRequest(c.Server)
+	req, err := newGetAuditKeysRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8497,11 +8497,11 @@ func (c *Client) GetAuditKeys(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with GET /api/v1/admin/audit/range (the `GetAuditRange` operationId).
 func (c *Client) GetAuditRange(ctx context.Context, params *GetAuditRangeParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAuditRangeRequest(c.Server, params)
+	req, err := newGetAuditRangeRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8512,11 +8512,11 @@ func (c *Client) GetAuditRange(ctx context.Context, params *GetAuditRangeParams,
 //
 // Corresponds with GET /api/v1/admin/auth (the `GetAuth` operationId).
 func (c *Client) GetAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAuthRequest(c.Server)
+	req, err := newGetAuthRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8529,11 +8529,11 @@ func (c *Client) GetAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*h
 //
 // Corresponds with POST /api/v1/admin/auth/cache/flush (the `PostAuthCacheFlush` operationId).
 func (c *Client) PostAuthCacheFlushWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostAuthCacheFlushRequestWithBody(c.Server, contentType, body)
+	req, err := newPostAuthCacheFlushRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8546,11 +8546,11 @@ func (c *Client) PostAuthCacheFlushWithBody(ctx context.Context, contentType str
 //
 // Corresponds with POST /api/v1/admin/auth/cache/flush (the `PostAuthCacheFlush` operationId).
 func (c *Client) PostAuthCacheFlush(ctx context.Context, body PostAuthCacheFlushJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostAuthCacheFlushRequest(c.Server, body)
+	req, err := newPostAuthCacheFlushRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8563,11 +8563,11 @@ func (c *Client) PostAuthCacheFlush(ctx context.Context, body PostAuthCacheFlush
 //
 // Corresponds with POST /api/v1/admin/chain-break (the `PostChainBreak` operationId).
 func (c *Client) PostChainBreak(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostChainBreakRequest(c.Server)
+	req, err := newPostChainBreakRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8582,11 +8582,11 @@ func (c *Client) PostChainBreak(ctx context.Context, reqEditors ...RequestEditor
 //
 // Corresponds with POST /api/v1/admin/commit-upgrade (the `PostCommitUpgrade` operationId).
 func (c *Client) PostCommitUpgradeWithBody(ctx context.Context, params *PostCommitUpgradeParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostCommitUpgradeRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostCommitUpgradeRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8601,11 +8601,11 @@ func (c *Client) PostCommitUpgradeWithBody(ctx context.Context, params *PostComm
 //
 // Corresponds with POST /api/v1/admin/commit-upgrade (the `PostCommitUpgrade` operationId).
 func (c *Client) PostCommitUpgrade(ctx context.Context, params *PostCommitUpgradeParams, body PostCommitUpgradeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostCommitUpgradeRequest(c.Server, params, body)
+	req, err := newPostCommitUpgradeRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8616,11 +8616,11 @@ func (c *Client) PostCommitUpgrade(ctx context.Context, params *PostCommitUpgrad
 //
 // Corresponds with GET /api/v1/admin/config (the `GetConfig` operationId).
 func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetConfigRequest(c.Server)
+	req, err := newGetConfigRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8633,11 +8633,11 @@ func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (
 //
 // Corresponds with POST /api/v1/admin/config/apply (the `PostConfigApply` operationId).
 func (c *Client) PostConfigApplyWithBody(ctx context.Context, params *PostConfigApplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostConfigApplyRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostConfigApplyRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8650,11 +8650,11 @@ func (c *Client) PostConfigApplyWithBody(ctx context.Context, params *PostConfig
 //
 // Corresponds with POST /api/v1/admin/config/apply (the `PostConfigApply` operationId).
 func (c *Client) PostConfigApply(ctx context.Context, params *PostConfigApplyParams, body PostConfigApplyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostConfigApplyRequest(c.Server, params, body)
+	req, err := newPostConfigApplyRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8665,11 +8665,11 @@ func (c *Client) PostConfigApply(ctx context.Context, params *PostConfigApplyPar
 //
 // Corresponds with GET /api/v1/admin/config/diff (the `GetConfigDiff` operationId).
 func (c *Client) GetConfigDiff(ctx context.Context, params *GetConfigDiffParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetConfigDiffRequest(c.Server, params)
+	req, err := newGetConfigDiffRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8680,11 +8680,11 @@ func (c *Client) GetConfigDiff(ctx context.Context, params *GetConfigDiffParams,
 //
 // Corresponds with POST /api/v1/admin/config/reload (the `PostConfigReload` operationId).
 func (c *Client) PostConfigReload(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostConfigReloadRequest(c.Server)
+	req, err := newPostConfigReloadRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8697,11 +8697,11 @@ func (c *Client) PostConfigReload(ctx context.Context, reqEditors ...RequestEdit
 //
 // Corresponds with POST /api/v1/admin/config/rollback (the `PostConfigRollback` operationId).
 func (c *Client) PostConfigRollbackWithBody(ctx context.Context, params *PostConfigRollbackParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostConfigRollbackRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostConfigRollbackRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8714,11 +8714,11 @@ func (c *Client) PostConfigRollbackWithBody(ctx context.Context, params *PostCon
 //
 // Corresponds with POST /api/v1/admin/config/rollback (the `PostConfigRollback` operationId).
 func (c *Client) PostConfigRollback(ctx context.Context, params *PostConfigRollbackParams, body PostConfigRollbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostConfigRollbackRequest(c.Server, params, body)
+	req, err := newPostConfigRollbackRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8729,11 +8729,11 @@ func (c *Client) PostConfigRollback(ctx context.Context, params *PostConfigRollb
 //
 // Corresponds with GET /api/v1/admin/config/settings (the `GetConfigSettings` operationId).
 func (c *Client) GetConfigSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetConfigSettingsRequest(c.Server)
+	req, err := newGetConfigSettingsRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8746,11 +8746,11 @@ func (c *Client) GetConfigSettings(ctx context.Context, reqEditors ...RequestEdi
 //
 // Corresponds with PUT /api/v1/admin/config/settings (the `PutConfigSettings` operationId).
 func (c *Client) PutConfigSettingsWithBody(ctx context.Context, params *PutConfigSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutConfigSettingsRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPutConfigSettingsRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8763,11 +8763,11 @@ func (c *Client) PutConfigSettingsWithBody(ctx context.Context, params *PutConfi
 //
 // Corresponds with PUT /api/v1/admin/config/settings (the `PutConfigSettings` operationId).
 func (c *Client) PutConfigSettings(ctx context.Context, params *PutConfigSettingsParams, body PutConfigSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutConfigSettingsRequest(c.Server, params, body)
+	req, err := newPutConfigSettingsRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8780,11 +8780,11 @@ func (c *Client) PutConfigSettings(ctx context.Context, params *PutConfigSetting
 //
 // Corresponds with POST /api/v1/admin/config/validate (the `PostConfigValidate` operationId).
 func (c *Client) PostConfigValidateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostConfigValidateRequestWithBody(c.Server, contentType, body)
+	req, err := newPostConfigValidateRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8797,11 +8797,11 @@ func (c *Client) PostConfigValidateWithBody(ctx context.Context, contentType str
 //
 // Corresponds with POST /api/v1/admin/config/validate (the `PostConfigValidate` operationId).
 func (c *Client) PostConfigValidate(ctx context.Context, body PostConfigValidateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostConfigValidateRequest(c.Server, body)
+	req, err := newPostConfigValidateRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8812,11 +8812,11 @@ func (c *Client) PostConfigValidate(ctx context.Context, body PostConfigValidate
 //
 // Corresponds with GET /api/v1/admin/config/versions (the `GetConfigVersions` operationId).
 func (c *Client) GetConfigVersions(ctx context.Context, params *GetConfigVersionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetConfigVersionsRequest(c.Server, params)
+	req, err := newGetConfigVersionsRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8827,11 +8827,11 @@ func (c *Client) GetConfigVersions(ctx context.Context, params *GetConfigVersion
 //
 // Corresponds with GET /api/v1/admin/config/versions/{v} (the `GetConfigVersionsV` operationId).
 func (c *Client) GetConfigVersionsV(ctx context.Context, v int, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetConfigVersionsVRequest(c.Server, v)
+	req, err := newGetConfigVersionsVRequest(ctx, c.Server, v)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8842,11 +8842,11 @@ func (c *Client) GetConfigVersionsV(ctx context.Context, v int, reqEditors ...Re
 //
 // Corresponds with GET /api/v1/admin/export (the `GetExport` operationId).
 func (c *Client) GetExport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetExportRequest(c.Server)
+	req, err := newGetExportRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8857,11 +8857,11 @@ func (c *Client) GetExport(ctx context.Context, reqEditors ...RequestEditorFn) (
 //
 // Corresponds with DELETE /api/v1/admin/export/{name} (the `DeleteExportName` operationId).
 func (c *Client) DeleteExportName(ctx context.Context, name string, params *DeleteExportNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteExportNameRequest(c.Server, name, params)
+	req, err := newDeleteExportNameRequest(ctx, c.Server, name, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8872,11 +8872,11 @@ func (c *Client) DeleteExportName(ctx context.Context, name string, params *Dele
 //
 // Corresponds with GET /api/v1/admin/export/{name} (the `GetExportName` operationId).
 func (c *Client) GetExportName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetExportNameRequest(c.Server, name)
+	req, err := newGetExportNameRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8889,11 +8889,11 @@ func (c *Client) GetExportName(ctx context.Context, name string, reqEditors ...R
 //
 // Corresponds with PUT /api/v1/admin/export/{name} (the `PutExportName` operationId).
 func (c *Client) PutExportNameWithBody(ctx context.Context, name string, params *PutExportNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutExportNameRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPutExportNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8906,11 +8906,11 @@ func (c *Client) PutExportNameWithBody(ctx context.Context, name string, params 
 //
 // Corresponds with PUT /api/v1/admin/export/{name} (the `PutExportName` operationId).
 func (c *Client) PutExportName(ctx context.Context, name string, params *PutExportNameParams, body PutExportNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutExportNameRequest(c.Server, name, params, body)
+	req, err := newPutExportNameRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8923,11 +8923,11 @@ func (c *Client) PutExportName(ctx context.Context, name string, params *PutExpo
 //
 // Corresponds with PATCH /api/v1/admin/export/{name}/settings (the `PatchExportNameSettings` operationId).
 func (c *Client) PatchExportNameSettingsWithBody(ctx context.Context, name string, params *PatchExportNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchExportNameSettingsRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPatchExportNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8940,11 +8940,11 @@ func (c *Client) PatchExportNameSettingsWithBody(ctx context.Context, name strin
 //
 // Corresponds with PATCH /api/v1/admin/export/{name}/settings (the `PatchExportNameSettings` operationId).
 func (c *Client) PatchExportNameSettings(ctx context.Context, name string, params *PatchExportNameSettingsParams, body PatchExportNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchExportNameSettingsRequest(c.Server, name, params, body)
+	req, err := newPatchExportNameSettingsRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8955,11 +8955,11 @@ func (c *Client) PatchExportNameSettings(ctx context.Context, name string, param
 //
 // Corresponds with GET /api/v1/admin/groups (the `GetGroups` operationId).
 func (c *Client) GetGroups(ctx context.Context, params *GetGroupsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetGroupsRequest(c.Server, params)
+	req, err := newGetGroupsRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8972,11 +8972,11 @@ func (c *Client) GetGroups(ctx context.Context, params *GetGroupsParams, reqEdit
 //
 // Corresponds with POST /api/v1/admin/groups (the `PostGroups` operationId).
 func (c *Client) PostGroupsWithBody(ctx context.Context, params *PostGroupsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostGroupsRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostGroupsRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -8989,11 +8989,11 @@ func (c *Client) PostGroupsWithBody(ctx context.Context, params *PostGroupsParam
 //
 // Corresponds with POST /api/v1/admin/groups (the `PostGroups` operationId).
 func (c *Client) PostGroups(ctx context.Context, params *PostGroupsParams, body PostGroupsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostGroupsRequest(c.Server, params, body)
+	req, err := newPostGroupsRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9004,11 +9004,11 @@ func (c *Client) PostGroups(ctx context.Context, params *PostGroupsParams, body 
 //
 // Corresponds with DELETE /api/v1/admin/groups/{name} (the `DeleteGroupsName` operationId).
 func (c *Client) DeleteGroupsName(ctx context.Context, name string, params *DeleteGroupsNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteGroupsNameRequest(c.Server, name, params)
+	req, err := newDeleteGroupsNameRequest(ctx, c.Server, name, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9019,11 +9019,11 @@ func (c *Client) DeleteGroupsName(ctx context.Context, name string, params *Dele
 //
 // Corresponds with GET /api/v1/admin/groups/{name} (the `GetGroupsName` operationId).
 func (c *Client) GetGroupsName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetGroupsNameRequest(c.Server, name)
+	req, err := newGetGroupsNameRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9036,11 +9036,11 @@ func (c *Client) GetGroupsName(ctx context.Context, name string, reqEditors ...R
 //
 // Corresponds with PATCH /api/v1/admin/groups/{name} (the `PatchGroupsName` operationId).
 func (c *Client) PatchGroupsNameWithBody(ctx context.Context, name string, params *PatchGroupsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchGroupsNameRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPatchGroupsNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9053,11 +9053,11 @@ func (c *Client) PatchGroupsNameWithBody(ctx context.Context, name string, param
 //
 // Corresponds with PATCH /api/v1/admin/groups/{name} (the `PatchGroupsName` operationId).
 func (c *Client) PatchGroupsName(ctx context.Context, name string, params *PatchGroupsNameParams, body PatchGroupsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchGroupsNameRequest(c.Server, name, params, body)
+	req, err := newPatchGroupsNameRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9070,11 +9070,11 @@ func (c *Client) PatchGroupsName(ctx context.Context, name string, params *Patch
 //
 // Corresponds with PUT /api/v1/admin/groups/{name} (the `PutGroupsName` operationId).
 func (c *Client) PutGroupsNameWithBody(ctx context.Context, name string, params *PutGroupsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutGroupsNameRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPutGroupsNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9087,11 +9087,11 @@ func (c *Client) PutGroupsNameWithBody(ctx context.Context, name string, params 
 //
 // Corresponds with PUT /api/v1/admin/groups/{name} (the `PutGroupsName` operationId).
 func (c *Client) PutGroupsName(ctx context.Context, name string, params *PutGroupsNameParams, body PutGroupsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutGroupsNameRequest(c.Server, name, params, body)
+	req, err := newPutGroupsNameRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9102,11 +9102,11 @@ func (c *Client) PutGroupsName(ctx context.Context, name string, params *PutGrou
 //
 // Corresponds with GET /api/v1/admin/groups/{name}/usage (the `GetGroupsNameUsage` operationId).
 func (c *Client) GetGroupsNameUsage(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetGroupsNameUsageRequest(c.Server, name)
+	req, err := newGetGroupsNameUsageRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9117,11 +9117,11 @@ func (c *Client) GetGroupsNameUsage(ctx context.Context, name string, reqEditors
 //
 // Corresponds with GET /api/v1/admin/hooks (the `GetHooks` operationId).
 func (c *Client) GetHooks(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetHooksRequest(c.Server)
+	req, err := newGetHooksRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9134,11 +9134,11 @@ func (c *Client) GetHooks(ctx context.Context, reqEditors ...RequestEditorFn) (*
 //
 // Corresponds with POST /api/v1/admin/hooks (the `PostHooks` operationId).
 func (c *Client) PostHooksWithBody(ctx context.Context, params *PostHooksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostHooksRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostHooksRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9151,11 +9151,11 @@ func (c *Client) PostHooksWithBody(ctx context.Context, params *PostHooksParams,
 //
 // Corresponds with POST /api/v1/admin/hooks (the `PostHooks` operationId).
 func (c *Client) PostHooks(ctx context.Context, params *PostHooksParams, body PostHooksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostHooksRequest(c.Server, params, body)
+	req, err := newPostHooksRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9166,11 +9166,11 @@ func (c *Client) PostHooks(ctx context.Context, params *PostHooksParams, body Po
 //
 // Corresponds with DELETE /api/v1/admin/hooks/{name} (the `DeleteHooksName` operationId).
 func (c *Client) DeleteHooksName(ctx context.Context, name string, params *DeleteHooksNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteHooksNameRequest(c.Server, name, params)
+	req, err := newDeleteHooksNameRequest(ctx, c.Server, name, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9181,11 +9181,11 @@ func (c *Client) DeleteHooksName(ctx context.Context, name string, params *Delet
 //
 // Corresponds with GET /api/v1/admin/hooks/{name} (the `GetHooksName` operationId).
 func (c *Client) GetHooksName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetHooksNameRequest(c.Server, name)
+	req, err := newGetHooksNameRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9198,11 +9198,11 @@ func (c *Client) GetHooksName(ctx context.Context, name string, reqEditors ...Re
 //
 // Corresponds with PUT /api/v1/admin/hooks/{name} (the `PutHooksName` operationId).
 func (c *Client) PutHooksNameWithBody(ctx context.Context, name string, params *PutHooksNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutHooksNameRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPutHooksNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9215,11 +9215,11 @@ func (c *Client) PutHooksNameWithBody(ctx context.Context, name string, params *
 //
 // Corresponds with PUT /api/v1/admin/hooks/{name} (the `PutHooksName` operationId).
 func (c *Client) PutHooksName(ctx context.Context, name string, params *PutHooksNameParams, body PutHooksNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutHooksNameRequest(c.Server, name, params, body)
+	req, err := newPutHooksNameRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9230,11 +9230,11 @@ func (c *Client) PutHooksName(ctx context.Context, name string, params *PutHooks
 //
 // Corresponds with GET /api/v1/admin/hooks/{name}/health (the `GetHooksNameHealth` operationId).
 func (c *Client) GetHooksNameHealth(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetHooksNameHealthRequest(c.Server, name)
+	req, err := newGetHooksNameHealthRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9245,11 +9245,11 @@ func (c *Client) GetHooksNameHealth(ctx context.Context, name string, reqEditors
 //
 // Corresponds with GET /api/v1/admin/hooks/{name}/schema (the `GetHooksNameSchema` operationId).
 func (c *Client) GetHooksNameSchema(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetHooksNameSchemaRequest(c.Server, name)
+	req, err := newGetHooksNameSchemaRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9262,11 +9262,11 @@ func (c *Client) GetHooksNameSchema(ctx context.Context, name string, reqEditors
 //
 // Corresponds with PATCH /api/v1/admin/hooks/{name}/settings (the `PatchHooksNameSettings` operationId).
 func (c *Client) PatchHooksNameSettingsWithBody(ctx context.Context, name string, params *PatchHooksNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchHooksNameSettingsRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPatchHooksNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9279,11 +9279,11 @@ func (c *Client) PatchHooksNameSettingsWithBody(ctx context.Context, name string
 //
 // Corresponds with PATCH /api/v1/admin/hooks/{name}/settings (the `PatchHooksNameSettings` operationId).
 func (c *Client) PatchHooksNameSettings(ctx context.Context, name string, params *PatchHooksNameSettingsParams, body PatchHooksNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchHooksNameSettingsRequest(c.Server, name, params, body)
+	req, err := newPatchHooksNameSettingsRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9294,11 +9294,11 @@ func (c *Client) PatchHooksNameSettings(ctx context.Context, name string, params
 //
 // Corresponds with GET /api/v1/admin/hooks/{name}/status (the `GetHooksNameStatus` operationId).
 func (c *Client) GetHooksNameStatus(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetHooksNameStatusRequest(c.Server, name)
+	req, err := newGetHooksNameStatusRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9309,11 +9309,11 @@ func (c *Client) GetHooksNameStatus(ctx context.Context, name string, reqEditors
 //
 // Corresponds with GET /api/v1/admin/identity-providers (the `GetIdentityProviders` operationId).
 func (c *Client) GetIdentityProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetIdentityProvidersRequest(c.Server)
+	req, err := newGetIdentityProvidersRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9324,11 +9324,11 @@ func (c *Client) GetIdentityProviders(ctx context.Context, reqEditors ...Request
 //
 // Corresponds with DELETE /api/v1/admin/identity-providers/{name} (the `DeleteIdentityProvidersName` operationId).
 func (c *Client) DeleteIdentityProvidersName(ctx context.Context, name string, params *DeleteIdentityProvidersNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteIdentityProvidersNameRequest(c.Server, name, params)
+	req, err := newDeleteIdentityProvidersNameRequest(ctx, c.Server, name, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9339,11 +9339,11 @@ func (c *Client) DeleteIdentityProvidersName(ctx context.Context, name string, p
 //
 // Corresponds with GET /api/v1/admin/identity-providers/{name} (the `GetIdentityProvidersName` operationId).
 func (c *Client) GetIdentityProvidersName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetIdentityProvidersNameRequest(c.Server, name)
+	req, err := newGetIdentityProvidersNameRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9356,11 +9356,11 @@ func (c *Client) GetIdentityProvidersName(ctx context.Context, name string, reqE
 //
 // Corresponds with PUT /api/v1/admin/identity-providers/{name} (the `PutIdentityProvidersName` operationId).
 func (c *Client) PutIdentityProvidersNameWithBody(ctx context.Context, name string, params *PutIdentityProvidersNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutIdentityProvidersNameRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPutIdentityProvidersNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9373,11 +9373,11 @@ func (c *Client) PutIdentityProvidersNameWithBody(ctx context.Context, name stri
 //
 // Corresponds with PUT /api/v1/admin/identity-providers/{name} (the `PutIdentityProvidersName` operationId).
 func (c *Client) PutIdentityProvidersName(ctx context.Context, name string, params *PutIdentityProvidersNameParams, body PutIdentityProvidersNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutIdentityProvidersNameRequest(c.Server, name, params, body)
+	req, err := newPutIdentityProvidersNameRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9390,11 +9390,11 @@ func (c *Client) PutIdentityProvidersName(ctx context.Context, name string, para
 //
 // Corresponds with PATCH /api/v1/admin/identity-providers/{name}/settings (the `PatchIdentityProvidersNameSettings` operationId).
 func (c *Client) PatchIdentityProvidersNameSettingsWithBody(ctx context.Context, name string, params *PatchIdentityProvidersNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchIdentityProvidersNameSettingsRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPatchIdentityProvidersNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9407,11 +9407,11 @@ func (c *Client) PatchIdentityProvidersNameSettingsWithBody(ctx context.Context,
 //
 // Corresponds with PATCH /api/v1/admin/identity-providers/{name}/settings (the `PatchIdentityProvidersNameSettings` operationId).
 func (c *Client) PatchIdentityProvidersNameSettings(ctx context.Context, name string, params *PatchIdentityProvidersNameSettingsParams, body PatchIdentityProvidersNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchIdentityProvidersNameSettingsRequest(c.Server, name, params, body)
+	req, err := newPatchIdentityProvidersNameSettingsRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9422,11 +9422,11 @@ func (c *Client) PatchIdentityProvidersNameSettings(ctx context.Context, name st
 //
 // Corresponds with GET /api/v1/admin/info (the `GetInfo` operationId).
 func (c *Client) GetInfo(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetInfoRequest(c.Server)
+	req, err := newGetInfoRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9437,11 +9437,11 @@ func (c *Client) GetInfo(ctx context.Context, reqEditors ...RequestEditorFn) (*h
 //
 // Corresponds with GET /api/v1/admin/keys (the `GetKeys` operationId).
 func (c *Client) GetKeys(ctx context.Context, params *GetKeysParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetKeysRequest(c.Server, params)
+	req, err := newGetKeysRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9454,11 +9454,11 @@ func (c *Client) GetKeys(ctx context.Context, params *GetKeysParams, reqEditors 
 //
 // Corresponds with POST /api/v1/admin/keys (the `PostKeys` operationId).
 func (c *Client) PostKeysWithBody(ctx context.Context, params *PostKeysParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostKeysRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostKeysRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9471,11 +9471,11 @@ func (c *Client) PostKeysWithBody(ctx context.Context, params *PostKeysParams, c
 //
 // Corresponds with POST /api/v1/admin/keys (the `PostKeys` operationId).
 func (c *Client) PostKeys(ctx context.Context, params *PostKeysParams, body PostKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostKeysRequest(c.Server, params, body)
+	req, err := newPostKeysRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9486,11 +9486,11 @@ func (c *Client) PostKeys(ctx context.Context, params *PostKeysParams, body Post
 //
 // Corresponds with DELETE /api/v1/admin/keys/{id} (the `DeleteKeysId` operationId).
 func (c *Client) DeleteKeysId(ctx context.Context, id string, params *DeleteKeysIdParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteKeysIdRequest(c.Server, id, params)
+	req, err := newDeleteKeysIdRequest(ctx, c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9501,11 +9501,11 @@ func (c *Client) DeleteKeysId(ctx context.Context, id string, params *DeleteKeys
 //
 // Corresponds with GET /api/v1/admin/keys/{id} (the `GetKeysId` operationId).
 func (c *Client) GetKeysId(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetKeysIdRequest(c.Server, id)
+	req, err := newGetKeysIdRequest(ctx, c.Server, id)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9518,11 +9518,11 @@ func (c *Client) GetKeysId(ctx context.Context, id string, reqEditors ...Request
 //
 // Corresponds with PATCH /api/v1/admin/keys/{id} (the `PatchKeysId` operationId).
 func (c *Client) PatchKeysIdWithBody(ctx context.Context, id string, params *PatchKeysIdParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchKeysIdRequestWithBody(c.Server, id, params, contentType, body)
+	req, err := newPatchKeysIdRequestWithBody(ctx, c.Server, id, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9535,11 +9535,11 @@ func (c *Client) PatchKeysIdWithBody(ctx context.Context, id string, params *Pat
 //
 // Corresponds with PATCH /api/v1/admin/keys/{id} (the `PatchKeysId` operationId).
 func (c *Client) PatchKeysId(ctx context.Context, id string, params *PatchKeysIdParams, body PatchKeysIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchKeysIdRequest(c.Server, id, params, body)
+	req, err := newPatchKeysIdRequest(ctx, c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9550,11 +9550,11 @@ func (c *Client) PatchKeysId(ctx context.Context, id string, params *PatchKeysId
 //
 // Corresponds with POST /api/v1/admin/keys/{id}/revoke (the `PostKeysIdRevoke` operationId).
 func (c *Client) PostKeysIdRevoke(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostKeysIdRevokeRequest(c.Server, id)
+	req, err := newPostKeysIdRevokeRequest(ctx, c.Server, id)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9565,11 +9565,11 @@ func (c *Client) PostKeysIdRevoke(ctx context.Context, id string, reqEditors ...
 //
 // Corresponds with POST /api/v1/admin/keys/{id}/rotate (the `PostKeysIdRotate` operationId).
 func (c *Client) PostKeysIdRotate(ctx context.Context, id string, params *PostKeysIdRotateParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostKeysIdRotateRequest(c.Server, id, params)
+	req, err := newPostKeysIdRotateRequest(ctx, c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9580,11 +9580,11 @@ func (c *Client) PostKeysIdRotate(ctx context.Context, id string, params *PostKe
 //
 // Corresponds with GET /api/v1/admin/keys/{id}/usage (the `GetKeysIdUsage` operationId).
 func (c *Client) GetKeysIdUsage(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetKeysIdUsageRequest(c.Server, id)
+	req, err := newGetKeysIdUsageRequest(ctx, c.Server, id)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9599,11 +9599,11 @@ func (c *Client) GetKeysIdUsage(ctx context.Context, id string, reqEditors ...Re
 //
 // Corresponds with POST /api/v1/admin/ledger/amend-rate-history (the `PostLedgerAmendRateHistory` operationId).
 func (c *Client) PostLedgerAmendRateHistoryWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostLedgerAmendRateHistoryRequestWithBody(c.Server, contentType, body)
+	req, err := newPostLedgerAmendRateHistoryRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9618,11 +9618,11 @@ func (c *Client) PostLedgerAmendRateHistoryWithBody(ctx context.Context, content
 //
 // Corresponds with POST /api/v1/admin/ledger/amend-rate-history (the `PostLedgerAmendRateHistory` operationId).
 func (c *Client) PostLedgerAmendRateHistory(ctx context.Context, body PostLedgerAmendRateHistoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostLedgerAmendRateHistoryRequest(c.Server, body)
+	req, err := newPostLedgerAmendRateHistoryRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9635,11 +9635,11 @@ func (c *Client) PostLedgerAmendRateHistory(ctx context.Context, body PostLedger
 //
 // Corresponds with GET /api/v1/admin/ledger/checkpoints (the `GetLedgerCheckpoints` operationId).
 func (c *Client) GetLedgerCheckpoints(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetLedgerCheckpointsRequest(c.Server)
+	req, err := newGetLedgerCheckpointsRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9652,11 +9652,11 @@ func (c *Client) GetLedgerCheckpoints(ctx context.Context, reqEditors ...Request
 //
 // Corresponds with GET /api/v1/admin/ledger/migration (the `GetLedgerMigration` operationId).
 func (c *Client) GetLedgerMigration(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetLedgerMigrationRequest(c.Server)
+	req, err := newGetLedgerMigrationRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9669,11 +9669,11 @@ func (c *Client) GetLedgerMigration(ctx context.Context, reqEditors ...RequestEd
 //
 // Corresponds with GET /api/v1/admin/ledger/openapi.json (the `GetLedgerOpenapiJson` operationId).
 func (c *Client) GetLedgerOpenapiJson(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetLedgerOpenapiJsonRequest(c.Server)
+	req, err := newGetLedgerOpenapiJsonRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9686,11 +9686,11 @@ func (c *Client) GetLedgerOpenapiJson(ctx context.Context, reqEditors ...Request
 //
 // Corresponds with GET /api/v1/admin/ledger/reconciliation (the `GetLedgerReconciliation` operationId).
 func (c *Client) GetLedgerReconciliation(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetLedgerReconciliationRequest(c.Server)
+	req, err := newGetLedgerReconciliationRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9705,11 +9705,11 @@ func (c *Client) GetLedgerReconciliation(ctx context.Context, reqEditors ...Requ
 //
 // Corresponds with POST /api/v1/admin/ledger/recovery/list (the `PostLedgerRecoveryList` operationId).
 func (c *Client) PostLedgerRecoveryListWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostLedgerRecoveryListRequestWithBody(c.Server, contentType, body)
+	req, err := newPostLedgerRecoveryListRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9724,11 +9724,11 @@ func (c *Client) PostLedgerRecoveryListWithBody(ctx context.Context, contentType
 //
 // Corresponds with POST /api/v1/admin/ledger/recovery/list (the `PostLedgerRecoveryList` operationId).
 func (c *Client) PostLedgerRecoveryList(ctx context.Context, body PostLedgerRecoveryListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostLedgerRecoveryListRequest(c.Server, body)
+	req, err := newPostLedgerRecoveryListRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9743,11 +9743,11 @@ func (c *Client) PostLedgerRecoveryList(ctx context.Context, body PostLedgerReco
 //
 // Corresponds with POST /api/v1/admin/ledger/recovery/resolve (the `PostLedgerRecoveryResolve` operationId).
 func (c *Client) PostLedgerRecoveryResolveWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostLedgerRecoveryResolveRequestWithBody(c.Server, contentType, body)
+	req, err := newPostLedgerRecoveryResolveRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9762,11 +9762,11 @@ func (c *Client) PostLedgerRecoveryResolveWithBody(ctx context.Context, contentT
 //
 // Corresponds with POST /api/v1/admin/ledger/recovery/resolve (the `PostLedgerRecoveryResolve` operationId).
 func (c *Client) PostLedgerRecoveryResolve(ctx context.Context, body PostLedgerRecoveryResolveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostLedgerRecoveryResolveRequest(c.Server, body)
+	req, err := newPostLedgerRecoveryResolveRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9779,11 +9779,11 @@ func (c *Client) PostLedgerRecoveryResolve(ctx context.Context, body PostLedgerR
 //
 // Corresponds with GET /api/v1/admin/ledger/totals (the `GetLedgerTotals` operationId).
 func (c *Client) GetLedgerTotals(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetLedgerTotalsRequest(c.Server)
+	req, err := newGetLedgerTotalsRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9794,11 +9794,11 @@ func (c *Client) GetLedgerTotals(ctx context.Context, reqEditors ...RequestEdito
 //
 // Corresponds with GET /api/v1/admin/models (the `GetModels` operationId).
 func (c *Client) GetModels(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetModelsRequest(c.Server)
+	req, err := newGetModelsRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9809,11 +9809,11 @@ func (c *Client) GetModels(ctx context.Context, reqEditors ...RequestEditorFn) (
 //
 // Corresponds with GET /api/v1/admin/openapi.json (the `GetOpenapiJson` operationId).
 func (c *Client) GetOpenapiJson(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetOpenapiJsonRequest(c.Server)
+	req, err := newGetOpenapiJsonRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9824,11 +9824,11 @@ func (c *Client) GetOpenapiJson(ctx context.Context, reqEditors ...RequestEditor
 //
 // Corresponds with DELETE /api/v1/admin/overlay/{section} (the `DeleteOverlaySection` operationId).
 func (c *Client) DeleteOverlaySection(ctx context.Context, section DeleteOverlaySectionParamsSection, params *DeleteOverlaySectionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteOverlaySectionRequest(c.Server, section, params)
+	req, err := newDeleteOverlaySectionRequest(ctx, c.Server, section, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9841,11 +9841,11 @@ func (c *Client) DeleteOverlaySection(ctx context.Context, section DeleteOverlay
 //
 // Corresponds with GET /api/v1/admin/plane-facts (the `GetPlaneFacts` operationId).
 func (c *Client) GetPlaneFacts(ctx context.Context, params *GetPlaneFactsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetPlaneFactsRequest(c.Server, params)
+	req, err := newGetPlaneFactsRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9860,11 +9860,11 @@ func (c *Client) GetPlaneFacts(ctx context.Context, params *GetPlaneFactsParams,
 //
 // Corresponds with POST /api/v1/admin/plane-record-write (the `PostPlaneRecordWrite` operationId).
 func (c *Client) PostPlaneRecordWriteWithBody(ctx context.Context, params *PostPlaneRecordWriteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostPlaneRecordWriteRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostPlaneRecordWriteRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9879,11 +9879,11 @@ func (c *Client) PostPlaneRecordWriteWithBody(ctx context.Context, params *PostP
 //
 // Corresponds with POST /api/v1/admin/plane-record-write (the `PostPlaneRecordWrite` operationId).
 func (c *Client) PostPlaneRecordWrite(ctx context.Context, params *PostPlaneRecordWriteParams, body PostPlaneRecordWriteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostPlaneRecordWriteRequest(c.Server, params, body)
+	req, err := newPostPlaneRecordWriteRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9894,11 +9894,11 @@ func (c *Client) PostPlaneRecordWrite(ctx context.Context, params *PostPlaneReco
 //
 // Corresponds with GET /api/v1/admin/plugins (the `GetPlugins` operationId).
 func (c *Client) GetPlugins(ctx context.Context, params *GetPluginsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetPluginsRequest(c.Server, params)
+	req, err := newGetPluginsRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9911,11 +9911,11 @@ func (c *Client) GetPlugins(ctx context.Context, params *GetPluginsParams, reqEd
 //
 // Corresponds with POST /api/v1/admin/plugins (the `PostPlugins` operationId).
 func (c *Client) PostPluginsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostPluginsRequestWithBody(c.Server, contentType, body)
+	req, err := newPostPluginsRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9928,11 +9928,11 @@ func (c *Client) PostPluginsWithBody(ctx context.Context, contentType string, bo
 //
 // Corresponds with POST /api/v1/admin/plugins (the `PostPlugins` operationId).
 func (c *Client) PostPlugins(ctx context.Context, body PostPluginsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostPluginsRequest(c.Server, body)
+	req, err := newPostPluginsRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9945,11 +9945,11 @@ func (c *Client) PostPlugins(ctx context.Context, body PostPluginsJSONRequestBod
 //
 // Corresponds with POST /api/v1/admin/plugins/inspect (the `PostPluginsInspect` operationId).
 func (c *Client) PostPluginsInspectWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostPluginsInspectRequestWithBody(c.Server, contentType, body)
+	req, err := newPostPluginsInspectRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9962,11 +9962,11 @@ func (c *Client) PostPluginsInspectWithBody(ctx context.Context, contentType str
 //
 // Corresponds with POST /api/v1/admin/plugins/inspect (the `PostPluginsInspect` operationId).
 func (c *Client) PostPluginsInspect(ctx context.Context, body PostPluginsInspectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostPluginsInspectRequest(c.Server, body)
+	req, err := newPostPluginsInspectRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9977,11 +9977,11 @@ func (c *Client) PostPluginsInspect(ctx context.Context, body PostPluginsInspect
 //
 // Corresponds with POST /api/v1/admin/plugins/reload (the `PostPluginsReload` operationId).
 func (c *Client) PostPluginsReload(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostPluginsReloadRequest(c.Server)
+	req, err := newPostPluginsReloadRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -9994,11 +9994,11 @@ func (c *Client) PostPluginsReload(ctx context.Context, reqEditors ...RequestEdi
 //
 // Corresponds with POST /api/v1/admin/plugins/rollback (the `PostPluginsRollback` operationId).
 func (c *Client) PostPluginsRollbackWithBody(ctx context.Context, params *PostPluginsRollbackParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostPluginsRollbackRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostPluginsRollbackRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10011,11 +10011,11 @@ func (c *Client) PostPluginsRollbackWithBody(ctx context.Context, params *PostPl
 //
 // Corresponds with POST /api/v1/admin/plugins/rollback (the `PostPluginsRollback` operationId).
 func (c *Client) PostPluginsRollback(ctx context.Context, params *PostPluginsRollbackParams, body PostPluginsRollbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostPluginsRollbackRequest(c.Server, params, body)
+	req, err := newPostPluginsRollbackRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10026,11 +10026,11 @@ func (c *Client) PostPluginsRollback(ctx context.Context, params *PostPluginsRol
 //
 // Corresponds with DELETE /api/v1/admin/plugins/{file} (the `DeletePluginsFile` operationId).
 func (c *Client) DeletePluginsFile(ctx context.Context, file string, params *DeletePluginsFileParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeletePluginsFileRequest(c.Server, file, params)
+	req, err := newDeletePluginsFileRequest(ctx, c.Server, file, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10041,11 +10041,11 @@ func (c *Client) DeletePluginsFile(ctx context.Context, file string, params *Del
 //
 // Corresponds with GET /api/v1/admin/plugins/{file}/schema (the `GetPluginsFileSchema` operationId).
 func (c *Client) GetPluginsFileSchema(ctx context.Context, file string, params *GetPluginsFileSchemaParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetPluginsFileSchemaRequest(c.Server, file, params)
+	req, err := newGetPluginsFileSchemaRequest(ctx, c.Server, file, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10056,11 +10056,11 @@ func (c *Client) GetPluginsFileSchema(ctx context.Context, file string, params *
 //
 // Corresponds with GET /api/v1/admin/pools (the `GetPools` operationId).
 func (c *Client) GetPools(ctx context.Context, params *GetPoolsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetPoolsRequest(c.Server, params)
+	req, err := newGetPoolsRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10071,11 +10071,11 @@ func (c *Client) GetPools(ctx context.Context, params *GetPoolsParams, reqEditor
 //
 // Corresponds with GET /api/v1/admin/pools/{name} (the `GetPoolsName` operationId).
 func (c *Client) GetPoolsName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetPoolsNameRequest(c.Server, name)
+	req, err := newGetPoolsNameRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10086,11 +10086,11 @@ func (c *Client) GetPoolsName(ctx context.Context, name string, reqEditors ...Re
 //
 // Corresponds with GET /api/v1/admin/providers (the `GetProviders` operationId).
 func (c *Client) GetProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetProvidersRequest(c.Server)
+	req, err := newGetProvidersRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10103,11 +10103,11 @@ func (c *Client) GetProviders(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with POST /api/v1/admin/restart (the `PostRestart` operationId).
 func (c *Client) PostRestartWithBody(ctx context.Context, params *PostRestartParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostRestartRequestWithBody(c.Server, params, contentType, body)
+	req, err := newPostRestartRequestWithBody(ctx, c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10120,11 +10120,11 @@ func (c *Client) PostRestartWithBody(ctx context.Context, params *PostRestartPar
 //
 // Corresponds with POST /api/v1/admin/restart (the `PostRestart` operationId).
 func (c *Client) PostRestart(ctx context.Context, params *PostRestartParams, body PostRestartJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostRestartRequest(c.Server, params, body)
+	req, err := newPostRestartRequest(ctx, c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10135,11 +10135,11 @@ func (c *Client) PostRestart(ctx context.Context, params *PostRestartParams, bod
 //
 // Corresponds with POST /api/v1/admin/signing-key/rotate (the `PostSigningKeyRotate` operationId).
 func (c *Client) PostSigningKeyRotate(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostSigningKeyRotateRequest(c.Server)
+	req, err := newPostSigningKeyRotateRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10154,11 +10154,11 @@ func (c *Client) PostSigningKeyRotate(ctx context.Context, reqEditors ...Request
 //
 // Corresponds with POST /api/v1/admin/store-restore (the `PostStoreRestore` operationId).
 func (c *Client) PostStoreRestoreWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostStoreRestoreRequestWithBody(c.Server, contentType, body)
+	req, err := newPostStoreRestoreRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10173,11 +10173,11 @@ func (c *Client) PostStoreRestoreWithBody(ctx context.Context, contentType strin
 //
 // Corresponds with POST /api/v1/admin/store-restore (the `PostStoreRestore` operationId).
 func (c *Client) PostStoreRestore(ctx context.Context, body PostStoreRestoreJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostStoreRestoreRequest(c.Server, body)
+	req, err := newPostStoreRestoreRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10190,11 +10190,11 @@ func (c *Client) PostStoreRestore(ctx context.Context, body PostStoreRestoreJSON
 //
 // Corresponds with GET /api/v1/admin/telemetry (the `GetTelemetry` operationId).
 func (c *Client) GetTelemetry(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetTelemetryRequest(c.Server)
+	req, err := newGetTelemetryRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10205,11 +10205,11 @@ func (c *Client) GetTelemetry(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with GET /api/v1/admin/tools (the `GetTools` operationId).
 func (c *Client) GetTools(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetToolsRequest(c.Server)
+	req, err := newGetToolsRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10220,11 +10220,11 @@ func (c *Client) GetTools(ctx context.Context, reqEditors ...RequestEditorFn) (*
 //
 // Corresponds with DELETE /api/v1/admin/tools/{name} (the `DeleteToolsName` operationId).
 func (c *Client) DeleteToolsName(ctx context.Context, name string, params *DeleteToolsNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteToolsNameRequest(c.Server, name, params)
+	req, err := newDeleteToolsNameRequest(ctx, c.Server, name, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10235,11 +10235,11 @@ func (c *Client) DeleteToolsName(ctx context.Context, name string, params *Delet
 //
 // Corresponds with GET /api/v1/admin/tools/{name} (the `GetToolsName` operationId).
 func (c *Client) GetToolsName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetToolsNameRequest(c.Server, name)
+	req, err := newGetToolsNameRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10252,11 +10252,11 @@ func (c *Client) GetToolsName(ctx context.Context, name string, reqEditors ...Re
 //
 // Corresponds with PUT /api/v1/admin/tools/{name} (the `PutToolsName` operationId).
 func (c *Client) PutToolsNameWithBody(ctx context.Context, name string, params *PutToolsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutToolsNameRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPutToolsNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10269,11 +10269,11 @@ func (c *Client) PutToolsNameWithBody(ctx context.Context, name string, params *
 //
 // Corresponds with PUT /api/v1/admin/tools/{name} (the `PutToolsName` operationId).
 func (c *Client) PutToolsName(ctx context.Context, name string, params *PutToolsNameParams, body PutToolsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPutToolsNameRequest(c.Server, name, params, body)
+	req, err := newPutToolsNameRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10284,11 +10284,11 @@ func (c *Client) PutToolsName(ctx context.Context, name string, params *PutTools
 //
 // Corresponds with GET /api/v1/admin/tools/{name}/changes (the `GetToolsNameChanges` operationId).
 func (c *Client) GetToolsNameChanges(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetToolsNameChangesRequest(c.Server, name)
+	req, err := newGetToolsNameChangesRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10299,11 +10299,11 @@ func (c *Client) GetToolsNameChanges(ctx context.Context, name string, reqEditor
 //
 // Corresponds with POST /api/v1/admin/tools/{name}/connect (the `PostToolsNameConnect` operationId).
 func (c *Client) PostToolsNameConnect(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostToolsNameConnectRequest(c.Server, name)
+	req, err := newPostToolsNameConnectRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10314,11 +10314,11 @@ func (c *Client) PostToolsNameConnect(ctx context.Context, name string, reqEdito
 //
 // Corresponds with GET /api/v1/admin/tools/{name}/health (the `GetToolsNameHealth` operationId).
 func (c *Client) GetToolsNameHealth(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetToolsNameHealthRequest(c.Server, name)
+	req, err := newGetToolsNameHealthRequest(ctx, c.Server, name)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10331,11 +10331,11 @@ func (c *Client) GetToolsNameHealth(ctx context.Context, name string, reqEditors
 //
 // Corresponds with PATCH /api/v1/admin/tools/{name}/settings (the `PatchToolsNameSettings` operationId).
 func (c *Client) PatchToolsNameSettingsWithBody(ctx context.Context, name string, params *PatchToolsNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchToolsNameSettingsRequestWithBody(c.Server, name, params, contentType, body)
+	req, err := newPatchToolsNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10348,11 +10348,11 @@ func (c *Client) PatchToolsNameSettingsWithBody(ctx context.Context, name string
 //
 // Corresponds with PATCH /api/v1/admin/tools/{name}/settings (the `PatchToolsNameSettings` operationId).
 func (c *Client) PatchToolsNameSettings(ctx context.Context, name string, params *PatchToolsNameSettingsParams, body PatchToolsNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPatchToolsNameSettingsRequest(c.Server, name, params, body)
+	req, err := newPatchToolsNameSettingsRequest(ctx, c.Server, name, params, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10365,11 +10365,11 @@ func (c *Client) PatchToolsNameSettings(ctx context.Context, name string, params
 //
 // Corresponds with GET /api/v1/admin/trust (the `GetTrust` operationId).
 func (c *Client) GetTrust(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetTrustRequest(c.Server)
+	req, err := newGetTrustRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10384,11 +10384,11 @@ func (c *Client) GetTrust(ctx context.Context, reqEditors ...RequestEditorFn) (*
 //
 // Corresponds with POST /api/v1/admin/trust/approve (the `PostTrustApprove` operationId).
 func (c *Client) PostTrustApproveWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostTrustApproveRequestWithBody(c.Server, contentType, body)
+	req, err := newPostTrustApproveRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10403,11 +10403,11 @@ func (c *Client) PostTrustApproveWithBody(ctx context.Context, contentType strin
 //
 // Corresponds with POST /api/v1/admin/trust/approve (the `PostTrustApprove` operationId).
 func (c *Client) PostTrustApprove(ctx context.Context, body PostTrustApproveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostTrustApproveRequest(c.Server, body)
+	req, err := newPostTrustApproveRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10422,11 +10422,11 @@ func (c *Client) PostTrustApprove(ctx context.Context, body PostTrustApproveJSON
 //
 // Corresponds with POST /api/v1/admin/trust/revoke (the `PostTrustRevoke` operationId).
 func (c *Client) PostTrustRevokeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostTrustRevokeRequestWithBody(c.Server, contentType, body)
+	req, err := newPostTrustRevokeRequestWithBody(ctx, c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10441,11 +10441,11 @@ func (c *Client) PostTrustRevokeWithBody(ctx context.Context, contentType string
 //
 // Corresponds with POST /api/v1/admin/trust/revoke (the `PostTrustRevoke` operationId).
 func (c *Client) PostTrustRevoke(ctx context.Context, body PostTrustRevokeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPostTrustRevokeRequest(c.Server, body)
+	req, err := newPostTrustRevokeRequest(ctx, c.Server, body)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10456,11 +10456,11 @@ func (c *Client) PostTrustRevoke(ctx context.Context, body PostTrustRevokeJSONRe
 //
 // Corresponds with GET /api/v1/admin/usage (the `GetUsage` operationId).
 func (c *Client) GetUsage(ctx context.Context, params *GetUsageParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetUsageRequest(c.Server, params)
+	req, err := newGetUsageRequest(ctx, c.Server, params)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10473,11 +10473,11 @@ func (c *Client) GetUsage(ctx context.Context, params *GetUsageParams, reqEditor
 //
 // Corresponds with GET /api/v1/admin/verify (the `GetVerify` operationId).
 func (c *Client) GetVerify(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetVerifyRequest(c.Server)
+	req, err := newGetVerifyRequest(ctx, c.Server)
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(ctx)
+	requireContext(ctx)
 	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
 		return nil, err
 	}
@@ -10486,25 +10486,33 @@ func (c *Client) GetVerify(ctx context.Context, reqEditors ...RequestEditorFn) (
 
 // NewPostAdjustRequest calls the generic PostAdjust builder with application/json body
 func NewPostAdjustRequest(server string, params *PostAdjustParams, body PostAdjustJSONRequestBody) (*http.Request, error) {
+	return newPostAdjustRequest(context.Background(), server, params, body)
+}
+
+func newPostAdjustRequest(ctx context.Context, server string, params *PostAdjustParams, body PostAdjustJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostAdjustRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostAdjustRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostAdjustRequestWithBody constructs an http.Request for the PostAdjust method, with any body, and a specified content type
 func NewPostAdjustRequestWithBody(server string, params *PostAdjustParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostAdjustRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostAdjustRequestWithBody(ctx context.Context, server string, params *PostAdjustParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/adjust")
+	operationPath := "./api/v1/admin/adjust"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10514,7 +10522,7 @@ func NewPostAdjustRequestWithBody(server string, params *PostAdjustParams, conte
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10541,14 +10549,18 @@ func NewPostAdjustRequestWithBody(server string, params *PostAdjustParams, conte
 
 // NewGetAdminAuthRequest constructs an http.Request for the GetAdminAuth method
 func NewGetAdminAuthRequest(server string) (*http.Request, error) {
+	return newGetAdminAuthRequest(context.Background(), server)
+}
+
+func newGetAdminAuthRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/admin-auth")
+	operationPath := "./api/v1/admin/admin-auth"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10558,7 +10570,7 @@ func NewGetAdminAuthRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -10568,25 +10580,33 @@ func NewGetAdminAuthRequest(server string) (*http.Request, error) {
 
 // NewPutAdminAuthRequest calls the generic PutAdminAuth builder with application/json body
 func NewPutAdminAuthRequest(server string, params *PutAdminAuthParams, body PutAdminAuthJSONRequestBody) (*http.Request, error) {
+	return newPutAdminAuthRequest(context.Background(), server, params, body)
+}
+
+func newPutAdminAuthRequest(ctx context.Context, server string, params *PutAdminAuthParams, body PutAdminAuthJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPutAdminAuthRequestWithBody(server, params, "application/json", bodyReader)
+	return newPutAdminAuthRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPutAdminAuthRequestWithBody constructs an http.Request for the PutAdminAuth method, with any body, and a specified content type
 func NewPutAdminAuthRequestWithBody(server string, params *PutAdminAuthParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPutAdminAuthRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPutAdminAuthRequestWithBody(ctx context.Context, server string, params *PutAdminAuthParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/admin-auth")
+	operationPath := "./api/v1/admin/admin-auth"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10596,7 +10616,7 @@ func NewPutAdminAuthRequestWithBody(server string, params *PutAdminAuthParams, c
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10623,14 +10643,18 @@ func NewPutAdminAuthRequestWithBody(server string, params *PutAdminAuthParams, c
 
 // NewGetAgentsRequest constructs an http.Request for the GetAgents method
 func NewGetAgentsRequest(server string) (*http.Request, error) {
+	return newGetAgentsRequest(context.Background(), server)
+}
+
+func newGetAgentsRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/agents")
+	operationPath := "./api/v1/admin/agents"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10640,7 +10664,7 @@ func NewGetAgentsRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -10650,6 +10674,10 @@ func NewGetAgentsRequest(server string) (*http.Request, error) {
 
 // NewDeleteAgentsNameRequest constructs an http.Request for the DeleteAgentsName method
 func NewDeleteAgentsNameRequest(server string, name string, params *DeleteAgentsNameParams) (*http.Request, error) {
+	return newDeleteAgentsNameRequest(context.Background(), server, name, params)
+}
+
+func newDeleteAgentsNameRequest(ctx context.Context, server string, name string, params *DeleteAgentsNameParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -10661,12 +10689,12 @@ func NewDeleteAgentsNameRequest(server string, name string, params *DeleteAgents
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/agents/%s", pathParam0)
+	operationPath := "./api/v1/admin/agents/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10676,7 +10704,7 @@ func NewDeleteAgentsNameRequest(server string, name string, params *DeleteAgents
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -10701,6 +10729,10 @@ func NewDeleteAgentsNameRequest(server string, name string, params *DeleteAgents
 
 // NewGetAgentsNameRequest constructs an http.Request for the GetAgentsName method
 func NewGetAgentsNameRequest(server string, name string) (*http.Request, error) {
+	return newGetAgentsNameRequest(context.Background(), server, name)
+}
+
+func newGetAgentsNameRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -10712,12 +10744,12 @@ func NewGetAgentsNameRequest(server string, name string) (*http.Request, error) 
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/agents/%s", pathParam0)
+	operationPath := "./api/v1/admin/agents/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10727,7 +10759,7 @@ func NewGetAgentsNameRequest(server string, name string) (*http.Request, error) 
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -10737,17 +10769,25 @@ func NewGetAgentsNameRequest(server string, name string) (*http.Request, error) 
 
 // NewPutAgentsNameRequest calls the generic PutAgentsName builder with application/json body
 func NewPutAgentsNameRequest(server string, name string, params *PutAgentsNameParams, body PutAgentsNameJSONRequestBody) (*http.Request, error) {
+	return newPutAgentsNameRequest(context.Background(), server, name, params, body)
+}
+
+func newPutAgentsNameRequest(ctx context.Context, server string, name string, params *PutAgentsNameParams, body PutAgentsNameJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPutAgentsNameRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPutAgentsNameRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPutAgentsNameRequestWithBody constructs an http.Request for the PutAgentsName method, with any body, and a specified content type
 func NewPutAgentsNameRequestWithBody(server string, name string, params *PutAgentsNameParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPutAgentsNameRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPutAgentsNameRequestWithBody(ctx context.Context, server string, name string, params *PutAgentsNameParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -10759,12 +10799,12 @@ func NewPutAgentsNameRequestWithBody(server string, name string, params *PutAgen
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/agents/%s", pathParam0)
+	operationPath := "./api/v1/admin/agents/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10774,7 +10814,7 @@ func NewPutAgentsNameRequestWithBody(server string, name string, params *PutAgen
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10801,17 +10841,25 @@ func NewPutAgentsNameRequestWithBody(server string, name string, params *PutAgen
 
 // NewPostAgentsNameApproveRequest calls the generic PostAgentsNameApprove builder with application/json body
 func NewPostAgentsNameApproveRequest(server string, name string, body PostAgentsNameApproveJSONRequestBody) (*http.Request, error) {
+	return newPostAgentsNameApproveRequest(context.Background(), server, name, body)
+}
+
+func newPostAgentsNameApproveRequest(ctx context.Context, server string, name string, body PostAgentsNameApproveJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostAgentsNameApproveRequestWithBody(server, name, "application/json", bodyReader)
+	return newPostAgentsNameApproveRequestWithBody(ctx, server, name, "application/json", bodyReader)
 }
 
 // NewPostAgentsNameApproveRequestWithBody constructs an http.Request for the PostAgentsNameApprove method, with any body, and a specified content type
 func NewPostAgentsNameApproveRequestWithBody(server string, name string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostAgentsNameApproveRequestWithBody(context.Background(), server, name, contentType, body)
+}
+
+func newPostAgentsNameApproveRequestWithBody(ctx context.Context, server string, name string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -10823,12 +10871,12 @@ func NewPostAgentsNameApproveRequestWithBody(server string, name string, content
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/agents/%s/approve", pathParam0)
+	operationPath := "./api/v1/admin/agents/" + pathParam0 + "/approve"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10838,7 +10886,7 @@ func NewPostAgentsNameApproveRequestWithBody(server string, name string, content
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10850,6 +10898,10 @@ func NewPostAgentsNameApproveRequestWithBody(server string, name string, content
 
 // NewPostAgentsNameConnectRequest constructs an http.Request for the PostAgentsNameConnect method
 func NewPostAgentsNameConnectRequest(server string, name string) (*http.Request, error) {
+	return newPostAgentsNameConnectRequest(context.Background(), server, name)
+}
+
+func newPostAgentsNameConnectRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -10861,12 +10913,12 @@ func NewPostAgentsNameConnectRequest(server string, name string) (*http.Request,
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/agents/%s/connect", pathParam0)
+	operationPath := "./api/v1/admin/agents/" + pathParam0 + "/connect"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10876,7 +10928,7 @@ func NewPostAgentsNameConnectRequest(server string, name string) (*http.Request,
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -10886,17 +10938,25 @@ func NewPostAgentsNameConnectRequest(server string, name string) (*http.Request,
 
 // NewPatchAgentsNameSettingsRequest calls the generic PatchAgentsNameSettings builder with application/json body
 func NewPatchAgentsNameSettingsRequest(server string, name string, params *PatchAgentsNameSettingsParams, body PatchAgentsNameSettingsJSONRequestBody) (*http.Request, error) {
+	return newPatchAgentsNameSettingsRequest(context.Background(), server, name, params, body)
+}
+
+func newPatchAgentsNameSettingsRequest(ctx context.Context, server string, name string, params *PatchAgentsNameSettingsParams, body PatchAgentsNameSettingsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPatchAgentsNameSettingsRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPatchAgentsNameSettingsRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPatchAgentsNameSettingsRequestWithBody constructs an http.Request for the PatchAgentsNameSettings method, with any body, and a specified content type
 func NewPatchAgentsNameSettingsRequestWithBody(server string, name string, params *PatchAgentsNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPatchAgentsNameSettingsRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPatchAgentsNameSettingsRequestWithBody(ctx context.Context, server string, name string, params *PatchAgentsNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -10908,12 +10968,12 @@ func NewPatchAgentsNameSettingsRequestWithBody(server string, name string, param
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/agents/%s/settings", pathParam0)
+	operationPath := "./api/v1/admin/agents/" + pathParam0 + "/settings"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10923,7 +10983,7 @@ func NewPatchAgentsNameSettingsRequestWithBody(server string, name string, param
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10950,14 +11010,18 @@ func NewPatchAgentsNameSettingsRequestWithBody(server string, name string, param
 
 // NewGetAuditRequest constructs an http.Request for the GetAudit method
 func NewGetAuditRequest(server string, params *GetAuditParams) (*http.Request, error) {
+	return newGetAuditRequest(context.Background(), server, params)
+}
+
+func newGetAuditRequest(ctx context.Context, server string, params *GetAuditParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/audit")
+	operationPath := "./api/v1/admin/audit"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -10968,20 +11032,17 @@ func NewGetAuditRequest(server string, params *GetAuditParams) (*http.Request, e
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 4)
 
 		if params.Action != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "action", *params.Action, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -10993,7 +11054,7 @@ func NewGetAuditRequest(server string, params *GetAuditParams) (*http.Request, e
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resource", *params.Resource, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -11005,7 +11066,7 @@ func NewGetAuditRequest(server string, params *GetAuditParams) (*http.Request, e
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -11017,20 +11078,24 @@ func NewGetAuditRequest(server string, params *GetAuditParams) (*http.Request, e
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11040,14 +11105,18 @@ func NewGetAuditRequest(server string, params *GetAuditParams) (*http.Request, e
 
 // NewGetAuditHeadRequest constructs an http.Request for the GetAuditHead method
 func NewGetAuditHeadRequest(server string) (*http.Request, error) {
+	return newGetAuditHeadRequest(context.Background(), server)
+}
+
+func newGetAuditHeadRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/audit/head")
+	operationPath := "./api/v1/admin/audit/head"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11057,7 +11126,7 @@ func NewGetAuditHeadRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11067,14 +11136,18 @@ func NewGetAuditHeadRequest(server string) (*http.Request, error) {
 
 // NewGetAuditKeysRequest constructs an http.Request for the GetAuditKeys method
 func NewGetAuditKeysRequest(server string) (*http.Request, error) {
+	return newGetAuditKeysRequest(context.Background(), server)
+}
+
+func newGetAuditKeysRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/audit/keys")
+	operationPath := "./api/v1/admin/audit/keys"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11084,7 +11157,7 @@ func NewGetAuditKeysRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11094,14 +11167,18 @@ func NewGetAuditKeysRequest(server string) (*http.Request, error) {
 
 // NewGetAuditRangeRequest constructs an http.Request for the GetAuditRange method
 func NewGetAuditRangeRequest(server string, params *GetAuditRangeParams) (*http.Request, error) {
+	return newGetAuditRangeRequest(context.Background(), server, params)
+}
+
+func newGetAuditRangeRequest(ctx context.Context, server string, params *GetAuditRangeParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/audit/range")
+	operationPath := "./api/v1/admin/audit/range"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11112,18 +11189,15 @@ func NewGetAuditRangeRequest(server string, params *GetAuditRangeParams) (*http.
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 3)
 
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
+			for qp := range strings.SplitSeq(queryFrag, "&") {
 				rawQueryFragments = append(rawQueryFragments, qp)
 			}
 		}
@@ -11131,7 +11205,7 @@ func NewGetAuditRangeRequest(server string, params *GetAuditRangeParams) (*http.
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
+			for qp := range strings.SplitSeq(queryFrag, "&") {
 				rawQueryFragments = append(rawQueryFragments, qp)
 			}
 		}
@@ -11141,20 +11215,24 @@ func NewGetAuditRangeRequest(server string, params *GetAuditRangeParams) (*http.
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11164,14 +11242,18 @@ func NewGetAuditRangeRequest(server string, params *GetAuditRangeParams) (*http.
 
 // NewGetAuthRequest constructs an http.Request for the GetAuth method
 func NewGetAuthRequest(server string) (*http.Request, error) {
+	return newGetAuthRequest(context.Background(), server)
+}
+
+func newGetAuthRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/auth")
+	operationPath := "./api/v1/admin/auth"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11181,7 +11263,7 @@ func NewGetAuthRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11191,25 +11273,33 @@ func NewGetAuthRequest(server string) (*http.Request, error) {
 
 // NewPostAuthCacheFlushRequest calls the generic PostAuthCacheFlush builder with application/json body
 func NewPostAuthCacheFlushRequest(server string, body PostAuthCacheFlushJSONRequestBody) (*http.Request, error) {
+	return newPostAuthCacheFlushRequest(context.Background(), server, body)
+}
+
+func newPostAuthCacheFlushRequest(ctx context.Context, server string, body PostAuthCacheFlushJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostAuthCacheFlushRequestWithBody(server, "application/json", bodyReader)
+	return newPostAuthCacheFlushRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostAuthCacheFlushRequestWithBody constructs an http.Request for the PostAuthCacheFlush method, with any body, and a specified content type
 func NewPostAuthCacheFlushRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostAuthCacheFlushRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostAuthCacheFlushRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/auth/cache/flush")
+	operationPath := "./api/v1/admin/auth/cache/flush"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11219,7 +11309,7 @@ func NewPostAuthCacheFlushRequestWithBody(server string, contentType string, bod
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -11231,14 +11321,18 @@ func NewPostAuthCacheFlushRequestWithBody(server string, contentType string, bod
 
 // NewPostChainBreakRequest constructs an http.Request for the PostChainBreak method
 func NewPostChainBreakRequest(server string) (*http.Request, error) {
+	return newPostChainBreakRequest(context.Background(), server)
+}
+
+func newPostChainBreakRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/chain-break")
+	operationPath := "./api/v1/admin/chain-break"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11248,7 +11342,7 @@ func NewPostChainBreakRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11258,25 +11352,33 @@ func NewPostChainBreakRequest(server string) (*http.Request, error) {
 
 // NewPostCommitUpgradeRequest calls the generic PostCommitUpgrade builder with application/json body
 func NewPostCommitUpgradeRequest(server string, params *PostCommitUpgradeParams, body PostCommitUpgradeJSONRequestBody) (*http.Request, error) {
+	return newPostCommitUpgradeRequest(context.Background(), server, params, body)
+}
+
+func newPostCommitUpgradeRequest(ctx context.Context, server string, params *PostCommitUpgradeParams, body PostCommitUpgradeJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostCommitUpgradeRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostCommitUpgradeRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostCommitUpgradeRequestWithBody constructs an http.Request for the PostCommitUpgrade method, with any body, and a specified content type
 func NewPostCommitUpgradeRequestWithBody(server string, params *PostCommitUpgradeParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostCommitUpgradeRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostCommitUpgradeRequestWithBody(ctx context.Context, server string, params *PostCommitUpgradeParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/commit-upgrade")
+	operationPath := "./api/v1/admin/commit-upgrade"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11286,7 +11388,7 @@ func NewPostCommitUpgradeRequestWithBody(server string, params *PostCommitUpgrad
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -11313,14 +11415,18 @@ func NewPostCommitUpgradeRequestWithBody(server string, params *PostCommitUpgrad
 
 // NewGetConfigRequest constructs an http.Request for the GetConfig method
 func NewGetConfigRequest(server string) (*http.Request, error) {
+	return newGetConfigRequest(context.Background(), server)
+}
+
+func newGetConfigRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config")
+	operationPath := "./api/v1/admin/config"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11330,7 +11436,7 @@ func NewGetConfigRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11340,25 +11446,33 @@ func NewGetConfigRequest(server string) (*http.Request, error) {
 
 // NewPostConfigApplyRequest calls the generic PostConfigApply builder with application/json body
 func NewPostConfigApplyRequest(server string, params *PostConfigApplyParams, body PostConfigApplyJSONRequestBody) (*http.Request, error) {
+	return newPostConfigApplyRequest(context.Background(), server, params, body)
+}
+
+func newPostConfigApplyRequest(ctx context.Context, server string, params *PostConfigApplyParams, body PostConfigApplyJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostConfigApplyRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostConfigApplyRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostConfigApplyRequestWithBody constructs an http.Request for the PostConfigApply method, with any body, and a specified content type
 func NewPostConfigApplyRequestWithBody(server string, params *PostConfigApplyParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostConfigApplyRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostConfigApplyRequestWithBody(ctx context.Context, server string, params *PostConfigApplyParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config/apply")
+	operationPath := "./api/v1/admin/config/apply"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11368,7 +11482,7 @@ func NewPostConfigApplyRequestWithBody(server string, params *PostConfigApplyPar
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -11395,14 +11509,18 @@ func NewPostConfigApplyRequestWithBody(server string, params *PostConfigApplyPar
 
 // NewGetConfigDiffRequest constructs an http.Request for the GetConfigDiff method
 func NewGetConfigDiffRequest(server string, params *GetConfigDiffParams) (*http.Request, error) {
+	return newGetConfigDiffRequest(context.Background(), server, params)
+}
+
+func newGetConfigDiffRequest(ctx context.Context, server string, params *GetConfigDiffParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config/diff")
+	operationPath := "./api/v1/admin/config/diff"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11413,18 +11531,15 @@ func NewGetConfigDiffRequest(server string, params *GetConfigDiffParams) (*http.
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 2)
 
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
+			for qp := range strings.SplitSeq(queryFrag, "&") {
 				rawQueryFragments = append(rawQueryFragments, qp)
 			}
 		}
@@ -11432,18 +11547,22 @@ func NewGetConfigDiffRequest(server string, params *GetConfigDiffParams) (*http.
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
+			for qp := range strings.SplitSeq(queryFrag, "&") {
 				rawQueryFragments = append(rawQueryFragments, qp)
 			}
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11453,14 +11572,18 @@ func NewGetConfigDiffRequest(server string, params *GetConfigDiffParams) (*http.
 
 // NewPostConfigReloadRequest constructs an http.Request for the PostConfigReload method
 func NewPostConfigReloadRequest(server string) (*http.Request, error) {
+	return newPostConfigReloadRequest(context.Background(), server)
+}
+
+func newPostConfigReloadRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config/reload")
+	operationPath := "./api/v1/admin/config/reload"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11470,7 +11593,7 @@ func NewPostConfigReloadRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11480,25 +11603,33 @@ func NewPostConfigReloadRequest(server string) (*http.Request, error) {
 
 // NewPostConfigRollbackRequest calls the generic PostConfigRollback builder with application/json body
 func NewPostConfigRollbackRequest(server string, params *PostConfigRollbackParams, body PostConfigRollbackJSONRequestBody) (*http.Request, error) {
+	return newPostConfigRollbackRequest(context.Background(), server, params, body)
+}
+
+func newPostConfigRollbackRequest(ctx context.Context, server string, params *PostConfigRollbackParams, body PostConfigRollbackJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostConfigRollbackRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostConfigRollbackRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostConfigRollbackRequestWithBody constructs an http.Request for the PostConfigRollback method, with any body, and a specified content type
 func NewPostConfigRollbackRequestWithBody(server string, params *PostConfigRollbackParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostConfigRollbackRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostConfigRollbackRequestWithBody(ctx context.Context, server string, params *PostConfigRollbackParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config/rollback")
+	operationPath := "./api/v1/admin/config/rollback"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11508,7 +11639,7 @@ func NewPostConfigRollbackRequestWithBody(server string, params *PostConfigRollb
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -11535,14 +11666,18 @@ func NewPostConfigRollbackRequestWithBody(server string, params *PostConfigRollb
 
 // NewGetConfigSettingsRequest constructs an http.Request for the GetConfigSettings method
 func NewGetConfigSettingsRequest(server string) (*http.Request, error) {
+	return newGetConfigSettingsRequest(context.Background(), server)
+}
+
+func newGetConfigSettingsRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config/settings")
+	operationPath := "./api/v1/admin/config/settings"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11552,7 +11687,7 @@ func NewGetConfigSettingsRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11562,25 +11697,33 @@ func NewGetConfigSettingsRequest(server string) (*http.Request, error) {
 
 // NewPutConfigSettingsRequest calls the generic PutConfigSettings builder with application/json body
 func NewPutConfigSettingsRequest(server string, params *PutConfigSettingsParams, body PutConfigSettingsJSONRequestBody) (*http.Request, error) {
+	return newPutConfigSettingsRequest(context.Background(), server, params, body)
+}
+
+func newPutConfigSettingsRequest(ctx context.Context, server string, params *PutConfigSettingsParams, body PutConfigSettingsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPutConfigSettingsRequestWithBody(server, params, "application/json", bodyReader)
+	return newPutConfigSettingsRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPutConfigSettingsRequestWithBody constructs an http.Request for the PutConfigSettings method, with any body, and a specified content type
 func NewPutConfigSettingsRequestWithBody(server string, params *PutConfigSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPutConfigSettingsRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPutConfigSettingsRequestWithBody(ctx context.Context, server string, params *PutConfigSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config/settings")
+	operationPath := "./api/v1/admin/config/settings"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11590,7 +11733,7 @@ func NewPutConfigSettingsRequestWithBody(server string, params *PutConfigSetting
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -11617,25 +11760,33 @@ func NewPutConfigSettingsRequestWithBody(server string, params *PutConfigSetting
 
 // NewPostConfigValidateRequest calls the generic PostConfigValidate builder with application/json body
 func NewPostConfigValidateRequest(server string, body PostConfigValidateJSONRequestBody) (*http.Request, error) {
+	return newPostConfigValidateRequest(context.Background(), server, body)
+}
+
+func newPostConfigValidateRequest(ctx context.Context, server string, body PostConfigValidateJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostConfigValidateRequestWithBody(server, "application/json", bodyReader)
+	return newPostConfigValidateRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostConfigValidateRequestWithBody constructs an http.Request for the PostConfigValidate method, with any body, and a specified content type
 func NewPostConfigValidateRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostConfigValidateRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostConfigValidateRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config/validate")
+	operationPath := "./api/v1/admin/config/validate"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11645,7 +11796,7 @@ func NewPostConfigValidateRequestWithBody(server string, contentType string, bod
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -11657,14 +11808,18 @@ func NewPostConfigValidateRequestWithBody(server string, contentType string, bod
 
 // NewGetConfigVersionsRequest constructs an http.Request for the GetConfigVersions method
 func NewGetConfigVersionsRequest(server string, params *GetConfigVersionsParams) (*http.Request, error) {
+	return newGetConfigVersionsRequest(context.Background(), server, params)
+}
+
+func newGetConfigVersionsRequest(ctx context.Context, server string, params *GetConfigVersionsParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config/versions")
+	operationPath := "./api/v1/admin/config/versions"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11675,20 +11830,17 @@ func NewGetConfigVersionsRequest(server string, params *GetConfigVersionsParams)
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 2)
 
 		if params.Limit != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -11700,20 +11852,24 @@ func NewGetConfigVersionsRequest(server string, params *GetConfigVersionsParams)
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11723,6 +11879,10 @@ func NewGetConfigVersionsRequest(server string, params *GetConfigVersionsParams)
 
 // NewGetConfigVersionsVRequest constructs an http.Request for the GetConfigVersionsV method
 func NewGetConfigVersionsVRequest(server string, v int) (*http.Request, error) {
+	return newGetConfigVersionsVRequest(context.Background(), server, v)
+}
+
+func newGetConfigVersionsVRequest(ctx context.Context, server string, v int) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -11734,12 +11894,12 @@ func NewGetConfigVersionsVRequest(server string, v int) (*http.Request, error) {
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/config/versions/%s", pathParam0)
+	operationPath := "./api/v1/admin/config/versions/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11749,7 +11909,7 @@ func NewGetConfigVersionsVRequest(server string, v int) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11759,14 +11919,18 @@ func NewGetConfigVersionsVRequest(server string, v int) (*http.Request, error) {
 
 // NewGetExportRequest constructs an http.Request for the GetExport method
 func NewGetExportRequest(server string) (*http.Request, error) {
+	return newGetExportRequest(context.Background(), server)
+}
+
+func newGetExportRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/export")
+	operationPath := "./api/v1/admin/export"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11776,7 +11940,7 @@ func NewGetExportRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11786,6 +11950,10 @@ func NewGetExportRequest(server string) (*http.Request, error) {
 
 // NewDeleteExportNameRequest constructs an http.Request for the DeleteExportName method
 func NewDeleteExportNameRequest(server string, name string, params *DeleteExportNameParams) (*http.Request, error) {
+	return newDeleteExportNameRequest(context.Background(), server, name, params)
+}
+
+func newDeleteExportNameRequest(ctx context.Context, server string, name string, params *DeleteExportNameParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -11797,12 +11965,12 @@ func NewDeleteExportNameRequest(server string, name string, params *DeleteExport
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/export/%s", pathParam0)
+	operationPath := "./api/v1/admin/export/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11812,7 +11980,7 @@ func NewDeleteExportNameRequest(server string, name string, params *DeleteExport
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11837,6 +12005,10 @@ func NewDeleteExportNameRequest(server string, name string, params *DeleteExport
 
 // NewGetExportNameRequest constructs an http.Request for the GetExportName method
 func NewGetExportNameRequest(server string, name string) (*http.Request, error) {
+	return newGetExportNameRequest(context.Background(), server, name)
+}
+
+func newGetExportNameRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -11848,12 +12020,12 @@ func NewGetExportNameRequest(server string, name string) (*http.Request, error) 
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/export/%s", pathParam0)
+	operationPath := "./api/v1/admin/export/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11863,7 +12035,7 @@ func NewGetExportNameRequest(server string, name string) (*http.Request, error) 
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -11873,17 +12045,25 @@ func NewGetExportNameRequest(server string, name string) (*http.Request, error) 
 
 // NewPutExportNameRequest calls the generic PutExportName builder with application/json body
 func NewPutExportNameRequest(server string, name string, params *PutExportNameParams, body PutExportNameJSONRequestBody) (*http.Request, error) {
+	return newPutExportNameRequest(context.Background(), server, name, params, body)
+}
+
+func newPutExportNameRequest(ctx context.Context, server string, name string, params *PutExportNameParams, body PutExportNameJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPutExportNameRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPutExportNameRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPutExportNameRequestWithBody constructs an http.Request for the PutExportName method, with any body, and a specified content type
 func NewPutExportNameRequestWithBody(server string, name string, params *PutExportNameParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPutExportNameRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPutExportNameRequestWithBody(ctx context.Context, server string, name string, params *PutExportNameParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -11895,12 +12075,12 @@ func NewPutExportNameRequestWithBody(server string, name string, params *PutExpo
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/export/%s", pathParam0)
+	operationPath := "./api/v1/admin/export/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11910,7 +12090,7 @@ func NewPutExportNameRequestWithBody(server string, name string, params *PutExpo
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -11937,17 +12117,25 @@ func NewPutExportNameRequestWithBody(server string, name string, params *PutExpo
 
 // NewPatchExportNameSettingsRequest calls the generic PatchExportNameSettings builder with application/json body
 func NewPatchExportNameSettingsRequest(server string, name string, params *PatchExportNameSettingsParams, body PatchExportNameSettingsJSONRequestBody) (*http.Request, error) {
+	return newPatchExportNameSettingsRequest(context.Background(), server, name, params, body)
+}
+
+func newPatchExportNameSettingsRequest(ctx context.Context, server string, name string, params *PatchExportNameSettingsParams, body PatchExportNameSettingsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPatchExportNameSettingsRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPatchExportNameSettingsRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPatchExportNameSettingsRequestWithBody constructs an http.Request for the PatchExportNameSettings method, with any body, and a specified content type
 func NewPatchExportNameSettingsRequestWithBody(server string, name string, params *PatchExportNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPatchExportNameSettingsRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPatchExportNameSettingsRequestWithBody(ctx context.Context, server string, name string, params *PatchExportNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -11959,12 +12147,12 @@ func NewPatchExportNameSettingsRequestWithBody(server string, name string, param
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/export/%s/settings", pathParam0)
+	operationPath := "./api/v1/admin/export/" + pathParam0 + "/settings"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11974,7 +12162,7 @@ func NewPatchExportNameSettingsRequestWithBody(server string, name string, param
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -12001,14 +12189,18 @@ func NewPatchExportNameSettingsRequestWithBody(server string, name string, param
 
 // NewGetGroupsRequest constructs an http.Request for the GetGroups method
 func NewGetGroupsRequest(server string, params *GetGroupsParams) (*http.Request, error) {
+	return newGetGroupsRequest(context.Background(), server, params)
+}
+
+func newGetGroupsRequest(ctx context.Context, server string, params *GetGroupsParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/groups")
+	operationPath := "./api/v1/admin/groups"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12019,20 +12211,17 @@ func NewGetGroupsRequest(server string, params *GetGroupsParams) (*http.Request,
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 2)
 
 		if params.Limit != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -12044,20 +12233,24 @@ func NewGetGroupsRequest(server string, params *GetGroupsParams) (*http.Request,
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12067,25 +12260,33 @@ func NewGetGroupsRequest(server string, params *GetGroupsParams) (*http.Request,
 
 // NewPostGroupsRequest calls the generic PostGroups builder with application/json body
 func NewPostGroupsRequest(server string, params *PostGroupsParams, body PostGroupsJSONRequestBody) (*http.Request, error) {
+	return newPostGroupsRequest(context.Background(), server, params, body)
+}
+
+func newPostGroupsRequest(ctx context.Context, server string, params *PostGroupsParams, body PostGroupsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostGroupsRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostGroupsRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostGroupsRequestWithBody constructs an http.Request for the PostGroups method, with any body, and a specified content type
 func NewPostGroupsRequestWithBody(server string, params *PostGroupsParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostGroupsRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostGroupsRequestWithBody(ctx context.Context, server string, params *PostGroupsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/groups")
+	operationPath := "./api/v1/admin/groups"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12095,7 +12296,7 @@ func NewPostGroupsRequestWithBody(server string, params *PostGroupsParams, conte
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -12122,6 +12323,10 @@ func NewPostGroupsRequestWithBody(server string, params *PostGroupsParams, conte
 
 // NewDeleteGroupsNameRequest constructs an http.Request for the DeleteGroupsName method
 func NewDeleteGroupsNameRequest(server string, name string, params *DeleteGroupsNameParams) (*http.Request, error) {
+	return newDeleteGroupsNameRequest(context.Background(), server, name, params)
+}
+
+func newDeleteGroupsNameRequest(ctx context.Context, server string, name string, params *DeleteGroupsNameParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12133,12 +12338,12 @@ func NewDeleteGroupsNameRequest(server string, name string, params *DeleteGroups
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/groups/%s", pathParam0)
+	operationPath := "./api/v1/admin/groups/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12148,7 +12353,7 @@ func NewDeleteGroupsNameRequest(server string, name string, params *DeleteGroups
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12173,6 +12378,10 @@ func NewDeleteGroupsNameRequest(server string, name string, params *DeleteGroups
 
 // NewGetGroupsNameRequest constructs an http.Request for the GetGroupsName method
 func NewGetGroupsNameRequest(server string, name string) (*http.Request, error) {
+	return newGetGroupsNameRequest(context.Background(), server, name)
+}
+
+func newGetGroupsNameRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12184,12 +12393,12 @@ func NewGetGroupsNameRequest(server string, name string) (*http.Request, error) 
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/groups/%s", pathParam0)
+	operationPath := "./api/v1/admin/groups/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12199,7 +12408,7 @@ func NewGetGroupsNameRequest(server string, name string) (*http.Request, error) 
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12209,17 +12418,25 @@ func NewGetGroupsNameRequest(server string, name string) (*http.Request, error) 
 
 // NewPatchGroupsNameRequest calls the generic PatchGroupsName builder with application/json body
 func NewPatchGroupsNameRequest(server string, name string, params *PatchGroupsNameParams, body PatchGroupsNameJSONRequestBody) (*http.Request, error) {
+	return newPatchGroupsNameRequest(context.Background(), server, name, params, body)
+}
+
+func newPatchGroupsNameRequest(ctx context.Context, server string, name string, params *PatchGroupsNameParams, body PatchGroupsNameJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPatchGroupsNameRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPatchGroupsNameRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPatchGroupsNameRequestWithBody constructs an http.Request for the PatchGroupsName method, with any body, and a specified content type
 func NewPatchGroupsNameRequestWithBody(server string, name string, params *PatchGroupsNameParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPatchGroupsNameRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPatchGroupsNameRequestWithBody(ctx context.Context, server string, name string, params *PatchGroupsNameParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12231,12 +12448,12 @@ func NewPatchGroupsNameRequestWithBody(server string, name string, params *Patch
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/groups/%s", pathParam0)
+	operationPath := "./api/v1/admin/groups/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12246,7 +12463,7 @@ func NewPatchGroupsNameRequestWithBody(server string, name string, params *Patch
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -12273,17 +12490,25 @@ func NewPatchGroupsNameRequestWithBody(server string, name string, params *Patch
 
 // NewPutGroupsNameRequest calls the generic PutGroupsName builder with application/json body
 func NewPutGroupsNameRequest(server string, name string, params *PutGroupsNameParams, body PutGroupsNameJSONRequestBody) (*http.Request, error) {
+	return newPutGroupsNameRequest(context.Background(), server, name, params, body)
+}
+
+func newPutGroupsNameRequest(ctx context.Context, server string, name string, params *PutGroupsNameParams, body PutGroupsNameJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPutGroupsNameRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPutGroupsNameRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPutGroupsNameRequestWithBody constructs an http.Request for the PutGroupsName method, with any body, and a specified content type
 func NewPutGroupsNameRequestWithBody(server string, name string, params *PutGroupsNameParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPutGroupsNameRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPutGroupsNameRequestWithBody(ctx context.Context, server string, name string, params *PutGroupsNameParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12295,12 +12520,12 @@ func NewPutGroupsNameRequestWithBody(server string, name string, params *PutGrou
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/groups/%s", pathParam0)
+	operationPath := "./api/v1/admin/groups/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12310,7 +12535,7 @@ func NewPutGroupsNameRequestWithBody(server string, name string, params *PutGrou
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -12337,6 +12562,10 @@ func NewPutGroupsNameRequestWithBody(server string, name string, params *PutGrou
 
 // NewGetGroupsNameUsageRequest constructs an http.Request for the GetGroupsNameUsage method
 func NewGetGroupsNameUsageRequest(server string, name string) (*http.Request, error) {
+	return newGetGroupsNameUsageRequest(context.Background(), server, name)
+}
+
+func newGetGroupsNameUsageRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12348,12 +12577,12 @@ func NewGetGroupsNameUsageRequest(server string, name string) (*http.Request, er
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/groups/%s/usage", pathParam0)
+	operationPath := "./api/v1/admin/groups/" + pathParam0 + "/usage"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12363,7 +12592,7 @@ func NewGetGroupsNameUsageRequest(server string, name string) (*http.Request, er
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12373,14 +12602,18 @@ func NewGetGroupsNameUsageRequest(server string, name string) (*http.Request, er
 
 // NewGetHooksRequest constructs an http.Request for the GetHooks method
 func NewGetHooksRequest(server string) (*http.Request, error) {
+	return newGetHooksRequest(context.Background(), server)
+}
+
+func newGetHooksRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/hooks")
+	operationPath := "./api/v1/admin/hooks"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12390,7 +12623,7 @@ func NewGetHooksRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12400,25 +12633,33 @@ func NewGetHooksRequest(server string) (*http.Request, error) {
 
 // NewPostHooksRequest calls the generic PostHooks builder with application/json body
 func NewPostHooksRequest(server string, params *PostHooksParams, body PostHooksJSONRequestBody) (*http.Request, error) {
+	return newPostHooksRequest(context.Background(), server, params, body)
+}
+
+func newPostHooksRequest(ctx context.Context, server string, params *PostHooksParams, body PostHooksJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostHooksRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostHooksRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostHooksRequestWithBody constructs an http.Request for the PostHooks method, with any body, and a specified content type
 func NewPostHooksRequestWithBody(server string, params *PostHooksParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostHooksRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostHooksRequestWithBody(ctx context.Context, server string, params *PostHooksParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/hooks")
+	operationPath := "./api/v1/admin/hooks"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12428,7 +12669,7 @@ func NewPostHooksRequestWithBody(server string, params *PostHooksParams, content
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -12455,6 +12696,10 @@ func NewPostHooksRequestWithBody(server string, params *PostHooksParams, content
 
 // NewDeleteHooksNameRequest constructs an http.Request for the DeleteHooksName method
 func NewDeleteHooksNameRequest(server string, name string, params *DeleteHooksNameParams) (*http.Request, error) {
+	return newDeleteHooksNameRequest(context.Background(), server, name, params)
+}
+
+func newDeleteHooksNameRequest(ctx context.Context, server string, name string, params *DeleteHooksNameParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12466,12 +12711,12 @@ func NewDeleteHooksNameRequest(server string, name string, params *DeleteHooksNa
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/hooks/%s", pathParam0)
+	operationPath := "./api/v1/admin/hooks/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12481,7 +12726,7 @@ func NewDeleteHooksNameRequest(server string, name string, params *DeleteHooksNa
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12506,6 +12751,10 @@ func NewDeleteHooksNameRequest(server string, name string, params *DeleteHooksNa
 
 // NewGetHooksNameRequest constructs an http.Request for the GetHooksName method
 func NewGetHooksNameRequest(server string, name string) (*http.Request, error) {
+	return newGetHooksNameRequest(context.Background(), server, name)
+}
+
+func newGetHooksNameRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12517,12 +12766,12 @@ func NewGetHooksNameRequest(server string, name string) (*http.Request, error) {
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/hooks/%s", pathParam0)
+	operationPath := "./api/v1/admin/hooks/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12532,7 +12781,7 @@ func NewGetHooksNameRequest(server string, name string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12542,17 +12791,25 @@ func NewGetHooksNameRequest(server string, name string) (*http.Request, error) {
 
 // NewPutHooksNameRequest calls the generic PutHooksName builder with application/json body
 func NewPutHooksNameRequest(server string, name string, params *PutHooksNameParams, body PutHooksNameJSONRequestBody) (*http.Request, error) {
+	return newPutHooksNameRequest(context.Background(), server, name, params, body)
+}
+
+func newPutHooksNameRequest(ctx context.Context, server string, name string, params *PutHooksNameParams, body PutHooksNameJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPutHooksNameRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPutHooksNameRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPutHooksNameRequestWithBody constructs an http.Request for the PutHooksName method, with any body, and a specified content type
 func NewPutHooksNameRequestWithBody(server string, name string, params *PutHooksNameParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPutHooksNameRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPutHooksNameRequestWithBody(ctx context.Context, server string, name string, params *PutHooksNameParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12564,12 +12821,12 @@ func NewPutHooksNameRequestWithBody(server string, name string, params *PutHooks
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/hooks/%s", pathParam0)
+	operationPath := "./api/v1/admin/hooks/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12579,7 +12836,7 @@ func NewPutHooksNameRequestWithBody(server string, name string, params *PutHooks
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -12606,6 +12863,10 @@ func NewPutHooksNameRequestWithBody(server string, name string, params *PutHooks
 
 // NewGetHooksNameHealthRequest constructs an http.Request for the GetHooksNameHealth method
 func NewGetHooksNameHealthRequest(server string, name string) (*http.Request, error) {
+	return newGetHooksNameHealthRequest(context.Background(), server, name)
+}
+
+func newGetHooksNameHealthRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12617,12 +12878,12 @@ func NewGetHooksNameHealthRequest(server string, name string) (*http.Request, er
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/hooks/%s/health", pathParam0)
+	operationPath := "./api/v1/admin/hooks/" + pathParam0 + "/health"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12632,7 +12893,7 @@ func NewGetHooksNameHealthRequest(server string, name string) (*http.Request, er
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12642,6 +12903,10 @@ func NewGetHooksNameHealthRequest(server string, name string) (*http.Request, er
 
 // NewGetHooksNameSchemaRequest constructs an http.Request for the GetHooksNameSchema method
 func NewGetHooksNameSchemaRequest(server string, name string) (*http.Request, error) {
+	return newGetHooksNameSchemaRequest(context.Background(), server, name)
+}
+
+func newGetHooksNameSchemaRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12653,12 +12918,12 @@ func NewGetHooksNameSchemaRequest(server string, name string) (*http.Request, er
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/hooks/%s/schema", pathParam0)
+	operationPath := "./api/v1/admin/hooks/" + pathParam0 + "/schema"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12668,7 +12933,7 @@ func NewGetHooksNameSchemaRequest(server string, name string) (*http.Request, er
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12678,17 +12943,25 @@ func NewGetHooksNameSchemaRequest(server string, name string) (*http.Request, er
 
 // NewPatchHooksNameSettingsRequest calls the generic PatchHooksNameSettings builder with application/json body
 func NewPatchHooksNameSettingsRequest(server string, name string, params *PatchHooksNameSettingsParams, body PatchHooksNameSettingsJSONRequestBody) (*http.Request, error) {
+	return newPatchHooksNameSettingsRequest(context.Background(), server, name, params, body)
+}
+
+func newPatchHooksNameSettingsRequest(ctx context.Context, server string, name string, params *PatchHooksNameSettingsParams, body PatchHooksNameSettingsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPatchHooksNameSettingsRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPatchHooksNameSettingsRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPatchHooksNameSettingsRequestWithBody constructs an http.Request for the PatchHooksNameSettings method, with any body, and a specified content type
 func NewPatchHooksNameSettingsRequestWithBody(server string, name string, params *PatchHooksNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPatchHooksNameSettingsRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPatchHooksNameSettingsRequestWithBody(ctx context.Context, server string, name string, params *PatchHooksNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12700,12 +12973,12 @@ func NewPatchHooksNameSettingsRequestWithBody(server string, name string, params
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/hooks/%s/settings", pathParam0)
+	operationPath := "./api/v1/admin/hooks/" + pathParam0 + "/settings"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12715,7 +12988,7 @@ func NewPatchHooksNameSettingsRequestWithBody(server string, name string, params
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -12742,6 +13015,10 @@ func NewPatchHooksNameSettingsRequestWithBody(server string, name string, params
 
 // NewGetHooksNameStatusRequest constructs an http.Request for the GetHooksNameStatus method
 func NewGetHooksNameStatusRequest(server string, name string) (*http.Request, error) {
+	return newGetHooksNameStatusRequest(context.Background(), server, name)
+}
+
+func newGetHooksNameStatusRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12753,12 +13030,12 @@ func NewGetHooksNameStatusRequest(server string, name string) (*http.Request, er
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/hooks/%s/status", pathParam0)
+	operationPath := "./api/v1/admin/hooks/" + pathParam0 + "/status"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12768,7 +13045,7 @@ func NewGetHooksNameStatusRequest(server string, name string) (*http.Request, er
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12778,14 +13055,18 @@ func NewGetHooksNameStatusRequest(server string, name string) (*http.Request, er
 
 // NewGetIdentityProvidersRequest constructs an http.Request for the GetIdentityProviders method
 func NewGetIdentityProvidersRequest(server string) (*http.Request, error) {
+	return newGetIdentityProvidersRequest(context.Background(), server)
+}
+
+func newGetIdentityProvidersRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/identity-providers")
+	operationPath := "./api/v1/admin/identity-providers"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12795,7 +13076,7 @@ func NewGetIdentityProvidersRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12805,6 +13086,10 @@ func NewGetIdentityProvidersRequest(server string) (*http.Request, error) {
 
 // NewDeleteIdentityProvidersNameRequest constructs an http.Request for the DeleteIdentityProvidersName method
 func NewDeleteIdentityProvidersNameRequest(server string, name string, params *DeleteIdentityProvidersNameParams) (*http.Request, error) {
+	return newDeleteIdentityProvidersNameRequest(context.Background(), server, name, params)
+}
+
+func newDeleteIdentityProvidersNameRequest(ctx context.Context, server string, name string, params *DeleteIdentityProvidersNameParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12816,12 +13101,12 @@ func NewDeleteIdentityProvidersNameRequest(server string, name string, params *D
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/identity-providers/%s", pathParam0)
+	operationPath := "./api/v1/admin/identity-providers/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12831,7 +13116,7 @@ func NewDeleteIdentityProvidersNameRequest(server string, name string, params *D
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12856,6 +13141,10 @@ func NewDeleteIdentityProvidersNameRequest(server string, name string, params *D
 
 // NewGetIdentityProvidersNameRequest constructs an http.Request for the GetIdentityProvidersName method
 func NewGetIdentityProvidersNameRequest(server string, name string) (*http.Request, error) {
+	return newGetIdentityProvidersNameRequest(context.Background(), server, name)
+}
+
+func newGetIdentityProvidersNameRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12867,12 +13156,12 @@ func NewGetIdentityProvidersNameRequest(server string, name string) (*http.Reque
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/identity-providers/%s", pathParam0)
+	operationPath := "./api/v1/admin/identity-providers/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12882,7 +13171,7 @@ func NewGetIdentityProvidersNameRequest(server string, name string) (*http.Reque
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12892,17 +13181,25 @@ func NewGetIdentityProvidersNameRequest(server string, name string) (*http.Reque
 
 // NewPutIdentityProvidersNameRequest calls the generic PutIdentityProvidersName builder with application/json body
 func NewPutIdentityProvidersNameRequest(server string, name string, params *PutIdentityProvidersNameParams, body PutIdentityProvidersNameJSONRequestBody) (*http.Request, error) {
+	return newPutIdentityProvidersNameRequest(context.Background(), server, name, params, body)
+}
+
+func newPutIdentityProvidersNameRequest(ctx context.Context, server string, name string, params *PutIdentityProvidersNameParams, body PutIdentityProvidersNameJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPutIdentityProvidersNameRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPutIdentityProvidersNameRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPutIdentityProvidersNameRequestWithBody constructs an http.Request for the PutIdentityProvidersName method, with any body, and a specified content type
 func NewPutIdentityProvidersNameRequestWithBody(server string, name string, params *PutIdentityProvidersNameParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPutIdentityProvidersNameRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPutIdentityProvidersNameRequestWithBody(ctx context.Context, server string, name string, params *PutIdentityProvidersNameParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12914,12 +13211,12 @@ func NewPutIdentityProvidersNameRequestWithBody(server string, name string, para
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/identity-providers/%s", pathParam0)
+	operationPath := "./api/v1/admin/identity-providers/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12929,7 +13226,7 @@ func NewPutIdentityProvidersNameRequestWithBody(server string, name string, para
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -12956,17 +13253,25 @@ func NewPutIdentityProvidersNameRequestWithBody(server string, name string, para
 
 // NewPatchIdentityProvidersNameSettingsRequest calls the generic PatchIdentityProvidersNameSettings builder with application/json body
 func NewPatchIdentityProvidersNameSettingsRequest(server string, name string, params *PatchIdentityProvidersNameSettingsParams, body PatchIdentityProvidersNameSettingsJSONRequestBody) (*http.Request, error) {
+	return newPatchIdentityProvidersNameSettingsRequest(context.Background(), server, name, params, body)
+}
+
+func newPatchIdentityProvidersNameSettingsRequest(ctx context.Context, server string, name string, params *PatchIdentityProvidersNameSettingsParams, body PatchIdentityProvidersNameSettingsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPatchIdentityProvidersNameSettingsRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPatchIdentityProvidersNameSettingsRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPatchIdentityProvidersNameSettingsRequestWithBody constructs an http.Request for the PatchIdentityProvidersNameSettings method, with any body, and a specified content type
 func NewPatchIdentityProvidersNameSettingsRequestWithBody(server string, name string, params *PatchIdentityProvidersNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPatchIdentityProvidersNameSettingsRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPatchIdentityProvidersNameSettingsRequestWithBody(ctx context.Context, server string, name string, params *PatchIdentityProvidersNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -12978,12 +13283,12 @@ func NewPatchIdentityProvidersNameSettingsRequestWithBody(server string, name st
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/identity-providers/%s/settings", pathParam0)
+	operationPath := "./api/v1/admin/identity-providers/" + pathParam0 + "/settings"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -12993,7 +13298,7 @@ func NewPatchIdentityProvidersNameSettingsRequestWithBody(server string, name st
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -13020,14 +13325,18 @@ func NewPatchIdentityProvidersNameSettingsRequestWithBody(server string, name st
 
 // NewGetInfoRequest constructs an http.Request for the GetInfo method
 func NewGetInfoRequest(server string) (*http.Request, error) {
+	return newGetInfoRequest(context.Background(), server)
+}
+
+func newGetInfoRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/info")
+	operationPath := "./api/v1/admin/info"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13037,7 +13346,7 @@ func NewGetInfoRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13047,14 +13356,18 @@ func NewGetInfoRequest(server string) (*http.Request, error) {
 
 // NewGetKeysRequest constructs an http.Request for the GetKeys method
 func NewGetKeysRequest(server string, params *GetKeysParams) (*http.Request, error) {
+	return newGetKeysRequest(context.Background(), server, params)
+}
+
+func newGetKeysRequest(ctx context.Context, server string, params *GetKeysParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/keys")
+	operationPath := "./api/v1/admin/keys"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13065,20 +13378,17 @@ func NewGetKeysRequest(server string, params *GetKeysParams) (*http.Request, err
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 6)
 
 		if params.Enabled != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "enabled", *params.Enabled, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -13090,7 +13400,7 @@ func NewGetKeysRequest(server string, params *GetKeysParams) (*http.Request, err
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "prefix", *params.Prefix, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -13102,7 +13412,7 @@ func NewGetKeysRequest(server string, params *GetKeysParams) (*http.Request, err
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group", *params.Group, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -13114,7 +13424,7 @@ func NewGetKeysRequest(server string, params *GetKeysParams) (*http.Request, err
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -13126,7 +13436,7 @@ func NewGetKeysRequest(server string, params *GetKeysParams) (*http.Request, err
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -13138,20 +13448,24 @@ func NewGetKeysRequest(server string, params *GetKeysParams) (*http.Request, err
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include", *params.Include, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13161,25 +13475,33 @@ func NewGetKeysRequest(server string, params *GetKeysParams) (*http.Request, err
 
 // NewPostKeysRequest calls the generic PostKeys builder with application/json body
 func NewPostKeysRequest(server string, params *PostKeysParams, body PostKeysJSONRequestBody) (*http.Request, error) {
+	return newPostKeysRequest(context.Background(), server, params, body)
+}
+
+func newPostKeysRequest(ctx context.Context, server string, params *PostKeysParams, body PostKeysJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostKeysRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostKeysRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostKeysRequestWithBody constructs an http.Request for the PostKeys method, with any body, and a specified content type
 func NewPostKeysRequestWithBody(server string, params *PostKeysParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostKeysRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostKeysRequestWithBody(ctx context.Context, server string, params *PostKeysParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/keys")
+	operationPath := "./api/v1/admin/keys"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13189,7 +13511,7 @@ func NewPostKeysRequestWithBody(server string, params *PostKeysParams, contentTy
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -13216,6 +13538,10 @@ func NewPostKeysRequestWithBody(server string, params *PostKeysParams, contentTy
 
 // NewDeleteKeysIdRequest constructs an http.Request for the DeleteKeysId method
 func NewDeleteKeysIdRequest(server string, id string, params *DeleteKeysIdParams) (*http.Request, error) {
+	return newDeleteKeysIdRequest(context.Background(), server, id, params)
+}
+
+func newDeleteKeysIdRequest(ctx context.Context, server string, id string, params *DeleteKeysIdParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -13227,12 +13553,12 @@ func NewDeleteKeysIdRequest(server string, id string, params *DeleteKeysIdParams
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/keys/%s", pathParam0)
+	operationPath := "./api/v1/admin/keys/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13242,7 +13568,7 @@ func NewDeleteKeysIdRequest(server string, id string, params *DeleteKeysIdParams
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13267,6 +13593,10 @@ func NewDeleteKeysIdRequest(server string, id string, params *DeleteKeysIdParams
 
 // NewGetKeysIdRequest constructs an http.Request for the GetKeysId method
 func NewGetKeysIdRequest(server string, id string) (*http.Request, error) {
+	return newGetKeysIdRequest(context.Background(), server, id)
+}
+
+func newGetKeysIdRequest(ctx context.Context, server string, id string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -13278,12 +13608,12 @@ func NewGetKeysIdRequest(server string, id string) (*http.Request, error) {
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/keys/%s", pathParam0)
+	operationPath := "./api/v1/admin/keys/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13293,7 +13623,7 @@ func NewGetKeysIdRequest(server string, id string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13303,17 +13633,25 @@ func NewGetKeysIdRequest(server string, id string) (*http.Request, error) {
 
 // NewPatchKeysIdRequest calls the generic PatchKeysId builder with application/json body
 func NewPatchKeysIdRequest(server string, id string, params *PatchKeysIdParams, body PatchKeysIdJSONRequestBody) (*http.Request, error) {
+	return newPatchKeysIdRequest(context.Background(), server, id, params, body)
+}
+
+func newPatchKeysIdRequest(ctx context.Context, server string, id string, params *PatchKeysIdParams, body PatchKeysIdJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPatchKeysIdRequestWithBody(server, id, params, "application/json", bodyReader)
+	return newPatchKeysIdRequestWithBody(ctx, server, id, params, "application/json", bodyReader)
 }
 
 // NewPatchKeysIdRequestWithBody constructs an http.Request for the PatchKeysId method, with any body, and a specified content type
 func NewPatchKeysIdRequestWithBody(server string, id string, params *PatchKeysIdParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPatchKeysIdRequestWithBody(context.Background(), server, id, params, contentType, body)
+}
+
+func newPatchKeysIdRequestWithBody(ctx context.Context, server string, id string, params *PatchKeysIdParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -13325,12 +13663,12 @@ func NewPatchKeysIdRequestWithBody(server string, id string, params *PatchKeysId
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/keys/%s", pathParam0)
+	operationPath := "./api/v1/admin/keys/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13340,7 +13678,7 @@ func NewPatchKeysIdRequestWithBody(server string, id string, params *PatchKeysId
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -13367,6 +13705,10 @@ func NewPatchKeysIdRequestWithBody(server string, id string, params *PatchKeysId
 
 // NewPostKeysIdRevokeRequest constructs an http.Request for the PostKeysIdRevoke method
 func NewPostKeysIdRevokeRequest(server string, id string) (*http.Request, error) {
+	return newPostKeysIdRevokeRequest(context.Background(), server, id)
+}
+
+func newPostKeysIdRevokeRequest(ctx context.Context, server string, id string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -13378,12 +13720,12 @@ func NewPostKeysIdRevokeRequest(server string, id string) (*http.Request, error)
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/keys/%s/revoke", pathParam0)
+	operationPath := "./api/v1/admin/keys/" + pathParam0 + "/revoke"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13393,7 +13735,7 @@ func NewPostKeysIdRevokeRequest(server string, id string) (*http.Request, error)
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13403,6 +13745,10 @@ func NewPostKeysIdRevokeRequest(server string, id string) (*http.Request, error)
 
 // NewPostKeysIdRotateRequest constructs an http.Request for the PostKeysIdRotate method
 func NewPostKeysIdRotateRequest(server string, id string, params *PostKeysIdRotateParams) (*http.Request, error) {
+	return newPostKeysIdRotateRequest(context.Background(), server, id, params)
+}
+
+func newPostKeysIdRotateRequest(ctx context.Context, server string, id string, params *PostKeysIdRotateParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -13414,12 +13760,12 @@ func NewPostKeysIdRotateRequest(server string, id string, params *PostKeysIdRota
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/keys/%s/rotate", pathParam0)
+	operationPath := "./api/v1/admin/keys/" + pathParam0 + "/rotate"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13429,7 +13775,7 @@ func NewPostKeysIdRotateRequest(server string, id string, params *PostKeysIdRota
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13454,6 +13800,10 @@ func NewPostKeysIdRotateRequest(server string, id string, params *PostKeysIdRota
 
 // NewGetKeysIdUsageRequest constructs an http.Request for the GetKeysIdUsage method
 func NewGetKeysIdUsageRequest(server string, id string) (*http.Request, error) {
+	return newGetKeysIdUsageRequest(context.Background(), server, id)
+}
+
+func newGetKeysIdUsageRequest(ctx context.Context, server string, id string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -13465,12 +13815,12 @@ func NewGetKeysIdUsageRequest(server string, id string) (*http.Request, error) {
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/keys/%s/usage", pathParam0)
+	operationPath := "./api/v1/admin/keys/" + pathParam0 + "/usage"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13480,7 +13830,7 @@ func NewGetKeysIdUsageRequest(server string, id string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13490,25 +13840,33 @@ func NewGetKeysIdUsageRequest(server string, id string) (*http.Request, error) {
 
 // NewPostLedgerAmendRateHistoryRequest calls the generic PostLedgerAmendRateHistory builder with application/json body
 func NewPostLedgerAmendRateHistoryRequest(server string, body PostLedgerAmendRateHistoryJSONRequestBody) (*http.Request, error) {
+	return newPostLedgerAmendRateHistoryRequest(context.Background(), server, body)
+}
+
+func newPostLedgerAmendRateHistoryRequest(ctx context.Context, server string, body PostLedgerAmendRateHistoryJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostLedgerAmendRateHistoryRequestWithBody(server, "application/json", bodyReader)
+	return newPostLedgerAmendRateHistoryRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostLedgerAmendRateHistoryRequestWithBody constructs an http.Request for the PostLedgerAmendRateHistory method, with any body, and a specified content type
 func NewPostLedgerAmendRateHistoryRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostLedgerAmendRateHistoryRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostLedgerAmendRateHistoryRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/ledger/amend-rate-history")
+	operationPath := "./api/v1/admin/ledger/amend-rate-history"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13518,7 +13876,7 @@ func NewPostLedgerAmendRateHistoryRequestWithBody(server string, contentType str
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -13530,14 +13888,18 @@ func NewPostLedgerAmendRateHistoryRequestWithBody(server string, contentType str
 
 // NewGetLedgerCheckpointsRequest constructs an http.Request for the GetLedgerCheckpoints method
 func NewGetLedgerCheckpointsRequest(server string) (*http.Request, error) {
+	return newGetLedgerCheckpointsRequest(context.Background(), server)
+}
+
+func newGetLedgerCheckpointsRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/ledger/checkpoints")
+	operationPath := "./api/v1/admin/ledger/checkpoints"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13547,7 +13909,7 @@ func NewGetLedgerCheckpointsRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13557,14 +13919,18 @@ func NewGetLedgerCheckpointsRequest(server string) (*http.Request, error) {
 
 // NewGetLedgerMigrationRequest constructs an http.Request for the GetLedgerMigration method
 func NewGetLedgerMigrationRequest(server string) (*http.Request, error) {
+	return newGetLedgerMigrationRequest(context.Background(), server)
+}
+
+func newGetLedgerMigrationRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/ledger/migration")
+	operationPath := "./api/v1/admin/ledger/migration"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13574,7 +13940,7 @@ func NewGetLedgerMigrationRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13584,14 +13950,18 @@ func NewGetLedgerMigrationRequest(server string) (*http.Request, error) {
 
 // NewGetLedgerOpenapiJsonRequest constructs an http.Request for the GetLedgerOpenapiJson method
 func NewGetLedgerOpenapiJsonRequest(server string) (*http.Request, error) {
+	return newGetLedgerOpenapiJsonRequest(context.Background(), server)
+}
+
+func newGetLedgerOpenapiJsonRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/ledger/openapi.json")
+	operationPath := "./api/v1/admin/ledger/openapi.json"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13601,7 +13971,7 @@ func NewGetLedgerOpenapiJsonRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13611,14 +13981,18 @@ func NewGetLedgerOpenapiJsonRequest(server string) (*http.Request, error) {
 
 // NewGetLedgerReconciliationRequest constructs an http.Request for the GetLedgerReconciliation method
 func NewGetLedgerReconciliationRequest(server string) (*http.Request, error) {
+	return newGetLedgerReconciliationRequest(context.Background(), server)
+}
+
+func newGetLedgerReconciliationRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/ledger/reconciliation")
+	operationPath := "./api/v1/admin/ledger/reconciliation"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13628,7 +14002,7 @@ func NewGetLedgerReconciliationRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13638,25 +14012,33 @@ func NewGetLedgerReconciliationRequest(server string) (*http.Request, error) {
 
 // NewPostLedgerRecoveryListRequest calls the generic PostLedgerRecoveryList builder with application/json body
 func NewPostLedgerRecoveryListRequest(server string, body PostLedgerRecoveryListJSONRequestBody) (*http.Request, error) {
+	return newPostLedgerRecoveryListRequest(context.Background(), server, body)
+}
+
+func newPostLedgerRecoveryListRequest(ctx context.Context, server string, body PostLedgerRecoveryListJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostLedgerRecoveryListRequestWithBody(server, "application/json", bodyReader)
+	return newPostLedgerRecoveryListRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostLedgerRecoveryListRequestWithBody constructs an http.Request for the PostLedgerRecoveryList method, with any body, and a specified content type
 func NewPostLedgerRecoveryListRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostLedgerRecoveryListRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostLedgerRecoveryListRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/ledger/recovery/list")
+	operationPath := "./api/v1/admin/ledger/recovery/list"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13666,7 +14048,7 @@ func NewPostLedgerRecoveryListRequestWithBody(server string, contentType string,
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -13678,25 +14060,33 @@ func NewPostLedgerRecoveryListRequestWithBody(server string, contentType string,
 
 // NewPostLedgerRecoveryResolveRequest calls the generic PostLedgerRecoveryResolve builder with application/json body
 func NewPostLedgerRecoveryResolveRequest(server string, body PostLedgerRecoveryResolveJSONRequestBody) (*http.Request, error) {
+	return newPostLedgerRecoveryResolveRequest(context.Background(), server, body)
+}
+
+func newPostLedgerRecoveryResolveRequest(ctx context.Context, server string, body PostLedgerRecoveryResolveJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostLedgerRecoveryResolveRequestWithBody(server, "application/json", bodyReader)
+	return newPostLedgerRecoveryResolveRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostLedgerRecoveryResolveRequestWithBody constructs an http.Request for the PostLedgerRecoveryResolve method, with any body, and a specified content type
 func NewPostLedgerRecoveryResolveRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostLedgerRecoveryResolveRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostLedgerRecoveryResolveRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/ledger/recovery/resolve")
+	operationPath := "./api/v1/admin/ledger/recovery/resolve"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13706,7 +14096,7 @@ func NewPostLedgerRecoveryResolveRequestWithBody(server string, contentType stri
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -13718,14 +14108,18 @@ func NewPostLedgerRecoveryResolveRequestWithBody(server string, contentType stri
 
 // NewGetLedgerTotalsRequest constructs an http.Request for the GetLedgerTotals method
 func NewGetLedgerTotalsRequest(server string) (*http.Request, error) {
+	return newGetLedgerTotalsRequest(context.Background(), server)
+}
+
+func newGetLedgerTotalsRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/ledger/totals")
+	operationPath := "./api/v1/admin/ledger/totals"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13735,7 +14129,7 @@ func NewGetLedgerTotalsRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13745,14 +14139,18 @@ func NewGetLedgerTotalsRequest(server string) (*http.Request, error) {
 
 // NewGetModelsRequest constructs an http.Request for the GetModels method
 func NewGetModelsRequest(server string) (*http.Request, error) {
+	return newGetModelsRequest(context.Background(), server)
+}
+
+func newGetModelsRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/models")
+	operationPath := "./api/v1/admin/models"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13762,7 +14160,7 @@ func NewGetModelsRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13772,14 +14170,18 @@ func NewGetModelsRequest(server string) (*http.Request, error) {
 
 // NewGetOpenapiJsonRequest constructs an http.Request for the GetOpenapiJson method
 func NewGetOpenapiJsonRequest(server string) (*http.Request, error) {
+	return newGetOpenapiJsonRequest(context.Background(), server)
+}
+
+func newGetOpenapiJsonRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/openapi.json")
+	operationPath := "./api/v1/admin/openapi.json"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13789,7 +14191,7 @@ func NewGetOpenapiJsonRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13799,6 +14201,10 @@ func NewGetOpenapiJsonRequest(server string) (*http.Request, error) {
 
 // NewDeleteOverlaySectionRequest constructs an http.Request for the DeleteOverlaySection method
 func NewDeleteOverlaySectionRequest(server string, section DeleteOverlaySectionParamsSection, params *DeleteOverlaySectionParams) (*http.Request, error) {
+	return newDeleteOverlaySectionRequest(context.Background(), server, section, params)
+}
+
+func newDeleteOverlaySectionRequest(ctx context.Context, server string, section DeleteOverlaySectionParamsSection, params *DeleteOverlaySectionParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -13810,12 +14216,12 @@ func NewDeleteOverlaySectionRequest(server string, section DeleteOverlaySectionP
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/overlay/%s", pathParam0)
+	operationPath := "./api/v1/admin/overlay/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13825,7 +14231,7 @@ func NewDeleteOverlaySectionRequest(server string, section DeleteOverlaySectionP
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13850,14 +14256,18 @@ func NewDeleteOverlaySectionRequest(server string, section DeleteOverlaySectionP
 
 // NewGetPlaneFactsRequest constructs an http.Request for the GetPlaneFacts method
 func NewGetPlaneFactsRequest(server string, params *GetPlaneFactsParams) (*http.Request, error) {
+	return newGetPlaneFactsRequest(context.Background(), server, params)
+}
+
+func newGetPlaneFactsRequest(ctx context.Context, server string, params *GetPlaneFactsParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/plane-facts")
+	operationPath := "./api/v1/admin/plane-facts"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13868,29 +14278,30 @@ func NewGetPlaneFactsRequest(server string, params *GetPlaneFactsParams) (*http.
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 1)
 
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "plane", params.Plane, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
+			for qp := range strings.SplitSeq(queryFrag, "&") {
 				rawQueryFragments = append(rawQueryFragments, qp)
 			}
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13900,25 +14311,33 @@ func NewGetPlaneFactsRequest(server string, params *GetPlaneFactsParams) (*http.
 
 // NewPostPlaneRecordWriteRequest calls the generic PostPlaneRecordWrite builder with application/json body
 func NewPostPlaneRecordWriteRequest(server string, params *PostPlaneRecordWriteParams, body PostPlaneRecordWriteJSONRequestBody) (*http.Request, error) {
+	return newPostPlaneRecordWriteRequest(context.Background(), server, params, body)
+}
+
+func newPostPlaneRecordWriteRequest(ctx context.Context, server string, params *PostPlaneRecordWriteParams, body PostPlaneRecordWriteJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostPlaneRecordWriteRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostPlaneRecordWriteRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostPlaneRecordWriteRequestWithBody constructs an http.Request for the PostPlaneRecordWrite method, with any body, and a specified content type
 func NewPostPlaneRecordWriteRequestWithBody(server string, params *PostPlaneRecordWriteParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostPlaneRecordWriteRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostPlaneRecordWriteRequestWithBody(ctx context.Context, server string, params *PostPlaneRecordWriteParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/plane-record-write")
+	operationPath := "./api/v1/admin/plane-record-write"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13928,7 +14347,7 @@ func NewPostPlaneRecordWriteRequestWithBody(server string, params *PostPlaneReco
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -13955,14 +14374,18 @@ func NewPostPlaneRecordWriteRequestWithBody(server string, params *PostPlaneReco
 
 // NewGetPluginsRequest constructs an http.Request for the GetPlugins method
 func NewGetPluginsRequest(server string, params *GetPluginsParams) (*http.Request, error) {
+	return newGetPluginsRequest(context.Background(), server, params)
+}
+
+func newGetPluginsRequest(ctx context.Context, server string, params *GetPluginsParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/plugins")
+	operationPath := "./api/v1/admin/plugins"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13973,29 +14396,30 @@ func NewGetPluginsRequest(server string, params *GetPluginsParams) (*http.Reques
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 1)
 
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
+			for qp := range strings.SplitSeq(queryFrag, "&") {
 				rawQueryFragments = append(rawQueryFragments, qp)
 			}
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14005,25 +14429,33 @@ func NewGetPluginsRequest(server string, params *GetPluginsParams) (*http.Reques
 
 // NewPostPluginsRequest calls the generic PostPlugins builder with application/json body
 func NewPostPluginsRequest(server string, body PostPluginsJSONRequestBody) (*http.Request, error) {
+	return newPostPluginsRequest(context.Background(), server, body)
+}
+
+func newPostPluginsRequest(ctx context.Context, server string, body PostPluginsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostPluginsRequestWithBody(server, "application/json", bodyReader)
+	return newPostPluginsRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostPluginsRequestWithBody constructs an http.Request for the PostPlugins method, with any body, and a specified content type
 func NewPostPluginsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostPluginsRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostPluginsRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/plugins")
+	operationPath := "./api/v1/admin/plugins"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14033,7 +14465,7 @@ func NewPostPluginsRequestWithBody(server string, contentType string, body io.Re
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14045,25 +14477,33 @@ func NewPostPluginsRequestWithBody(server string, contentType string, body io.Re
 
 // NewPostPluginsInspectRequest calls the generic PostPluginsInspect builder with application/json body
 func NewPostPluginsInspectRequest(server string, body PostPluginsInspectJSONRequestBody) (*http.Request, error) {
+	return newPostPluginsInspectRequest(context.Background(), server, body)
+}
+
+func newPostPluginsInspectRequest(ctx context.Context, server string, body PostPluginsInspectJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostPluginsInspectRequestWithBody(server, "application/json", bodyReader)
+	return newPostPluginsInspectRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostPluginsInspectRequestWithBody constructs an http.Request for the PostPluginsInspect method, with any body, and a specified content type
 func NewPostPluginsInspectRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostPluginsInspectRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostPluginsInspectRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/plugins/inspect")
+	operationPath := "./api/v1/admin/plugins/inspect"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14073,7 +14513,7 @@ func NewPostPluginsInspectRequestWithBody(server string, contentType string, bod
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14085,14 +14525,18 @@ func NewPostPluginsInspectRequestWithBody(server string, contentType string, bod
 
 // NewPostPluginsReloadRequest constructs an http.Request for the PostPluginsReload method
 func NewPostPluginsReloadRequest(server string) (*http.Request, error) {
+	return newPostPluginsReloadRequest(context.Background(), server)
+}
+
+func newPostPluginsReloadRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/plugins/reload")
+	operationPath := "./api/v1/admin/plugins/reload"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14102,7 +14546,7 @@ func NewPostPluginsReloadRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14112,25 +14556,33 @@ func NewPostPluginsReloadRequest(server string) (*http.Request, error) {
 
 // NewPostPluginsRollbackRequest calls the generic PostPluginsRollback builder with application/json body
 func NewPostPluginsRollbackRequest(server string, params *PostPluginsRollbackParams, body PostPluginsRollbackJSONRequestBody) (*http.Request, error) {
+	return newPostPluginsRollbackRequest(context.Background(), server, params, body)
+}
+
+func newPostPluginsRollbackRequest(ctx context.Context, server string, params *PostPluginsRollbackParams, body PostPluginsRollbackJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostPluginsRollbackRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostPluginsRollbackRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostPluginsRollbackRequestWithBody constructs an http.Request for the PostPluginsRollback method, with any body, and a specified content type
 func NewPostPluginsRollbackRequestWithBody(server string, params *PostPluginsRollbackParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostPluginsRollbackRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostPluginsRollbackRequestWithBody(ctx context.Context, server string, params *PostPluginsRollbackParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/plugins/rollback")
+	operationPath := "./api/v1/admin/plugins/rollback"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14140,7 +14592,7 @@ func NewPostPluginsRollbackRequestWithBody(server string, params *PostPluginsRol
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14167,6 +14619,10 @@ func NewPostPluginsRollbackRequestWithBody(server string, params *PostPluginsRol
 
 // NewDeletePluginsFileRequest constructs an http.Request for the DeletePluginsFile method
 func NewDeletePluginsFileRequest(server string, file string, params *DeletePluginsFileParams) (*http.Request, error) {
+	return newDeletePluginsFileRequest(context.Background(), server, file, params)
+}
+
+func newDeletePluginsFileRequest(ctx context.Context, server string, file string, params *DeletePluginsFileParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14178,12 +14634,12 @@ func NewDeletePluginsFileRequest(server string, file string, params *DeletePlugi
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/plugins/%s", pathParam0)
+	operationPath := "./api/v1/admin/plugins/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14194,33 +14650,34 @@ func NewDeletePluginsFileRequest(server string, file string, params *DeletePlugi
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 1)
 
 		if params.ExpectedArchiveSha256 != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "expected_archive_sha256", *params.ExpectedArchiveSha256, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14230,6 +14687,10 @@ func NewDeletePluginsFileRequest(server string, file string, params *DeletePlugi
 
 // NewGetPluginsFileSchemaRequest constructs an http.Request for the GetPluginsFileSchema method
 func NewGetPluginsFileSchemaRequest(server string, file string, params *GetPluginsFileSchemaParams) (*http.Request, error) {
+	return newGetPluginsFileSchemaRequest(context.Background(), server, file, params)
+}
+
+func newGetPluginsFileSchemaRequest(ctx context.Context, server string, file string, params *GetPluginsFileSchemaParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14241,12 +14702,12 @@ func NewGetPluginsFileSchemaRequest(server string, file string, params *GetPlugi
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/plugins/%s/schema", pathParam0)
+	operationPath := "./api/v1/admin/plugins/" + pathParam0 + "/schema"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14257,20 +14718,17 @@ func NewGetPluginsFileSchemaRequest(server string, file string, params *GetPlugi
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 2)
 
 		if params.Source != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source", *params.Source, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -14282,20 +14740,24 @@ func NewGetPluginsFileSchemaRequest(server string, file string, params *GetPlugi
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "expected_archive_sha256", *params.ExpectedArchiveSha256, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14305,14 +14767,18 @@ func NewGetPluginsFileSchemaRequest(server string, file string, params *GetPlugi
 
 // NewGetPoolsRequest constructs an http.Request for the GetPools method
 func NewGetPoolsRequest(server string, params *GetPoolsParams) (*http.Request, error) {
+	return newGetPoolsRequest(context.Background(), server, params)
+}
+
+func newGetPoolsRequest(ctx context.Context, server string, params *GetPoolsParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/pools")
+	operationPath := "./api/v1/admin/pools"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14323,33 +14789,34 @@ func NewGetPoolsRequest(server string, params *GetPoolsParams) (*http.Request, e
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 1)
 
 		if params.Detail != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "detail", *params.Detail, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14359,6 +14826,10 @@ func NewGetPoolsRequest(server string, params *GetPoolsParams) (*http.Request, e
 
 // NewGetPoolsNameRequest constructs an http.Request for the GetPoolsName method
 func NewGetPoolsNameRequest(server string, name string) (*http.Request, error) {
+	return newGetPoolsNameRequest(context.Background(), server, name)
+}
+
+func newGetPoolsNameRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14370,12 +14841,12 @@ func NewGetPoolsNameRequest(server string, name string) (*http.Request, error) {
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/pools/%s", pathParam0)
+	operationPath := "./api/v1/admin/pools/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14385,7 +14856,7 @@ func NewGetPoolsNameRequest(server string, name string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14395,14 +14866,18 @@ func NewGetPoolsNameRequest(server string, name string) (*http.Request, error) {
 
 // NewGetProvidersRequest constructs an http.Request for the GetProviders method
 func NewGetProvidersRequest(server string) (*http.Request, error) {
+	return newGetProvidersRequest(context.Background(), server)
+}
+
+func newGetProvidersRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/providers")
+	operationPath := "./api/v1/admin/providers"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14412,7 +14887,7 @@ func NewGetProvidersRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14422,25 +14897,33 @@ func NewGetProvidersRequest(server string) (*http.Request, error) {
 
 // NewPostRestartRequest calls the generic PostRestart builder with application/json body
 func NewPostRestartRequest(server string, params *PostRestartParams, body PostRestartJSONRequestBody) (*http.Request, error) {
+	return newPostRestartRequest(context.Background(), server, params, body)
+}
+
+func newPostRestartRequest(ctx context.Context, server string, params *PostRestartParams, body PostRestartJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostRestartRequestWithBody(server, params, "application/json", bodyReader)
+	return newPostRestartRequestWithBody(ctx, server, params, "application/json", bodyReader)
 }
 
 // NewPostRestartRequestWithBody constructs an http.Request for the PostRestart method, with any body, and a specified content type
 func NewPostRestartRequestWithBody(server string, params *PostRestartParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostRestartRequestWithBody(context.Background(), server, params, contentType, body)
+}
+
+func newPostRestartRequestWithBody(ctx context.Context, server string, params *PostRestartParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/restart")
+	operationPath := "./api/v1/admin/restart"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14450,7 +14933,7 @@ func NewPostRestartRequestWithBody(server string, params *PostRestartParams, con
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14477,14 +14960,18 @@ func NewPostRestartRequestWithBody(server string, params *PostRestartParams, con
 
 // NewPostSigningKeyRotateRequest constructs an http.Request for the PostSigningKeyRotate method
 func NewPostSigningKeyRotateRequest(server string) (*http.Request, error) {
+	return newPostSigningKeyRotateRequest(context.Background(), server)
+}
+
+func newPostSigningKeyRotateRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/signing-key/rotate")
+	operationPath := "./api/v1/admin/signing-key/rotate"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14494,7 +14981,7 @@ func NewPostSigningKeyRotateRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14504,25 +14991,33 @@ func NewPostSigningKeyRotateRequest(server string) (*http.Request, error) {
 
 // NewPostStoreRestoreRequest calls the generic PostStoreRestore builder with application/json body
 func NewPostStoreRestoreRequest(server string, body PostStoreRestoreJSONRequestBody) (*http.Request, error) {
+	return newPostStoreRestoreRequest(context.Background(), server, body)
+}
+
+func newPostStoreRestoreRequest(ctx context.Context, server string, body PostStoreRestoreJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostStoreRestoreRequestWithBody(server, "application/json", bodyReader)
+	return newPostStoreRestoreRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostStoreRestoreRequestWithBody constructs an http.Request for the PostStoreRestore method, with any body, and a specified content type
 func NewPostStoreRestoreRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostStoreRestoreRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostStoreRestoreRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/store-restore")
+	operationPath := "./api/v1/admin/store-restore"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14532,7 +15027,7 @@ func NewPostStoreRestoreRequestWithBody(server string, contentType string, body 
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14544,14 +15039,18 @@ func NewPostStoreRestoreRequestWithBody(server string, contentType string, body 
 
 // NewGetTelemetryRequest constructs an http.Request for the GetTelemetry method
 func NewGetTelemetryRequest(server string) (*http.Request, error) {
+	return newGetTelemetryRequest(context.Background(), server)
+}
+
+func newGetTelemetryRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/telemetry")
+	operationPath := "./api/v1/admin/telemetry"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14561,7 +15060,7 @@ func NewGetTelemetryRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14571,14 +15070,18 @@ func NewGetTelemetryRequest(server string) (*http.Request, error) {
 
 // NewGetToolsRequest constructs an http.Request for the GetTools method
 func NewGetToolsRequest(server string) (*http.Request, error) {
+	return newGetToolsRequest(context.Background(), server)
+}
+
+func newGetToolsRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/tools")
+	operationPath := "./api/v1/admin/tools"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14588,7 +15091,7 @@ func NewGetToolsRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14598,6 +15101,10 @@ func NewGetToolsRequest(server string) (*http.Request, error) {
 
 // NewDeleteToolsNameRequest constructs an http.Request for the DeleteToolsName method
 func NewDeleteToolsNameRequest(server string, name string, params *DeleteToolsNameParams) (*http.Request, error) {
+	return newDeleteToolsNameRequest(context.Background(), server, name, params)
+}
+
+func newDeleteToolsNameRequest(ctx context.Context, server string, name string, params *DeleteToolsNameParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14609,12 +15116,12 @@ func NewDeleteToolsNameRequest(server string, name string, params *DeleteToolsNa
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/tools/%s", pathParam0)
+	operationPath := "./api/v1/admin/tools/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14624,7 +15131,7 @@ func NewDeleteToolsNameRequest(server string, name string, params *DeleteToolsNa
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14649,6 +15156,10 @@ func NewDeleteToolsNameRequest(server string, name string, params *DeleteToolsNa
 
 // NewGetToolsNameRequest constructs an http.Request for the GetToolsName method
 func NewGetToolsNameRequest(server string, name string) (*http.Request, error) {
+	return newGetToolsNameRequest(context.Background(), server, name)
+}
+
+func newGetToolsNameRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14660,12 +15171,12 @@ func NewGetToolsNameRequest(server string, name string) (*http.Request, error) {
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/tools/%s", pathParam0)
+	operationPath := "./api/v1/admin/tools/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14675,7 +15186,7 @@ func NewGetToolsNameRequest(server string, name string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14685,17 +15196,25 @@ func NewGetToolsNameRequest(server string, name string) (*http.Request, error) {
 
 // NewPutToolsNameRequest calls the generic PutToolsName builder with application/json body
 func NewPutToolsNameRequest(server string, name string, params *PutToolsNameParams, body PutToolsNameJSONRequestBody) (*http.Request, error) {
+	return newPutToolsNameRequest(context.Background(), server, name, params, body)
+}
+
+func newPutToolsNameRequest(ctx context.Context, server string, name string, params *PutToolsNameParams, body PutToolsNameJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPutToolsNameRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPutToolsNameRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPutToolsNameRequestWithBody constructs an http.Request for the PutToolsName method, with any body, and a specified content type
 func NewPutToolsNameRequestWithBody(server string, name string, params *PutToolsNameParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPutToolsNameRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPutToolsNameRequestWithBody(ctx context.Context, server string, name string, params *PutToolsNameParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14707,12 +15226,12 @@ func NewPutToolsNameRequestWithBody(server string, name string, params *PutTools
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/tools/%s", pathParam0)
+	operationPath := "./api/v1/admin/tools/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14722,7 +15241,7 @@ func NewPutToolsNameRequestWithBody(server string, name string, params *PutTools
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14749,6 +15268,10 @@ func NewPutToolsNameRequestWithBody(server string, name string, params *PutTools
 
 // NewGetToolsNameChangesRequest constructs an http.Request for the GetToolsNameChanges method
 func NewGetToolsNameChangesRequest(server string, name string) (*http.Request, error) {
+	return newGetToolsNameChangesRequest(context.Background(), server, name)
+}
+
+func newGetToolsNameChangesRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14760,12 +15283,12 @@ func NewGetToolsNameChangesRequest(server string, name string) (*http.Request, e
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/tools/%s/changes", pathParam0)
+	operationPath := "./api/v1/admin/tools/" + pathParam0 + "/changes"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14775,7 +15298,7 @@ func NewGetToolsNameChangesRequest(server string, name string) (*http.Request, e
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14785,6 +15308,10 @@ func NewGetToolsNameChangesRequest(server string, name string) (*http.Request, e
 
 // NewPostToolsNameConnectRequest constructs an http.Request for the PostToolsNameConnect method
 func NewPostToolsNameConnectRequest(server string, name string) (*http.Request, error) {
+	return newPostToolsNameConnectRequest(context.Background(), server, name)
+}
+
+func newPostToolsNameConnectRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14796,12 +15323,12 @@ func NewPostToolsNameConnectRequest(server string, name string) (*http.Request, 
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/tools/%s/connect", pathParam0)
+	operationPath := "./api/v1/admin/tools/" + pathParam0 + "/connect"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14811,7 +15338,7 @@ func NewPostToolsNameConnectRequest(server string, name string) (*http.Request, 
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14821,6 +15348,10 @@ func NewPostToolsNameConnectRequest(server string, name string) (*http.Request, 
 
 // NewGetToolsNameHealthRequest constructs an http.Request for the GetToolsNameHealth method
 func NewGetToolsNameHealthRequest(server string, name string) (*http.Request, error) {
+	return newGetToolsNameHealthRequest(context.Background(), server, name)
+}
+
+func newGetToolsNameHealthRequest(ctx context.Context, server string, name string) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14832,12 +15363,12 @@ func NewGetToolsNameHealthRequest(server string, name string) (*http.Request, er
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/tools/%s/health", pathParam0)
+	operationPath := "./api/v1/admin/tools/" + pathParam0 + "/health"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14847,7 +15378,7 @@ func NewGetToolsNameHealthRequest(server string, name string) (*http.Request, er
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14857,17 +15388,25 @@ func NewGetToolsNameHealthRequest(server string, name string) (*http.Request, er
 
 // NewPatchToolsNameSettingsRequest calls the generic PatchToolsNameSettings builder with application/json body
 func NewPatchToolsNameSettingsRequest(server string, name string, params *PatchToolsNameSettingsParams, body PatchToolsNameSettingsJSONRequestBody) (*http.Request, error) {
+	return newPatchToolsNameSettingsRequest(context.Background(), server, name, params, body)
+}
+
+func newPatchToolsNameSettingsRequest(ctx context.Context, server string, name string, params *PatchToolsNameSettingsParams, body PatchToolsNameSettingsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPatchToolsNameSettingsRequestWithBody(server, name, params, "application/json", bodyReader)
+	return newPatchToolsNameSettingsRequestWithBody(ctx, server, name, params, "application/json", bodyReader)
 }
 
 // NewPatchToolsNameSettingsRequestWithBody constructs an http.Request for the PatchToolsNameSettings method, with any body, and a specified content type
 func NewPatchToolsNameSettingsRequestWithBody(server string, name string, params *PatchToolsNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
+	return newPatchToolsNameSettingsRequestWithBody(context.Background(), server, name, params, contentType, body)
+}
+
+func newPatchToolsNameSettingsRequestWithBody(ctx context.Context, server string, name string, params *PatchToolsNameSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -14879,12 +15418,12 @@ func NewPatchToolsNameSettingsRequestWithBody(server string, name string, params
 
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/tools/%s/settings", pathParam0)
+	operationPath := "./api/v1/admin/tools/" + pathParam0 + "/settings"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14894,7 +15433,7 @@ func NewPatchToolsNameSettingsRequestWithBody(server string, name string, params
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14921,14 +15460,18 @@ func NewPatchToolsNameSettingsRequestWithBody(server string, name string, params
 
 // NewGetTrustRequest constructs an http.Request for the GetTrust method
 func NewGetTrustRequest(server string) (*http.Request, error) {
+	return newGetTrustRequest(context.Background(), server)
+}
+
+func newGetTrustRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/trust")
+	operationPath := "./api/v1/admin/trust"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14938,7 +15481,7 @@ func NewGetTrustRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14948,25 +15491,33 @@ func NewGetTrustRequest(server string) (*http.Request, error) {
 
 // NewPostTrustApproveRequest calls the generic PostTrustApprove builder with application/json body
 func NewPostTrustApproveRequest(server string, body PostTrustApproveJSONRequestBody) (*http.Request, error) {
+	return newPostTrustApproveRequest(context.Background(), server, body)
+}
+
+func newPostTrustApproveRequest(ctx context.Context, server string, body PostTrustApproveJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostTrustApproveRequestWithBody(server, "application/json", bodyReader)
+	return newPostTrustApproveRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostTrustApproveRequestWithBody constructs an http.Request for the PostTrustApprove method, with any body, and a specified content type
 func NewPostTrustApproveRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostTrustApproveRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostTrustApproveRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/trust/approve")
+	operationPath := "./api/v1/admin/trust/approve"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14976,7 +15527,7 @@ func NewPostTrustApproveRequestWithBody(server string, contentType string, body 
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14988,25 +15539,33 @@ func NewPostTrustApproveRequestWithBody(server string, contentType string, body 
 
 // NewPostTrustRevokeRequest calls the generic PostTrustRevoke builder with application/json body
 func NewPostTrustRevokeRequest(server string, body PostTrustRevokeJSONRequestBody) (*http.Request, error) {
+	return newPostTrustRevokeRequest(context.Background(), server, body)
+}
+
+func newPostTrustRevokeRequest(ctx context.Context, server string, body PostTrustRevokeJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPostTrustRevokeRequestWithBody(server, "application/json", bodyReader)
+	return newPostTrustRevokeRequestWithBody(ctx, server, "application/json", bodyReader)
 }
 
 // NewPostTrustRevokeRequestWithBody constructs an http.Request for the PostTrustRevoke method, with any body, and a specified content type
 func NewPostTrustRevokeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	return newPostTrustRevokeRequestWithBody(context.Background(), server, contentType, body)
+}
+
+func newPostTrustRevokeRequestWithBody(ctx context.Context, server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/trust/revoke")
+	operationPath := "./api/v1/admin/trust/revoke"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -15016,7 +15575,7 @@ func NewPostTrustRevokeRequestWithBody(server string, contentType string, body i
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -15028,14 +15587,18 @@ func NewPostTrustRevokeRequestWithBody(server string, contentType string, body i
 
 // NewGetUsageRequest constructs an http.Request for the GetUsage method
 func NewGetUsageRequest(server string, params *GetUsageParams) (*http.Request, error) {
+	return newGetUsageRequest(context.Background(), server, params)
+}
+
+func newGetUsageRequest(ctx context.Context, server string, params *GetUsageParams) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/usage")
+	operationPath := "./api/v1/admin/usage"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -15046,20 +15609,17 @@ func NewGetUsageRequest(server string, params *GetUsageParams) (*http.Request, e
 	}
 
 	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
 		// rawQueryFragments collects pre-encoded query fragments from
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
+		rawQueryFragments := make([]string, 0, 2)
 
 		if params.Window != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "window", *params.Window, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
@@ -15071,20 +15631,24 @@ func NewGetUsageRequest(server string, params *GetUsageParams) (*http.Request, e
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "as_of", *params.AsOf, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
+				for qp := range strings.SplitSeq(queryFrag, "&") {
 					rawQueryFragments = append(rawQueryFragments, qp)
 				}
 			}
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		// Without passthrough or JSON parameters, url.Values contributes only
+		// a query the resolved URL already carried, which is normally none.
+		if queryURL.RawQuery != "" {
+			if encoded := queryURL.Query().Encode(); encoded != "" {
+				rawQueryFragments = append(rawQueryFragments, encoded)
+			}
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -15094,14 +15658,18 @@ func NewGetUsageRequest(server string, params *GetUsageParams) (*http.Request, e
 
 // NewGetVerifyRequest constructs an http.Request for the GetVerify method
 func NewGetVerifyRequest(server string) (*http.Request, error) {
+	return newGetVerifyRequest(context.Background(), server)
+}
+
+func newGetVerifyRequest(ctx context.Context, server string) (*http.Request, error) {
 	var err error
 
-	serverURL, err := url.Parse(server)
+	serverURL, err := parseServerURL(server)
 	if err != nil {
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/admin/verify")
+	operationPath := "./api/v1/admin/verify"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -15111,7 +15679,7 @@ func NewGetVerifyRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	req, err := http.NewRequestWithContext(requestContext(ctx), http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -34582,7 +35150,7 @@ func ParsePostAdjustResponse(rsp *http.Response) (result *PostAdjustResponse, er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -34843,7 +35411,7 @@ func ParseGetAdminAuthResponse(rsp *http.Response) (result *GetAdminAuthResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -35004,7 +35572,7 @@ func ParsePutAdminAuthResponse(rsp *http.Response) (result *PutAdminAuthResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -35223,7 +35791,7 @@ func ParseGetAgentsResponse(rsp *http.Response) (result *GetAgentsResponse, err 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -35384,7 +35952,7 @@ func ParseDeleteAgentsNameResponse(rsp *http.Response) (result *DeleteAgentsName
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -35616,7 +36184,7 @@ func ParseGetAgentsNameResponse(rsp *http.Response) (result *GetAgentsNameRespon
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -35811,7 +36379,7 @@ func ParsePutAgentsNameResponse(rsp *http.Response) (result *PutAgentsNameRespon
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -36030,7 +36598,7 @@ func ParsePostAgentsNameApproveResponse(rsp *http.Response) (result *PostAgentsN
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -36242,7 +36810,7 @@ func ParsePostAgentsNameConnectResponse(rsp *http.Response) (result *PostAgentsN
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -36454,7 +37022,7 @@ func ParsePatchAgentsNameSettingsResponse(rsp *http.Response) (result *PatchAgen
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -36690,7 +37258,7 @@ func ParseGetAuditResponse(rsp *http.Response) (result *GetAuditResponse, err er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -36861,7 +37429,7 @@ func ParseGetAuditHeadResponse(rsp *http.Response) (result *GetAuditHeadResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -36998,7 +37566,7 @@ func ParseGetAuditKeysResponse(rsp *http.Response) (result *GetAuditKeysResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -37135,7 +37703,7 @@ func ParseGetAuditRangeResponse(rsp *http.Response) (result *GetAuditRangeRespon
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -37289,7 +37857,7 @@ func ParseGetAuthResponse(rsp *http.Response) (result *GetAuthResponse, err erro
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -37443,7 +38011,7 @@ func ParsePostAuthCacheFlushResponse(rsp *http.Response) (result *PostAuthCacheF
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -37638,7 +38206,7 @@ func ParsePostChainBreakResponse(rsp *http.Response) (result *PostChainBreakResp
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -37812,7 +38380,7 @@ func ParsePostCommitUpgradeResponse(rsp *http.Response) (result *PostCommitUpgra
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -38007,7 +38575,7 @@ func ParseGetConfigResponse(rsp *http.Response) (result *GetConfigResponse, err 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -38168,7 +38736,7 @@ func ParsePostConfigApplyResponse(rsp *http.Response) (result *PostConfigApplyRe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -38387,7 +38955,7 @@ func ParseGetConfigDiffResponse(rsp *http.Response) (result *GetConfigDiffRespon
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -38575,7 +39143,7 @@ func ParsePostConfigReloadResponse(rsp *http.Response) (result *PostConfigReload
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -38777,7 +39345,7 @@ func ParsePostConfigRollbackResponse(rsp *http.Response) (result *PostConfigRoll
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -39013,7 +39581,7 @@ func ParseGetConfigSettingsResponse(rsp *http.Response) (result *GetConfigSettin
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -39174,7 +39742,7 @@ func ParsePutConfigSettingsResponse(rsp *http.Response) (result *PutConfigSettin
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -39393,7 +39961,7 @@ func ParsePostConfigValidateResponse(rsp *http.Response) (result *PostConfigVali
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -39588,7 +40156,7 @@ func ParseGetConfigVersionsResponse(rsp *http.Response) (result *GetConfigVersio
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -39759,7 +40327,7 @@ func ParseGetConfigVersionsVResponse(rsp *http.Response) (result *GetConfigVersi
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -39947,7 +40515,7 @@ func ParseGetExportResponse(rsp *http.Response) (result *GetExportResponse, err 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -40108,7 +40676,7 @@ func ParseDeleteExportNameResponse(rsp *http.Response) (result *DeleteExportName
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -40364,7 +40932,7 @@ func ParseGetExportNameResponse(rsp *http.Response) (result *GetExportNameRespon
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -40559,7 +41127,7 @@ func ParsePutExportNameResponse(rsp *http.Response) (result *PutExportNameRespon
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -40778,7 +41346,7 @@ func ParsePatchExportNameSettingsResponse(rsp *http.Response) (result *PatchExpo
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -41014,7 +41582,7 @@ func ParseGetGroupsResponse(rsp *http.Response) (result *GetGroupsResponse, err 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -41192,7 +41760,7 @@ func ParsePostGroupsResponse(rsp *http.Response) (result *PostGroupsResponse, er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -41435,7 +42003,7 @@ func ParseDeleteGroupsNameResponse(rsp *http.Response) (result *DeleteGroupsName
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -41667,7 +42235,7 @@ func ParseGetGroupsNameResponse(rsp *http.Response) (result *GetGroupsNameRespon
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -41862,7 +42430,7 @@ func ParsePatchGroupsNameResponse(rsp *http.Response) (result *PatchGroupsNameRe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -42098,7 +42666,7 @@ func ParsePutGroupsNameResponse(rsp *http.Response) (result *PutGroupsNameRespon
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -42334,7 +42902,7 @@ func ParseGetGroupsNameUsageResponse(rsp *http.Response) (result *GetGroupsNameU
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -42539,7 +43107,7 @@ func ParseGetHooksResponse(rsp *http.Response) (result *GetHooksResponse, err er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -42700,7 +43268,7 @@ func ParsePostHooksResponse(rsp *http.Response) (result *PostHooksResponse, err 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -42943,7 +43511,7 @@ func ParseDeleteHooksNameResponse(rsp *http.Response) (result *DeleteHooksNameRe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -43175,7 +43743,7 @@ func ParseGetHooksNameResponse(rsp *http.Response) (result *GetHooksNameResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -43370,7 +43938,7 @@ func ParsePutHooksNameResponse(rsp *http.Response) (result *PutHooksNameResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -43606,7 +44174,7 @@ func ParseGetHooksNameHealthResponse(rsp *http.Response) (result *GetHooksNameHe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -43794,7 +44362,7 @@ func ParseGetHooksNameSchemaResponse(rsp *http.Response) (result *GetHooksNameSc
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -43982,7 +44550,7 @@ func ParsePatchHooksNameSettingsResponse(rsp *http.Response) (result *PatchHooks
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -44218,7 +44786,7 @@ func ParseGetHooksNameStatusResponse(rsp *http.Response) (result *GetHooksNameSt
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -44406,7 +44974,7 @@ func ParseGetIdentityProvidersResponse(rsp *http.Response) (result *GetIdentityP
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -44567,7 +45135,7 @@ func ParseDeleteIdentityProvidersNameResponse(rsp *http.Response) (result *Delet
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -44799,7 +45367,7 @@ func ParseGetIdentityProvidersNameResponse(rsp *http.Response) (result *GetIdent
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -44994,7 +45562,7 @@ func ParsePutIdentityProvidersNameResponse(rsp *http.Response) (result *PutIdent
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -45213,7 +45781,7 @@ func ParsePatchIdentityProvidersNameSettingsResponse(rsp *http.Response) (result
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -45449,7 +46017,7 @@ func ParseGetInfoResponse(rsp *http.Response) (result *GetInfoResponse, err erro
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -45603,7 +46171,7 @@ func ParseGetKeysResponse(rsp *http.Response) (result *GetKeysResponse, err erro
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -45774,7 +46342,7 @@ func ParsePostKeysResponse(rsp *http.Response) (result *PostKeysResponse, err er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -45986,7 +46554,7 @@ func ParseDeleteKeysIdResponse(rsp *http.Response) (result *DeleteKeysIdResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -46211,7 +46779,7 @@ func ParseGetKeysIdResponse(rsp *http.Response) (result *GetKeysIdResponse, err 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -46406,7 +46974,7 @@ func ParsePatchKeysIdResponse(rsp *http.Response) (result *PatchKeysIdResponse, 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -46635,7 +47203,7 @@ func ParsePostKeysIdRevokeResponse(rsp *http.Response) (result *PostKeysIdRevoke
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -46864,7 +47432,7 @@ func ParsePostKeysIdRotateResponse(rsp *http.Response) (result *PostKeysIdRotate
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -47093,7 +47661,7 @@ func ParseGetKeysIdUsageResponse(rsp *http.Response) (result *GetKeysIdUsageResp
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -47298,7 +47866,7 @@ func ParsePostLedgerAmendRateHistoryResponse(rsp *http.Response) (result *PostLe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -47493,7 +48061,7 @@ func ParseGetLedgerCheckpointsResponse(rsp *http.Response) (result *GetLedgerChe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -47613,7 +48181,7 @@ func ParseGetLedgerMigrationResponse(rsp *http.Response) (result *GetLedgerMigra
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -47733,7 +48301,7 @@ func ParseGetLedgerOpenapiJsonResponse(rsp *http.Response) (result *GetLedgerOpe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -47853,7 +48421,7 @@ func ParseGetLedgerReconciliationResponse(rsp *http.Response) (result *GetLedger
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -47973,7 +48541,7 @@ func ParsePostLedgerRecoveryListResponse(rsp *http.Response) (result *PostLedger
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -48151,7 +48719,7 @@ func ParsePostLedgerRecoveryResolveResponse(rsp *http.Response) (result *PostLed
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -48346,7 +48914,7 @@ func ParseGetLedgerTotalsResponse(rsp *http.Response) (result *GetLedgerTotalsRe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -48466,7 +49034,7 @@ func ParseGetModelsResponse(rsp *http.Response) (result *GetModelsResponse, err 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -48620,7 +49188,7 @@ func ParseGetOpenapiJsonResponse(rsp *http.Response) (result *GetOpenapiJsonResp
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -48774,7 +49342,7 @@ func ParseDeleteOverlaySectionResponse(rsp *http.Response) (result *DeleteOverla
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -48993,7 +49561,7 @@ func ParseGetPlaneFactsResponse(rsp *http.Response) (result *GetPlaneFactsRespon
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -49147,7 +49715,7 @@ func ParsePostPlaneRecordWriteResponse(rsp *http.Response) (result *PostPlaneRec
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -49359,7 +49927,7 @@ func ParseGetPluginsResponse(rsp *http.Response) (result *GetPluginsResponse, er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -49530,7 +50098,7 @@ func ParsePostPluginsResponse(rsp *http.Response) (result *PostPluginsResponse, 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -49742,7 +50310,7 @@ func ParsePostPluginsInspectResponse(rsp *http.Response) (result *PostPluginsIns
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -49937,7 +50505,7 @@ func ParsePostPluginsReloadResponse(rsp *http.Response) (result *PostPluginsRelo
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -50132,7 +50700,7 @@ func ParsePostPluginsRollbackResponse(rsp *http.Response) (result *PostPluginsRo
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -50368,7 +50936,7 @@ func ParseDeletePluginsFileResponse(rsp *http.Response) (result *DeletePluginsFi
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -50593,7 +51161,7 @@ func ParseGetPluginsFileSchemaResponse(rsp *http.Response) (result *GetPluginsFi
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -50798,7 +51366,7 @@ func ParseGetPoolsResponse(rsp *http.Response) (result *GetPoolsResponse, err er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -50969,7 +51537,7 @@ func ParseGetPoolsNameResponse(rsp *http.Response) (result *GetPoolsNameResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -51157,7 +51725,7 @@ func ParseGetProvidersResponse(rsp *http.Response) (result *GetProvidersResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -51311,7 +51879,7 @@ func ParsePostRestartResponse(rsp *http.Response) (result *PostRestartResponse, 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -51523,7 +52091,7 @@ func ParsePostSigningKeyRotateResponse(rsp *http.Response) (result *PostSigningK
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -51718,7 +52286,7 @@ func ParsePostStoreRestoreResponse(rsp *http.Response) (result *PostStoreRestore
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -51909,7 +52477,7 @@ func ParseGetTelemetryResponse(rsp *http.Response) (result *GetTelemetryResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -52029,7 +52597,7 @@ func ParseGetToolsResponse(rsp *http.Response) (result *GetToolsResponse, err er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -52190,7 +52758,7 @@ func ParseDeleteToolsNameResponse(rsp *http.Response) (result *DeleteToolsNameRe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -52422,7 +52990,7 @@ func ParseGetToolsNameResponse(rsp *http.Response) (result *GetToolsNameResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -52617,7 +53185,7 @@ func ParsePutToolsNameResponse(rsp *http.Response) (result *PutToolsNameResponse
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -52836,7 +53404,7 @@ func ParseGetToolsNameChangesResponse(rsp *http.Response) (result *GetToolsNameC
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -53024,7 +53592,7 @@ func ParsePostToolsNameConnectResponse(rsp *http.Response) (result *PostToolsNam
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -53236,7 +53804,7 @@ func ParseGetToolsNameHealthResponse(rsp *http.Response) (result *GetToolsNameHe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -53424,7 +53992,7 @@ func ParsePatchToolsNameSettingsResponse(rsp *http.Response) (result *PatchTools
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -53660,7 +54228,7 @@ func ParseGetTrustResponse(rsp *http.Response) (result *GetTrustResponse, err er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -53780,7 +54348,7 @@ func ParsePostTrustApproveResponse(rsp *http.Response) (result *PostTrustApprove
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -53992,7 +54560,7 @@ func ParsePostTrustRevokeResponse(rsp *http.Response) (result *PostTrustRevokeRe
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -54204,7 +54772,7 @@ func ParseGetUsageResponse(rsp *http.Response) (result *GetUsageResponse, err er
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
@@ -54392,7 +54960,7 @@ func ParseGetVerifyResponse(rsp *http.Response) (result *GetVerifyResponse, err 
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body)
+	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err

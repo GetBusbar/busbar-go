@@ -185,7 +185,7 @@ func Parse{{genResponseTypeName $opid | ucFirst}}(rsp *http.Response) (result *{
     defer func(original *http.Response) {
         if err != nil { err = &ResponseParseError{HTTPResponse: original, Err: err} }
     }(rsp)
-    bodyBytes, err := readResponseBody(rsp.Body)
+    bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
     defer func() { _ = rsp.Body.Close() }()
     if err != nil {
         return nil, err
