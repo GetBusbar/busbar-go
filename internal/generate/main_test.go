@@ -3,6 +3,9 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"go/format"
+	"go/parser"
+	"go/token"
 	"strings"
 	"testing"
 )
@@ -126,6 +129,79 @@ func TestDeriveCountSchemaRejectsExactNumberMetadataMismatch(t *testing.T) {
 	} {
 		if _, err := deriveSchema([]byte(input)); err == nil {
 			t.Errorf("accepted unsupported or mismatched exact-number metadata: %s", input)
+		}
+	}
+}
+
+func TestRewriteOperationPathsMatchesSprintf(t *testing.T) {
+	source := `package p
+
+import "fmt"
+
+func f(pathParam0, pathParam1 string) (string, string, string, string) {
+	operationPath := fmt.Sprintf("/a/%s/b/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+	other := fmt.Sprintf("/x/%s", pathParam0)
+	{
+		operationPath := fmt.Sprintf("/c")
+		_ = operationPath
+	}
+	{
+		operationPath := fmt.Sprintf("/d/%d", 1)
+		_ = operationPath
+	}
+	{
+		operationPath := fmt.Sprintf("/e%%/%s", pathParam0)
+		_ = operationPath
+	}
+	return operationPath, other, "", ""
+}
+`
+	positions := token.NewFileSet()
+	file, err := parser.ParseFile(positions, "p.go", source, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count, err := rewriteOperationPaths(file)
+	if err != nil || count != 3 {
+		t.Fatalf("rewrote %d paths, %v; want 3", count, err)
+	}
+	var output bytes.Buffer
+	if err := format.Node(&output, positions, file); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`operationPath := "./a/" + pathParam0 + "/b/" + pathParam1`,
+		`other := fmt.Sprintf("/x/%s", pathParam0)`,
+		`operationPath := "./c"`,
+		`operationPath := fmt.Sprintf("/d/%d", 1)`,
+		`operationPath := "./e%/" + pathParam0`,
+	} {
+		if !strings.Contains(output.String(), want) {
+			t.Fatalf("missing %s in:\n%s", want, output.String())
+		}
+	}
+}
+
+func TestSplitStringFormat(t *testing.T) {
+	for _, tc := range []struct {
+		format string
+		want   []string
+		ok     bool
+	}{
+		{"/a", []string{"/a"}, true},
+		{"%s", []string{"", ""}, true},
+		{"/a/%s/b", []string{"/a/", "/b"}, true},
+		{"%%%s%%", []string{"%", "%"}, true},
+		{"/a/%d", nil, false},
+		{"/a/%", nil, false},
+		{"/a/%v", nil, false},
+	} {
+		got, ok := splitStringFormat(tc.format)
+		if ok != tc.ok || strings.Join(got, "|") != strings.Join(tc.want, "|") {
+			t.Errorf("splitStringFormat(%q) = %q, %v; want %q, %v", tc.format, got, ok, tc.want, tc.ok)
 		}
 	}
 }

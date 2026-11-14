@@ -13,6 +13,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 )
 
 func main() {
@@ -252,9 +254,112 @@ func rewriteJSONDecoders(path string) error {
 	if replaced == 0 {
 		return fmt.Errorf("generator emitted no JSON decoder calls to adapt")
 	}
+	if paths, err := rewriteOperationPaths(file); err != nil {
+		return err
+	} else if paths == 0 {
+		return fmt.Errorf("generator emitted no operation paths to adapt")
+	}
 	var output bytes.Buffer
 	if err := format.Node(&output, positions, file); err != nil {
 		return err
 	}
 	return os.WriteFile(path, output.Bytes(), 0644)
+}
+
+// rewriteOperationPaths replaces each request builder's
+//
+//	operationPath := fmt.Sprintf("/a/%s/b", pathParam0)
+//	if operationPath[0] == '/' { operationPath = "." + operationPath }
+//
+// with the same string built by one concatenation, "./a/" + pathParam0 + "/b",
+// with the leading "." folded into the literal. A path without parameters
+// becomes a constant and costs no allocation. The guard statement is kept; it
+// no longer fires. Formats with any verb other than %s or %% are left alone.
+func rewriteOperationPaths(file *ast.File) (int, error) {
+	rewritten := 0
+	var failure error
+	ast.Inspect(file, func(node ast.Node) bool {
+		assign, ok := node.(*ast.AssignStmt)
+		if !ok || failure != nil || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 || assign.Tok != token.DEFINE {
+			return failure == nil
+		}
+		target, ok := assign.Lhs[0].(*ast.Ident)
+		if !ok || target.Name != "operationPath" {
+			return true
+		}
+		call, ok := assign.Rhs[0].(*ast.CallExpr)
+		if !ok || len(call.Args) == 0 {
+			return true
+		}
+		selector, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || selector.Sel.Name != "Sprintf" {
+			return true
+		}
+		if pkg, ok := selector.X.(*ast.Ident); !ok || pkg.Name != "fmt" {
+			return true
+		}
+		literal, ok := call.Args[0].(*ast.BasicLit)
+		if !ok || literal.Kind != token.STRING {
+			return true
+		}
+		format, err := strconv.Unquote(literal.Value)
+		if err != nil {
+			failure = err
+			return false
+		}
+		pieces, ok := splitStringFormat(format)
+		if !ok || len(pieces) != len(call.Args) {
+			return true
+		}
+		if strings.HasPrefix(pieces[0], "/") {
+			pieces[0] = "." + pieces[0]
+		}
+		var operands []ast.Expr
+		for index, piece := range pieces {
+			if piece != "" {
+				operands = append(operands, &ast.BasicLit{Kind: token.STRING, Value: strconv.Quote(piece)})
+			}
+			if index+1 < len(pieces) {
+				operands = append(operands, call.Args[index+1])
+			}
+		}
+		if len(operands) == 0 {
+			operands = append(operands, &ast.BasicLit{Kind: token.STRING, Value: `""`})
+		}
+		expression := operands[0]
+		for _, operand := range operands[1:] {
+			expression = &ast.BinaryExpr{X: expression, Op: token.ADD, Y: operand}
+		}
+		assign.Rhs[0] = expression
+		rewritten++
+		return true
+	})
+	return rewritten, failure
+}
+
+// splitStringFormat splits a format whose only verbs are %s and %% into the
+// literal text around each %s. It reports false for any other verb.
+func splitStringFormat(format string) ([]string, bool) {
+	pieces := []string{}
+	var current strings.Builder
+	for index := 0; index < len(format); index++ {
+		if format[index] != '%' {
+			current.WriteByte(format[index])
+			continue
+		}
+		if index+1 >= len(format) {
+			return nil, false
+		}
+		index++
+		switch format[index] {
+		case '%':
+			current.WriteByte('%')
+		case 's':
+			pieces = append(pieces, current.String())
+			current.Reset()
+		default:
+			return nil, false
+		}
+	}
+	return append(pieces, current.String()), true
 }
