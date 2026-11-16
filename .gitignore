@@ -4,3 +4,8 @@
 *.out
 /bin/
 .DS_Store
+
+# Generator staging and publication
+/.busbar-go-generate-*/
+/.busbar-derived-*/
+/.busbar-go-publication.lock
