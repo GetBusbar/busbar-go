@@ -67,14 +67,18 @@ func TestDefinedRequestBodiesHonorCallerJSONDecoder(t *testing.T) {
 		&PostGroupsJSONRequestBody{}, &PutGroupsNameJSONRequestBody{},
 		&PostHooksJSONRequestBody{}, &PutHooksNameJSONRequestBody{},
 	} {
-		const input = `{"config":{},"x-extension":true}`
-		strict := json.NewDecoder(strings.NewReader(input))
-		strict.DisallowUnknownFields()
-		if err := strict.Decode(body); err == nil || !strings.Contains(err.Error(), `unknown field "x-extension"`) {
-			t.Errorf("strict decode into %T returned %v", body, err)
-		}
-		if err := json.Unmarshal([]byte(input), body); err != nil {
-			t.Fatalf("tolerant decode into %T: %v", body, err)
+		for _, tc := range []struct{ input, field string }{
+			{`{"config":{},"x-extension":true}`, "x-extension"},
+			{`{"config":{"enabld":true}}`, "enabld"},
+		} {
+			strict := json.NewDecoder(strings.NewReader(tc.input))
+			strict.DisallowUnknownFields()
+			if err := strict.Decode(body); err == nil || !strings.Contains(err.Error(), `unknown field "`+tc.field+`"`) {
+				t.Errorf("strict decode of %s into %T returned %v", tc.input, body, err)
+			}
+			if err := json.Unmarshal([]byte(tc.input), body); err != nil {
+				t.Fatalf("tolerant decode of %s into %T: %v", tc.input, body, err)
+			}
 		}
 	}
 }
