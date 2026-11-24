@@ -44,6 +44,18 @@ func TestFinalSchemaExactAdjustmentNumericAndStringArms(t *testing.T) {
 	}
 }
 
+func TestExactAdjustmentNumericArmRejectsOtherWireTypes(t *testing.T) {
+	for _, input := range []string{`"9007199254.740993"`, "null"} {
+		var value ExactAdjustReq_Delta_AdditionalProperties
+		if err := json.Unmarshal([]byte(input), &value); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := value.AsExactAdjustReqDelta1(); err == nil {
+			t.Errorf("numeric arm accepted %s", input)
+		}
+	}
+}
+
 func TestFinalSchemaUnsignedLimitRetainsFullU64(t *testing.T) {
 	const token = "18446744073709551615"
 	var limit ConfigInputLimit0

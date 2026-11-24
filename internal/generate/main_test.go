@@ -11,7 +11,7 @@ import (
 )
 
 func TestDeriveCountSchema(t *testing.T) {
-	input := []byte(`{"components":{"schemas":{"Usage":{"properties":{"count":{"type":"number","x-busbar-count-scale":6,"maximum":170141183460469231731687303715884.105727},"ratio":{"type":"number"},"requests":{"type":"integer"},"nested":{"items":{"type":"number","x-busbar-count-scale":6}}}}}}}`)
+	input := []byte(`{"components":{"schemas":{"Usage":{"properties":{"count":{"type":"number","x-busbar-count-scale":6,"x-go-type-import":{"path":"encoding/json"},"maximum":170141183460469231731687303715884.105727},"ratio":{"type":"number"},"requests":{"type":"integer"},"nested":{"items":{"type":"number","x-busbar-count-scale":6}}}}}}}`)
 	original := bytes.Clone(input)
 	derived, err := deriveSchema(input)
 	if err != nil {
@@ -133,72 +133,44 @@ func TestDeriveCountSchemaRejectsExactNumberMetadataMismatch(t *testing.T) {
 	}
 }
 
-func TestRewriteOperationPathsMatchesSprintf(t *testing.T) {
+func TestRewriteOperationPathsRawNames(t *testing.T) {
 	source := `package p
-
-import "fmt"
-
-func f(pathParam0, pathParam1 string) (string, string, string, string) {
-	operationPath := fmt.Sprintf("./a/%s/b/%s", pathParam0, pathParam1)
-	other := fmt.Sprintf("/x/%s", pathParam0)
-	{
-		operationPath := fmt.Sprintf("./c")
-		_ = operationPath
-	}
-	{
-		operationPath := fmt.Sprintf("./d/%d", 1)
-		_ = operationPath
-	}
-	{
-		operationPath := fmt.Sprintf("./e%%/%s", pathParam0)
-		_ = operationPath
-	}
-	return operationPath, other, "", ""
-}
-`
+func f(pathParam0, pathParam1 string) {
+ operationPath := busbarOperationPath("./a/{id}/%2F/{id}/{other-name}", "id", pathParam0, "other-name", pathParam1)
+ _ = operationPath
+}`
 	positions := token.NewFileSet()
-	file, err := parser.ParseFile(positions, "p.go", source, 0)
+	file, err := parser.ParseFile(positions, "p.go", source, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatal(err)
 	}
 	count, err := rewriteOperationPaths(file)
-	if err != nil || count != 3 {
-		t.Fatalf("rewrote %d paths, %v; want 3", count, err)
+	if err != nil || count != 1 {
+		t.Fatalf("rewrote %d: %v", count, err)
 	}
 	var output bytes.Buffer
 	if err := format.Node(&output, positions, file); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{
-		`operationPath := "./a/" + pathParam0 + "/b/" + pathParam1`,
-		`other := fmt.Sprintf("/x/%s", pathParam0)`,
-		`operationPath := "./c"`,
-		`operationPath := fmt.Sprintf("./d/%d", 1)`,
-		`operationPath := "./e%/" + pathParam0`,
-	} {
-		if !strings.Contains(output.String(), want) {
-			t.Fatalf("missing %s in:\n%s", want, output.String())
-		}
+	want := `operationPath := "./a/" + pathParam0 + "/%2F/" + pathParam0 + "/" + pathParam1`
+	if !strings.Contains(output.String(), want) {
+		t.Fatalf("missing %s in %s", want, output.String())
 	}
 }
 
-func TestSplitStringFormat(t *testing.T) {
-	for _, tc := range []struct {
-		format string
-		want   []string
-		ok     bool
-	}{
-		{"/a", []string{"/a"}, true},
-		{"%s", []string{"", ""}, true},
-		{"/a/%s/b", []string{"/a/", "/b"}, true},
-		{"%%%s%%", []string{"%", "%"}, true},
-		{"/a/%d", nil, false},
-		{"/a/%", nil, false},
-		{"/a/%v", nil, false},
+func TestRewriteOperationPathsRejectsInvalidMarker(t *testing.T) {
+	for _, expression := range []string{
+		`busbarOperationPath("./{missing}", "id", pathParam0)`,
+		`busbarOperationPath("./{id}", "id")`,
+		`busbarOperationPath("./{id}", "id", pathParam0, "id", pathParam1)`,
+		`busbarOperationPath("./{id")`,
 	} {
-		got, ok := splitStringFormat(tc.format)
-		if ok != tc.ok || strings.Join(got, "|") != strings.Join(tc.want, "|") {
-			t.Errorf("splitStringFormat(%q) = %q, %v; want %q, %v", tc.format, got, ok, tc.want, tc.ok)
+		file, err := parser.ParseFile(token.NewFileSet(), "p.go", "package p; func f() { operationPath := "+expression+"; _ = operationPath }", parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := rewriteOperationPaths(file); err == nil {
+			t.Errorf("accepted %s", expression)
 		}
 	}
 }
