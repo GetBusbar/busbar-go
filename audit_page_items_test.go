@@ -39,9 +39,19 @@ func TestAuditPageDropsSupersededItems(t *testing.T) {
 	if len(page.Items) != 1 || page.Items[0].Action != "new" {
 		t.Fatalf("unexpected entries: %+v", page.Items)
 	}
-	for _, item := range page.Items[len(page.Items):cap(page.Items)] {
-		if item.Action == "removed" {
-			t.Fatal("shorter array retained a discarded entry in its backing storage")
+	// Keep the original backing store observable, even if the decoder clips
+	// the capacity exposed by the shortened slice.
+	original := auditWireItems{{Action: "one"}, {Action: "removed"}}
+	items := original
+	if err := items.UnmarshalJSON([]byte(`[{"action":"new"}]`)); err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Action != "new" {
+		t.Fatalf("unexpected shortened entries: %+v", items)
+	}
+	for i := range original {
+		if &items[0] == &original[i] {
+			t.Fatal("shorter array retained the superseded backing storage")
 		}
 	}
 }
