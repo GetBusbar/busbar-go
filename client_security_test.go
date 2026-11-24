@@ -204,10 +204,12 @@ func TestParseResponseRejectsMissingResponseOrDeclaredBody(t *testing.T) {
 		t.Fatalf("expected a parse error for the missing response, got %v", err)
 	}
 
-	original := &http.Response{StatusCode: http.StatusOK, ContentLength: 12}
-	response, err = ParseGetInfoResponse(original)
-	if response != nil || !errors.As(err, &parse) || parse.HTTPResponse != original || !errors.Is(err, io.ErrUnexpectedEOF) {
-		t.Fatalf("expected a truncated body error with the original response, got %v", err)
+	for _, body := range []io.ReadCloser{nil, http.NoBody} {
+		original := &http.Response{StatusCode: http.StatusOK, ContentLength: 12, Body: body}
+		response, err = ParseGetInfoResponse(original)
+		if response != nil || !errors.As(err, &parse) || parse.HTTPResponse != original || !errors.Is(err, io.ErrUnexpectedEOF) {
+			t.Fatalf("expected a truncated body error with the original response, got %v", err)
+		}
 	}
 }
 

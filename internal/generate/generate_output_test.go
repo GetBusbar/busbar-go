@@ -138,3 +138,19 @@ func assertNoGenerationTemps(t *testing.T, dir string) {
 		t.Fatalf("generation files remain: %v (%v)", paths, err)
 	}
 }
+
+func TestCanceledGenerationDoesNotExportDiagnostic(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("openapi.json", []byte(`{}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", "derived.json")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := generateContext(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected cancellation: %v", err)
+	}
+	if _, err := os.Stat("derived.json"); !os.IsNotExist(err) {
+		t.Fatalf("unexpected diagnostic file: %v", err)
+	}
+}

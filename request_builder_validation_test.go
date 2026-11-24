@@ -1,6 +1,8 @@
 package busbar
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -116,5 +118,22 @@ func TestNilRequestEditorClosesRequestBody(t *testing.T) {
 				t.Errorf("request body closed %d times, want once", body.closes)
 			}
 		})
+	}
+}
+
+func TestClientRejectsNilOption(t *testing.T) {
+	if _, err := NewClient("https://example.test", nil); err == nil {
+		t.Fatal("missing client option was accepted")
+	}
+}
+
+func TestCanceledTypedRequestSkipsBodyEncoding(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	// This value reports a JSON error if the builder attempts to encode it.
+	body := PostGroupsJSONRequestBody{AdditionalProperties: map[string]any{"invalid": make(chan int)}}
+	client := &Client{Server: "https://example.test/"}
+	if _, err := client.PostGroups(ctx, nil, body); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected cancellation before encoding the body, got %v", err)
 	}
 }

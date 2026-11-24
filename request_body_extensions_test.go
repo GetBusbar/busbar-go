@@ -80,3 +80,41 @@ func TestAdditionalPropertiesMergeWhenReusingRequestBody(t *testing.T) {
 		t.Fatal("decoding replaced the additional properties map")
 	}
 }
+
+func TestAuditRecordReplacesPreviousEvidence(t *testing.T) {
+	var record AuditChainRecordView
+	for _, body := range []string{`{"hash":"h1","signature":"s1","seq":1}`, `{"hash":"h2","signature":"s2","node":"second"}`} {
+		if err := json.Unmarshal([]byte(body), &record); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, old := record.Get("seq"); old {
+		t.Fatal("second signed record contains recipe data from the first")
+	}
+	if err := json.Unmarshal([]byte(`{"hash":"h3","signature":"s3"}`), &record); err != nil || len(record.AdditionalProperties) != 0 {
+		t.Fatalf("empty recipe retained old fields: %+v, %v", record, err)
+	}
+}
+
+func TestAuditEntryReadsLegacyScheme(t *testing.T) {
+	var entry AuditEntry
+	for _, tc := range []struct {
+		body string
+		want uint8
+	}{{`{"scheme":2}`, 2}, {`{"action":"historical"}`, 1}, {`{"scheme":0}`, 0}} {
+		if err := json.Unmarshal([]byte(tc.body), &entry); err != nil || entry.Scheme != tc.want {
+			t.Fatalf("decode %s: scheme=%d, error=%v", tc.body, entry.Scheme, err)
+		}
+	}
+}
+
+func TestAdditionalPropertiesCannotReplaceDeclaredFields(t *testing.T) {
+	for _, value := range []any{
+		PostGroupsJSONBody{AdditionalProperties: map[string]any{"name": "other"}},
+		AuditChainRecordView{AdditionalProperties: map[string]AuditRecipeValue{"signature": {}}},
+	} {
+		if _, err := json.Marshal(value); err == nil {
+			t.Fatalf("%T accepted a reserved additional property", value)
+		}
+	}
+}
