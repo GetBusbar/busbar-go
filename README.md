@@ -130,7 +130,10 @@ directly into a `JSONRequestBody` uses ordinary Go struct field matching and
 honors `Decoder.DisallowUnknownFields()`. To retain extension fields and exact
 generic numbers, decode into the corresponding base model
 (`PostGroupsJSONBody`, `PutGroupsNameJSONBody`, `PostHooksJSONBody`, or
-`PutHooksNameJSONBody`) and convert it when calling the SDK.
+`PutHooksNameJSONBody`) and convert it when calling the SDK. When storing or
+forwarding request JSON yourself, marshal the base model to include its
+extensions. Direct `json.Marshal` on the defined `JSONRequestBody` type
+encodes its declared fields and omits `AdditionalProperties`.
 
 ```go
 var group busbar.PostGroupsJSONBody

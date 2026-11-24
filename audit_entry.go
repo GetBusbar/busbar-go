@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"slices"
 )
 
 type auditScheme uint8
@@ -47,6 +48,11 @@ func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 	}
 	for i, scheme := range schemes {
 		entries[i].Scheme = uint8(scheme)
+	}
+	// A later, shorter items array can leave discarded records in the
+	// first array's backing storage. Keep only the final records.
+	if len(entries) > 0 && len(entries) < len(*items) {
+		entries = slices.Clone(entries)
 	}
 	*items = entries
 	return nil

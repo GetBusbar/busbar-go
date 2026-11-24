@@ -75,6 +75,9 @@ func exportDerived(output string, data []byte, protected ...string) error {
 	if err != nil {
 		return err
 	}
+	// Validate and publish through the same resolved parent, even if the
+	// original path names a directory symlink that changes during export.
+	output = filepath.Join(dir, name)
 	parent, err := os.Stat(dir)
 	if err != nil {
 		return err
@@ -99,21 +102,23 @@ func exportDerived(output string, data []byte, protected ...string) error {
 	if err != nil {
 		return err
 	}
+	for _, path := range protected {
+		alias, err := aliasesDiagnostic(path, parent, entry, target, staging)
+		if err != nil {
+			file.Close()
+			return err
+		}
+		if alias {
+			file.Close()
+			return fmt.Errorf("derived schema output aliases protected file %s", path)
+		}
+	}
 	if _, err := file.Write(data); err != nil {
 		file.Close()
 		return err
 	}
 	if err := file.Close(); err != nil {
 		return err
-	}
-	for _, path := range protected {
-		alias, err := aliasesDiagnostic(path, parent, entry, target, staging)
-		if err != nil {
-			return err
-		}
-		if alias {
-			return fmt.Errorf("derived schema output aliases protected file %s", path)
-		}
 	}
 	return os.Rename(staged, output)
 }
