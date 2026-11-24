@@ -3,59 +3,77 @@ package main
 import (
 	"go/ast"
 	"go/token"
+	"strconv"
 	"strings"
+
+	"github.com/oapi-codegen/oapi-codegen/v2/pkg/util"
 )
 
-// Reuse oapi-codegen's JSON predicate across cases within one response switch.
-// Keep explicit, ranged, fallback, and bodyless status cases in upstream order.
-func cacheResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, source []byte) {
-	if function.Recv != nil || function.Body == nil ||
-		!strings.HasPrefix(function.Name.Name, "Parse") || !strings.HasSuffix(function.Name.Name, "Response") {
+// Only rewrite media predicates in parsers that use our response template.
+// The captured content type is empty for bodyless responses.
+func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, source []byte) {
+	if function.Recv != nil || function.Body == nil || !strings.HasPrefix(function.Name.Name, "Parse") {
 		return
 	}
 
-	const check = `strings.Contains(rsp.Header.Get("Content-Type"), "json")`
+	var contentType, isJSON *ast.Ident
+	var usesContentType, usesJSON bool
+	sourceOf := func(expr ast.Expr) string {
+		return string(source[sourceFile.Offset(expr.Pos()):sourceFile.Offset(expr.End())])
+	}
+	const header = `rsp.Header.Get("Content-Type")`
 	for _, statement := range function.Body.List {
+		if assign, ok := statement.(*ast.AssignStmt); ok && len(assign.Lhs) == 4 && len(assign.Rhs) == 1 &&
+			sourceOf(assign.Rhs[0]) == "readResponseForParsing(rsp)" {
+			contentType, _ = assign.Lhs[1].(*ast.Ident)
+			isJSON, _ = assign.Lhs[2].(*ast.Ident)
+		}
 		dispatch, ok := statement.(*ast.SwitchStmt)
-		if !ok || dispatch.Init != nil || dispatch.Tag != nil {
+		if !ok || contentType == nil || isJSON == nil || dispatch.Init != nil || dispatch.Tag != nil {
 			continue
 		}
-		var conditions []*ast.BinaryExpr
 		for _, statement := range dispatch.Body.List {
 			clause := statement.(*ast.CaseClause)
 			for _, expression := range clause.List {
 				condition, ok := expression.(*ast.BinaryExpr)
-				if ok && condition.Op == token.LAND &&
-					string(source[sourceFile.Offset(condition.X.Pos()):sourceFile.Offset(condition.X.End())]) == check {
-					conditions = append(conditions, condition)
+				if !ok || condition.Op != token.LAND {
+					continue
+				}
+				switch check := condition.X.(type) {
+				case *ast.CallExpr:
+					if len(check.Args) != 2 || sourceOf(check.Fun) != "strings.Contains" || sourceOf(check.Args[0]) != header {
+						continue
+					}
+					if sourceOf(check.Args[1]) == `"json"` {
+						condition.X = &ast.Ident{NamePos: check.Pos(), Name: isJSON.Name}
+						usesJSON = true
+					} else {
+						check.Args[0] = &ast.Ident{NamePos: check.Args[0].Pos(), Name: contentType.Name}
+						usesContentType = true
+					}
+				case *ast.BinaryExpr:
+					if check.Op != token.EQL || sourceOf(check.X) != header {
+						continue
+					}
+					mediaType, err := strconv.Unquote(sourceOf(check.Y))
+					if err != nil {
+						continue
+					}
+					check.X = &ast.Ident{NamePos: check.X.Pos(), Name: contentType.Name}
+					usesContentType = true
+					if mediaType == "text/x-json" || util.IsMediaTypeJson(mediaType) {
+						flag := &ast.Ident{NamePos: check.Pos(), Name: isJSON.Name}
+						condition.X = &ast.BinaryExpr{X: flag, Op: token.LAND, Y: check}
+						usesJSON = true
+					}
 				}
 			}
 		}
-		if len(conditions) < 2 {
-			continue
-		}
-
-		// Build the initializer without source positions so comments from earlier
-		// cases (such as "No content-type") stay with their original cases.
-		dispatch.Init = &ast.AssignStmt{
-			Lhs: []ast.Expr{ast.NewIdent("isJSON")},
-			Tok: token.DEFINE,
-			Rhs: []ast.Expr{responseJSONCheck()},
-		}
-		for _, condition := range conditions {
-			condition.X = &ast.Ident{NamePos: condition.X.Pos(), Name: "isJSON"}
-		}
 	}
-}
-
-func responseJSONCheck() ast.Expr {
-	header := &ast.SelectorExpr{X: ast.NewIdent("rsp"), Sel: ast.NewIdent("Header")}
-	contentType := &ast.CallExpr{
-		Fun:  &ast.SelectorExpr{X: header, Sel: ast.NewIdent("Get")},
-		Args: []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: `"Content-Type"`}},
+	if contentType != nil && !usesContentType {
+		contentType.Name = "_"
 	}
-	return &ast.CallExpr{
-		Fun:  &ast.SelectorExpr{X: ast.NewIdent("strings"), Sel: ast.NewIdent("Contains")},
-		Args: []ast.Expr{contentType, &ast.BasicLit{Kind: token.STRING, Value: `"json"`}},
+	if isJSON != nil && !usesJSON {
+		isJSON.Name = "_"
 	}
 }

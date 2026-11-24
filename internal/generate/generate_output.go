@@ -65,10 +65,17 @@ func generateOutput(ctx context.Context, dir string, derived []byte, run generat
 	return os.Rename(output, filepath.Join(dir, "client.gen.go"))
 }
 
-// Reject lexical and filesystem aliases before writing diagnostic output. The
-// temporary file and rename also avoid truncating any existing linked file.
+// Stage the diagnostic beside its destination so publishing it replaces one
+// directory entry atomically, even when the destination is a symlink.
 func exportDerived(output string, data []byte, protected ...string) error {
-	absolute, err := filepath.Abs(output)
+	dir, name := filepath.Split(output)
+	// Resolve before joining paths so symlinks followed by ".." retain their
+	// meaning in the parent lookup, staging, and rename.
+	dir, err := filepath.EvalSymlinks(dir + ".")
+	if err != nil {
+		return err
+	}
+	parent, err := os.Stat(dir)
 	if err != nil {
 		return err
 	}
@@ -76,59 +83,83 @@ func exportDerived(output string, data []byte, protected ...string) error {
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	// Preserve directory components so a symlink followed by ".." has the same
-	// meaning during the identity check, staging, and rename.
-	outputDir, outputName := filepath.Split(output)
-	outputDir += "."
-	parent, err := os.Stat(outputDir)
+	entry, err := os.Lstat(output)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	staging, err := os.MkdirTemp(dir, ".busbar-derived-")
 	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(staging)
+	// Keep the requested basename so the filesystem can compare alternate
+	// spellings even when the live protected file does not exist yet.
+	staged := filepath.Join(staging, name)
+	file, err := os.OpenFile(staged, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	if _, err := file.Write(data); err != nil {
+		file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
 		return err
 	}
 	for _, path := range protected {
-		canonical, err := filepath.Abs(path)
+		alias, err := aliasesDiagnostic(path, parent, entry, target, staging)
 		if err != nil {
 			return err
 		}
-		if absolute == canonical {
+		if alias {
 			return fmt.Errorf("derived schema output aliases protected file %s", path)
 		}
+	}
+	return os.Rename(staged, output)
+}
+
+func aliasesDiagnostic(path string, parent, entry, target os.FileInfo, staging string) (bool, error) {
+	// Protect each entry in a link chain and its eventual target, including
+	// one that generation has yet to create.
+	for hops := 0; hops < 255; hops++ {
 		dir, name := filepath.Split(path)
-		if outputName == name {
-			protectedParent, err := os.Stat(dir + ".")
-			if err != nil && !os.IsNotExist(err) {
-				return err
+		protectedParent, err := os.Stat(dir + ".")
+		if os.IsNotExist(err) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		if os.SameFile(parent, protectedParent) {
+			_, err := os.Lstat(filepath.Join(staging, name))
+			if err == nil {
+				return true, nil
 			}
-			if protectedParent != nil && os.SameFile(parent, protectedParent) {
-				return fmt.Errorf("derived schema output aliases protected file %s", path)
+			if !os.IsNotExist(err) {
+				return false, err
 			}
 		}
-		info, statErr := os.Stat(path)
-		if os.IsNotExist(statErr) {
-			entry, err := os.Lstat(path)
-			if err != nil && !os.IsNotExist(err) {
-				return err
-			}
-			if entry != nil && entry.Mode()&os.ModeSymlink != 0 {
-				return fmt.Errorf("protected path %s is a dangling symlink", path)
-			}
-		} else if statErr != nil {
-			return statErr
+		link, err := os.Lstat(path)
+		if os.IsNotExist(err) {
+			return false, nil
 		}
-		if target != nil && info != nil && os.SameFile(target, info) {
-			return fmt.Errorf("derived schema output aliases protected file %s", path)
+		if err != nil {
+			return false, err
+		}
+		if os.SameFile(entry, link) || os.SameFile(target, link) {
+			return true, nil
+		}
+		if link.Mode()&os.ModeSymlink == 0 {
+			return false, nil
+		}
+		path, err = os.Readlink(path)
+		if err != nil {
+			return false, err
+		}
+		if !filepath.IsAbs(path) {
+			// Preserve the order of symlinks and ".." in relative targets.
+			path = dir + path
 		}
 	}
-	temp, err := os.CreateTemp(outputDir, ".busbar-derived-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(temp.Name())
-	if _, err := temp.Write(data); err != nil {
-		temp.Close()
-		return err
-	}
-	if err := temp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(temp.Name(), output)
+	return false, fmt.Errorf("too many symbolic links at %s", path)
 }

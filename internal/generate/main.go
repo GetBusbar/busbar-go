@@ -14,6 +14,8 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+
+	"golang.org/x/tools/go/ast/astutil"
 )
 
 const (
@@ -193,13 +195,14 @@ func rewriteJSONDecoders(path string) error {
 	}
 	sourceFile := positions.File(file.Pos())
 	replaced, paths := 0, 0
+	var usesJSON, usesStrings bool
 	var failure error
 	ast.Inspect(file, func(node ast.Node) bool {
 		if failure != nil {
 			return false
 		}
 		if function, ok := node.(*ast.FuncDecl); ok {
-			cacheResponseJSONChecks(function, sourceFile, input)
+			rewriteResponseJSONChecks(function, sourceFile, input)
 		}
 		if assign, ok := node.(*ast.AssignStmt); ok {
 			changed, err := rewriteOperationPath(assign)
@@ -209,6 +212,18 @@ func rewriteJSONDecoders(path string) error {
 			}
 			if changed {
 				paths++
+			}
+		}
+		// Inspect visits child selectors after their owning calls and functions
+		// have been rewritten. Count any matching qualifier conservatively.
+		if selector, ok := node.(*ast.SelectorExpr); ok {
+			if name, ok := selector.X.(*ast.Ident); ok {
+				switch name.Name {
+				case "json":
+					usesJSON = true
+				case "strings":
+					usesStrings = true
+				}
 			}
 		}
 		call, ok := node.(*ast.CallExpr)
@@ -233,6 +248,13 @@ func rewriteJSONDecoders(path string) error {
 	}
 	if paths == 0 {
 		return fmt.Errorf("generator emitted no operation paths to adapt")
+	}
+	// DeleteImport only removes unnamed imports, preserving explicit aliases.
+	if !usesJSON {
+		astutil.DeleteImport(positions, file, "encoding/json")
+	}
+	if !usesStrings {
+		astutil.DeleteImport(positions, file, "strings")
 	}
 	var output bytes.Buffer
 	if err := format.Node(&output, positions, file); err != nil {

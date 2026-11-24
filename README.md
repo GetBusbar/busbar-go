@@ -80,8 +80,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if status := resp.StatusCode(); status != http.StatusOK {
+		log.Fatalf("unexpected status %d", status)
+	}
 	if resp.JSON200 == nil {
-		log.Fatalf("unexpected status %d", resp.StatusCode())
+		log.Fatal("HTTP 200 response did not include a JSON body")
 	}
 
 	// resp.JSON200 is *InfoView — TYPED. .Version is string, .Topology is a struct.
@@ -113,6 +116,29 @@ failures. Its message reports the HTTP status code when available. Use
 To unbind a key's group, pass `UpdateKeyReq{GroupNull: true}`. Leaving both
 `Group` and `GroupNull` unset preserves the existing binding; a non-nil `Group`
 rebinds it. Setting both returns a JSON encoding error.
+
+For a guarded trust approval or revocation, set `TrustKeyReq.ExpectedDigest`
+to the exact digest reviewed. When accepting an external JSON document, validate
+the guard before decoding it into this outbound model. Go's `*string` field
+decodes both a missing property and explicit JSON null as nil on a new request.
+A nil field sends a key-only decision. The server rejects an explicit null on
+the wire.
+
+For group and hook POST/PUT requests, the typed client and request builders
+include any entries you set in `AdditionalProperties`. Decoding external JSON
+directly into a `JSONRequestBody` uses ordinary Go struct field matching and
+honors `Decoder.DisallowUnknownFields()`. To retain extension fields and exact
+generic numbers, decode into the corresponding base model
+(`PostGroupsJSONBody`, `PutGroupsNameJSONBody`, `PostHooksJSONBody`, or
+`PutHooksNameJSONBody`) and convert it when calling the SDK.
+
+```go
+var group busbar.PostGroupsJSONBody
+if err := json.NewDecoder(input).Decode(&group); err != nil {
+    return err
+}
+req, err := busbar.NewPostGroupsRequest(server, nil, busbar.PostGroupsJSONRequestBody(group))
+```
 
 Count fields use `encoding/json.Number` in Go to preserve their exact decimal
 digits, including fractional counts and values beyond the exact integer range

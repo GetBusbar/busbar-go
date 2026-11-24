@@ -173,7 +173,11 @@ func new{{$opid}}Request{{.Suffix}}(ctx context.Context, server string{{genParam
     }
     var bodyReader io.Reader
     {{if .IsJSON -}}
-        buf, err := json.Marshal(body)
+        {{with .TypeDef $opid -}}
+        {{/* Defined request structs use ordinary encoding/json externally. The SDK sends extensions through the base model's codec. */ -}}
+        {{$useBase := and .Schema.HasAdditionalProperties (not (or .IsAlias .Schema.UnionElements .Schema.HasCustomMarshalJSON)) -}}
+        buf, err := json.Marshal({{if $useBase}}{{.Schema.TypeDecl}}(body){{else}}body{{end}})
+        {{end -}}
         if err != nil {
             return nil, err
         }

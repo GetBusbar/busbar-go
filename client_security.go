@@ -6,6 +6,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -30,17 +31,25 @@ func newDefaultHTTPClient() *http.Client {
 	}}
 }
 
-// Only fold ASCII hostnames without an IPv6 zone. The transport uses IDNA
-// for Unicode names, and interface names in IPv6 zones can be case-sensitive.
+// Fold ASCII hostnames and IPv6 addresses. The transport uses IDNA for Unicode
+// names, and interface names in IPv6 zones can be case-sensitive.
 func sameRedirectHostname(a, b string) bool {
 	if a == b {
 		return true
 	}
-	if len(a) != len(b) {
+	a, aZone, aScoped := strings.Cut(a, "%")
+	b, bZone, bScoped := strings.Cut(b, "%")
+	if len(a) != len(b) || aScoped != bScoped || aZone != bZone {
 		return false
 	}
+	if aScoped {
+		address, err := netip.ParseAddr(a)
+		if err != nil || !address.Is6() {
+			return false
+		}
+	}
 	for i := 0; i < len(a); i++ {
-		if a[i] >= 0x80 || b[i] >= 0x80 || a[i] == '%' || b[i] == '%' {
+		if a[i] >= 0x80 || b[i] >= 0x80 {
 			return false
 		}
 	}
@@ -58,27 +67,37 @@ const responseBodyReadLimit = MaxResponseBodyBytes + 1
 // allocated before the bytes arrive. Larger bodies grow as they are read.
 const responseBodyPresizeLimit int64 = 8 << 20
 
-// readAndCloseResponseBody handles bodyless responses from custom HTTP doers
-// and standalone parser callers before reading a supplied body.
-func readAndCloseResponseBody(response *http.Response) ([]byte, error) {
+// readResponseForParsing captures the media type used for dispatch before the
+// body closes and the transport releases the request. A bodyless response has
+// no dispatchable media type even when its headers describe a representation.
+func readResponseForParsing(response *http.Response) ([]byte, string, bool, error) {
 	if response == nil {
-		return nil, fmt.Errorf("missing HTTP response")
+		return nil, "", false, fmt.Errorf("missing HTTP response")
 	}
+	bodyless := responseMustBeBodyless(response)
+	bodyBytes := []byte{}
 	if body := response.Body; body != nil && body != http.NoBody {
 		defer func() { _ = body.Close() }()
-		return readResponseBody(body, response.ContentLength)
+		var err error
+		bodyBytes, err = readResponseBody(body, response.ContentLength)
+		if err != nil {
+			return nil, "", false, err
+		}
+	} else if !bodyless && response.ContentLength > 0 {
+		return nil, "", false, io.ErrUnexpectedEOF
 	}
-	if response.ContentLength <= 0 || responseMustBeBodyless(response) {
-		return []byte{}, nil
+	if bodyless {
+		return bodyBytes, "", false, nil
 	}
-	return nil, io.ErrUnexpectedEOF
+	contentType := response.Header.Get("Content-Type")
+	return bodyBytes, contentType, isJSONResponseMediaType(contentType), nil
 }
 
 func responseMustBeBodyless(response *http.Response) bool {
 	status := response.StatusCode
 	return (response.Request != nil && response.Request.Method == http.MethodHead) ||
 		(status >= 100 && status < 200) ||
-		status == http.StatusNoContent || status == http.StatusNotModified
+		status == http.StatusNoContent || status == http.StatusResetContent || status == http.StatusNotModified
 }
 
 // readResponseBody reads at most MaxResponseBodyBytes+1 bytes and refuses a
@@ -137,30 +156,15 @@ func escapeDotPathParameter(value string) string {
 	}
 }
 
-// Normalize media types for the generator's JSON dispatch without mutating the
-// caller's original HTTP response. A bodyless response may describe a JSON
-// representation in its Content-Type without carrying that representation.
-func responseForJSONParsing(response *http.Response) *http.Response {
-	contentType := response.Header.Get("Content-Type")
-	normalized := ""
-	if !responseMustBeBodyless(response) {
-		// mime.ParseMediaType accepts both common spellings unchanged.
-		if contentType == "application/json" || contentType == "application/json; charset=utf-8" {
-			return response
-		}
-		mediaType, _, err := mime.ParseMediaType(contentType)
-		if err == nil && (mediaType == "application/json" || strings.HasSuffix(mediaType, "+json")) {
-			normalized = "application/json"
-		}
+func isJSONResponseMediaType(contentType string) bool {
+	switch contentType {
+	case "":
+		return false
+	case "application/json", "application/json; charset=utf-8":
+		return true
 	}
-	// Avoid copying headers when the generated dispatch already agrees.
-	if (normalized != "") == strings.Contains(contentType, "json") {
-		return response
-	}
-	clone := *response
-	clone.Header = response.Header.Clone()
-	clone.Header.Set("Content-Type", normalized)
-	return &clone
+	mediaType, _, err := mime.ParseMediaType(contentType)
+	return err == nil && (mediaType == "application/json" || strings.HasSuffix(mediaType, "+json"))
 }
 
 // normalizeClientServer terminates the base path before any query or fragment

@@ -36,8 +36,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if status := resp.StatusCode(); status != http.StatusOK {
+		log.Fatalf("unexpected status %d", status)
+	}
 	if resp.JSON200 == nil {
-		log.Fatalf("unexpected status %d", resp.StatusCode())
+		log.Fatal("HTTP 200 response did not include a JSON body")
 	}
 
 	// resp.JSON200 is *InfoView — TYPED. .Version is a string, .Topology is a struct.

@@ -176,13 +176,12 @@ func Parse{{genResponseTypeName $opid | ucFirst}}(rsp *http.Response) (result *{
     defer func(original *http.Response) {
         if err != nil { err = &ResponseParseError{HTTPResponse: original, Err: err} }
     }(rsp)
-    bodyBytes, err := readAndCloseResponseBody(rsp)
+    bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
     if err != nil {
         return nil, err
     }
 
     response := {{genResponsePayload $opid}}
-    rsp = responseForJSONParsing(rsp)
 
     {{genResponseUnmarshal .}}
     {{- /* Bind declared response headers into the typed Headers<StatusCode>

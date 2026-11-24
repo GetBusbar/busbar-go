@@ -15,25 +15,40 @@ func (scheme *auditScheme) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, (*uint8)(scheme))
 }
 
-// Keep the wire default local to SDK response parsing so callers that decode
-// exported AuditEntry values retain their own encoding/json decoder options.
-type auditWireEntry AuditEntry
+// Only the SDK response parser applies the wire default for a missing scheme.
+type auditEntryScheme uint8
 
-func (entry *auditWireEntry) UnmarshalJSON(data []byte) error {
+func (scheme *auditEntryScheme) UnmarshalJSON(data []byte) error {
 	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
 		return errors.New("audit entry must be an object")
 	}
-	type plain AuditEntry
-	staged := plain(*entry)
 	fields := struct {
-		*plain
 		Scheme auditScheme `json:"scheme"`
-	}{plain: &staged, Scheme: 1}
+	}{Scheme: 1}
 	if err := json.Unmarshal(data, &fields); err != nil {
 		return err
 	}
-	staged.Scheme = uint8(fields.Scheme)
-	*entry = auditWireEntry(staged)
+	*scheme = auditEntryScheme(fields.Scheme)
+	return nil
+}
+
+type auditWireItems []AuditEntry
+
+func (items *auditWireItems) UnmarshalJSON(data []byte) error {
+	// Read the public fields from the existing response bytes. A second pass
+	// records one scheme byte per entry, including the default for older records.
+	entries := []AuditEntry(*items)
+	if err := json.Unmarshal(data, &entries); err != nil {
+		return err
+	}
+	schemes := make([]auditEntryScheme, len(entries))
+	if err := json.Unmarshal(data, &schemes); err != nil {
+		return err
+	}
+	for i, scheme := range schemes {
+		entries[i].Scheme = uint8(scheme)
+	}
+	*items = entries
 	return nil
 }
 
@@ -42,17 +57,12 @@ func unmarshalAuditPage(data []byte, page *AuditPageView) error {
 	var staged plain
 	fields := struct {
 		*plain
-		Items []auditWireEntry `json:"items"`
+		Items auditWireItems `json:"items"`
 	}{plain: &staged}
 	if err := json.Unmarshal(data, &fields); err != nil {
 		return err
 	}
-	if fields.Items != nil {
-		staged.Items = make([]AuditEntry, len(fields.Items))
-		for i, item := range fields.Items {
-			staged.Items[i] = AuditEntry(item)
-		}
-	}
+	staged.Items = fields.Items
 	*page = AuditPageView(staged)
 	return nil
 }

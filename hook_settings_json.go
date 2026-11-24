@@ -1,6 +1,10 @@
 package busbar
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"maps"
+	"strings"
+)
 
 // MarshalJSON encodes the current settings patch and extensions.
 func (t PatchHooksNameSettingsJSONBody) MarshalJSON() ([]byte, error) {
@@ -66,7 +70,13 @@ func (t PatchHooksNameSettingsJSONBody) decodePatch(output any) error {
 		// Preserve the distinction between a zero-value union and decoded null.
 		return unmarshalJSONExact(t.union, output)
 	}
-	b, err := t.MarshalJSON()
+	fields := make(map[string]any, 2)
+	for key, field := range t.AdditionalProperties {
+		if strings.EqualFold(key, "settings") || strings.EqualFold(key, "edit") {
+			fields[key] = field
+		}
+	}
+	b, err := json.Marshal(fields)
 	if err != nil {
 		return err
 	}
@@ -74,12 +84,8 @@ func (t PatchHooksNameSettingsJSONBody) decodePatch(output any) error {
 }
 
 func (t *PatchHooksNameSettingsJSONBody) replacePatchArm(value any) error {
-	b, err := json.Marshal(value)
+	fields, err := hookPatchFields(value)
 	if err != nil {
-		return err
-	}
-	var fields map[string]any
-	if err := unmarshalJSONExact(b, &fields); err != nil {
 		return err
 	}
 	for name, field := range t.AdditionalProperties {
@@ -92,18 +98,44 @@ func (t *PatchHooksNameSettingsJSONBody) replacePatchArm(value any) error {
 	return nil
 }
 
+func hookPatchFields(value any) (map[string]any, error) {
+	b, err := json.Marshal(value)
+	if err != nil {
+		return nil, err
+	}
+	var fields map[string]any
+	err = unmarshalJSONExact(b, &fields)
+	return fields, err
+}
+
 func (t *PatchHooksNameSettingsJSONBody) mergePatch(value any) error {
-	patch, err := json.Marshal(value)
+	patch, err := hookPatchFields(value)
 	if err != nil {
 		return err
 	}
-	base, err := t.MarshalJSON()
+	fields, err := hookPatchFields(t)
 	if err != nil {
 		return err
 	}
-	merged, err := mergeUnionDocuments(base, patch)
-	if err != nil {
-		return err
+	if fields == nil {
+		fields = make(map[string]any)
 	}
-	return t.UnmarshalJSON(merged)
+	// An edit changes only the named settings. Each value in set is a
+	// complete JSON value, including objects, arrays and null.
+	currentEdit, _ := fields["edit"].(map[string]any)
+	patchEdit, _ := patch["edit"].(map[string]any)
+	if currentEdit != nil && patchEdit != nil {
+		currentSet, _ := currentEdit["set"].(map[string]any)
+		patchSet, _ := patchEdit["set"].(map[string]any)
+		if currentSet != nil && patchSet != nil {
+			maps.Copy(currentSet, patchSet)
+			patchEdit["set"] = currentSet
+		}
+		maps.Copy(currentEdit, patchEdit)
+		patch["edit"] = currentEdit
+	}
+	maps.Copy(fields, patch)
+	t.AdditionalProperties = fields
+	t.union = nil
+	return nil
 }

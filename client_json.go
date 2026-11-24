@@ -47,14 +47,15 @@ func marshalUnionJSON(value any, stamp string) (json.RawMessage, error) {
 // JSONMerge handles object pairs and object overlays on arrays. Other changes
 // of root JSON value use the complete patch, with its original number tokens.
 func mergeUnionDocuments(base, patch json.RawMessage) (json.RawMessage, error) {
+	// Direct calls to generated UnmarshalJSON methods can store arbitrary bytes.
+	// JSONMerge decodes only the first document, so validate the complete base.
+	if base != nil && !json.Valid(base) {
+		var raw json.RawMessage
+		return nil, json.Unmarshal(base, &raw)
+	}
 	trimmed := bytes.TrimLeft(base, " \t\n\r")
 	objectOrArray := len(trimmed) > 0 && (trimmed[0] == '{' || trimmed[0] == '[')
 	if bytes.HasPrefix(patch, []byte("{")) && (base == nil || objectOrArray) {
-		return runtime.JSONMerge(base, patch)
-	}
-	// Direct calls to generated UnmarshalJSON methods can store invalid raw
-	// data. Preserve the merge error before discarding an existing value.
-	if base != nil && !json.Valid(base) {
 		return runtime.JSONMerge(base, patch)
 	}
 	return patch, nil
