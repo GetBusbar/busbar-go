@@ -1,0 +1,120 @@
+package busbar
+
+import (
+	"net/http"
+	"net/url"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func TestNewRequestRequiresQueryParams(t *testing.T) {
+	const server = "https://example.test"
+	tests := []struct {
+		operation string
+		missing   func() (*http.Request, error)
+		present   func() (*http.Request, error)
+		want      url.Values
+	}{
+		{
+			operation: "GetAuditRange",
+			missing:   func() (*http.Request, error) { return NewGetAuditRangeRequest(server, nil) },
+			present:   func() (*http.Request, error) { return NewGetAuditRangeRequest(server, &GetAuditRangeParams{}) },
+			want:      url.Values{"from": {"0"}, "to": {"0"}},
+		},
+		{
+			operation: "GetConfigDiff",
+			missing:   func() (*http.Request, error) { return NewGetConfigDiffRequest(server, nil) },
+			present:   func() (*http.Request, error) { return NewGetConfigDiffRequest(server, &GetConfigDiffParams{}) },
+			want:      url.Values{"from": {"0"}, "to": {"0"}},
+		},
+		{
+			operation: "GetPlaneFacts",
+			missing:   func() (*http.Request, error) { return NewGetPlaneFactsRequest(server, nil) },
+			present: func() (*http.Request, error) {
+				return NewGetPlaneFactsRequest(server, &GetPlaneFactsParams{Plane: "test-plane"})
+			},
+			want: url.Values{"plane": {"test-plane"}},
+		},
+		{
+			operation: "GetPlugins",
+			missing:   func() (*http.Request, error) { return NewGetPluginsRequest(server, nil) },
+			present: func() (*http.Request, error) {
+				return NewGetPluginsRequest(server, &GetPluginsParams{Type: "auth"})
+			},
+			want: url.Values{"type": {"auth"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.operation, func(t *testing.T) {
+			req, err := tt.missing()
+			if req != nil || err == nil || !strings.Contains(err.Error(), "missing required query parameters") {
+				t.Fatalf("request = %v, error = %v, want a missing parameter error", req, err)
+			}
+			req, err = tt.present()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := req.URL.Query(); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("query = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestNewRequestAllowsNilOptionalParams(t *testing.T) {
+	req, err := NewGetAuditRequest("https://example.test", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if req.URL.RawQuery != "" {
+		t.Errorf("query = %q, want empty", req.URL.RawQuery)
+	}
+}
+
+func TestNewClientRejectsNilRequestEditor(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		option ClientOption
+	}{
+		{name: "WithRequestEditorFn", option: WithRequestEditorFn(nil)},
+		{name: "custom option", option: func(c *Client) error {
+			c.RequestEditors = []RequestEditorFn{nil}
+			return nil
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			client, err := NewClient("https://example.test", tt.option)
+			if client != nil || err == nil || !strings.Contains(err.Error(), "request editor") {
+				t.Fatalf("client = %v, error = %v, want a nil request editor error", client, err)
+			}
+		})
+	}
+}
+
+func TestNilRequestEditorClosesRequestBody(t *testing.T) {
+	for _, tt := range []struct {
+		name       string
+		configured []RequestEditorFn
+		perRequest []RequestEditorFn
+	}{
+		{name: "directly configured", configured: []RequestEditorFn{nil}},
+		{name: "per request", perRequest: []RequestEditorFn{nil}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			client := &Client{
+				Server:         "https://example.test",
+				Client:         unexpectedRequestDoer{t},
+				RequestEditors: tt.configured,
+			}
+			body := &countingBody{remaining: 1}
+			response, err := client.PostAdjustWithBody(t.Context(), nil, "application/json", body, tt.perRequest...)
+			if response != nil || err == nil || !strings.Contains(err.Error(), "request editor at index 0 is nil") {
+				t.Fatalf("response = %v, error = %v, want a nil request editor error", response, err)
+			}
+			if body.closes != 1 {
+				t.Errorf("request body closed %d times, want once", body.closes)
+			}
+		})
+	}
+}

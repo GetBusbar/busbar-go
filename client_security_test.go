@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 func TestDefaultClientDoesNotForwardAdminTokenAcrossOrigins(t *testing.T) {
@@ -52,14 +55,14 @@ func TestParseResponseRejectsOversizedBody(t *testing.T) {
 	if err == nil {
 		t.Fatal("oversized response accepted")
 	}
-	if !body.closed {
-		t.Fatal("response body not closed")
+	if body.closes != 1 {
+		t.Fatalf("response body closed %d times, want once", body.closes)
 	}
 }
 
 type countingBody struct {
 	remaining int64
-	closed    bool
+	closes    int
 }
 
 func (b *countingBody) Read(p []byte) (int, error) {
@@ -76,7 +79,137 @@ func (b *countingBody) Read(p []byte) (int, error) {
 	b.remaining -= int64(n)
 	return n, nil
 }
-func (b *countingBody) Close() error { b.closed = true; return nil }
+func (b *countingBody) Close() error {
+	b.closes++
+	return nil
+}
+
+func TestParseNoContentResponseWithoutBody(t *testing.T) {
+	original := &http.Response{
+		StatusCode:    http.StatusNoContent,
+		Header:        http.Header{"Cache-Control": {"no-store"}},
+		ContentLength: 12,
+	}
+	response, err := ParseDeleteAgentsNameResponse(original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response.Body == nil || len(response.Body) != 0 || response.HTTPResponse != original {
+		t.Fatal("expected an empty body and the original response")
+	}
+	if response.Headers204 == nil || response.Headers204.CacheControl == nil || *response.Headers204.CacheControl != "no-store" {
+		t.Fatalf("unexpected typed headers: %+v", response.Headers204)
+	}
+	if original.Body != nil || original.ContentLength != 12 {
+		t.Fatal("original response changed")
+	}
+}
+
+func TestParseMetadataOnlyResponse(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		status int
+		method string
+		length int64
+	}{
+		{"unknown length", http.StatusOK, http.MethodGet, -1},
+		{"HEAD", http.StatusOK, http.MethodHead, 12},
+		{"informational", http.StatusEarlyHints, http.MethodGet, 12},
+		{"not modified", http.StatusNotModified, http.MethodGet, 12},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			original := &http.Response{
+				StatusCode:    tt.status,
+				Request:       &http.Request{Method: tt.method},
+				ContentLength: tt.length,
+			}
+			response, err := ParseGetInfoResponse(original)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if response.Body == nil || len(response.Body) != 0 || response.HTTPResponse != original {
+				t.Fatal("expected an empty body and the original response")
+			}
+		})
+	}
+}
+
+func TestParseBodylessResponseWithJSONContentType(t *testing.T) {
+	const (
+		contentType   = "application/json"
+		contentLength = 8 << 20
+		lengthHeader  = "8388608"
+	)
+	for _, tt := range []struct {
+		name   string
+		method string
+		status int
+		body   io.ReadCloser
+	}{
+		{"304 with net/http body", http.MethodGet, http.StatusNotModified, http.NoBody},
+		{"304 with nil body", http.MethodGet, http.StatusNotModified, nil},
+		{"HEAD with net/http body", http.MethodHead, http.StatusOK, http.NoBody},
+		{"HEAD with nil body", http.MethodHead, http.StatusOK, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			original := &http.Response{
+				StatusCode: tt.status,
+				Request:    &http.Request{Method: tt.method},
+				Header: http.Header{
+					"Content-Type":   {contentType},
+					"Content-Length": {lengthHeader},
+					"Cache-Control":  {"no-store"},
+				},
+				ContentLength: contentLength,
+				Body:          tt.body,
+			}
+			response, err := ParseGetInfoResponse(original)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if response.Body == nil || len(response.Body) != 0 || cap(response.Body) != 0 {
+				t.Errorf("expected a non-nil empty body with zero capacity, got nil=%t len=%d cap=%d", response.Body == nil, len(response.Body), cap(response.Body))
+			}
+			if response.HTTPResponse != original || response.JSON200 != nil || response.JSONDefault != nil {
+				t.Fatalf("expected a bodyless response with original metadata, got %+v", response)
+			}
+			if original.Header.Get("Content-Type") != contentType || original.Header.Get("Content-Length") != lengthHeader ||
+				original.ContentLength != contentLength || original.Body != tt.body {
+				t.Fatal("original response metadata changed")
+			}
+			if tt.method == http.MethodHead && (response.Headers200 == nil || response.Headers200.CacheControl == nil || *response.Headers200.CacheControl != "no-store") {
+				t.Fatalf("unexpected typed headers: %+v", response.Headers200)
+			}
+		})
+	}
+}
+
+func TestParseResponseMissingRequiredJSONBody(t *testing.T) {
+	original := &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": {"application/json"}},
+	}
+	response, err := ParseGetInfoResponse(original)
+	var parse *ResponseParseError
+	var syntax *json.SyntaxError
+	if response != nil || !errors.As(err, &parse) || parse.HTTPResponse != original || !errors.As(err, &syntax) {
+		t.Fatalf("expected a JSON syntax error with the original response, got %v", err)
+	}
+}
+
+func TestParseResponseRejectsMissingResponseOrDeclaredBody(t *testing.T) {
+	response, err := ParseGetInfoResponse(nil)
+	var parse *ResponseParseError
+	if response != nil || !errors.As(err, &parse) || parse.HTTPResponse != nil || errors.Unwrap(err) == nil {
+		t.Fatalf("expected a parse error for the missing response, got %v", err)
+	}
+
+	original := &http.Response{StatusCode: http.StatusOK, ContentLength: 12}
+	response, err = ParseGetInfoResponse(original)
+	if response != nil || !errors.As(err, &parse) || parse.HTTPResponse != original || !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("expected a truncated body error with the original response, got %v", err)
+	}
+}
 
 func TestDefaultClientAllowsSameOriginRedirect(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -131,6 +264,33 @@ func TestRedirectDefaultPortIsSameOrigin(t *testing.T) {
 	}
 }
 
+func TestSameRedirectHostname(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		a, b string
+		want bool
+	}{
+		{"ASCII DNS case", "example.test", "EXAMPLE.test", true},
+		{"distinct ASCII labels", "first.test", "other.test", false},
+		{"different hostname lengths", "example.test", "sample.test", false},
+		{"identical Unicode", "café.test", "café.test", true},
+		{"distinct Unicode labels", "café.test", "cafè.test", false},
+		{"Unicode with ASCII label case change", "café.test", "café.TEST", false},
+		{"unscoped IPv6 hex case", "2001:db8::ab", "2001:DB8::AB", true},
+		{"identical scoped IPv6", "fe80::1%uplink", "fe80::1%uplink", true},
+		{"scoped IPv6 zone case", "fe80::1%uplink", "fe80::1%UPLINK", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			from := &http.Request{URL: &url.URL{Scheme: "http", Host: net.JoinHostPort(tt.a, "80")}}
+			to := &http.Request{URL: &url.URL{Scheme: "http", Host: net.JoinHostPort(tt.b, "80")}}
+			err := newDefaultHTTPClient().CheckRedirect(to, []*http.Request{from})
+			if (err == nil) != tt.want {
+				t.Errorf("redirect from %q to %q: %v, want allowed=%t", tt.a, tt.b, err, tt.want)
+			}
+		})
+	}
+}
+
 func TestParseResponseIgnoresJSONInNonJSONMediaType(t *testing.T) {
 	for _, contentType := range []string{"text/plain; note=json", "application/notjson"} {
 		original := &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{contentType}}, Body: io.NopCloser(strings.NewReader("not JSON"))}
@@ -161,4 +321,63 @@ func TestMalformedJSONRetainsHTTPContext(t *testing.T) {
 	if !errors.As(err, &syntax) {
 		t.Fatalf("JSON cause lost: %v", err)
 	}
+}
+
+func TestResponseParseErrorMessageKeepsReaderDetailsInCause(t *testing.T) {
+	cause := errors.New("response reader example detail")
+	original := &http.Response{
+		StatusCode: http.StatusBadGateway,
+		Body:       io.NopCloser(iotest.ErrReader(cause)),
+	}
+	_, err := ParseGetInfoResponse(original)
+	if got := fmt.Sprint(err); got != "parse HTTP response (status 502)" {
+		t.Fatalf("unexpected error message %q", got)
+	}
+	var parse *ResponseParseError
+	if !errors.As(err, &parse) || parse.HTTPResponse != original || parse.Err != cause || !errors.Is(err, cause) {
+		t.Fatal("expected the original response and reader error")
+	}
+}
+
+func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		perCall bool
+	}{
+		{"client editor", false},
+		{"call editor", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			editorErr := errors.New("request editor declined")
+			editor := func(context.Context, *http.Request) error { return editorErr }
+			options := []ClientOption{WithHTTPClient(unexpectedRequestDoer{t})}
+			var callEditors []RequestEditorFn
+			if tt.perCall {
+				callEditors = append(callEditors, editor)
+			} else {
+				options = append(options, WithRequestEditorFn(editor))
+			}
+			client, err := NewClient("https://example.test", options...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := &countingBody{remaining: 1}
+			response, err := client.PostAdjustWithBody(context.Background(), nil, "application/json", body, callEditors...)
+			if response != nil || err != editorErr {
+				t.Fatalf("expected the editor error, got %v", err)
+			}
+			if body.closes != 1 {
+				t.Fatalf("request body closed %d times, want once", body.closes)
+			}
+		})
+	}
+}
+
+type unexpectedRequestDoer struct {
+	t *testing.T
+}
+
+func (d unexpectedRequestDoer) Do(*http.Request) (*http.Response, error) {
+	d.t.Fatal("doer received a request rejected by an editor")
+	return nil, nil
 }

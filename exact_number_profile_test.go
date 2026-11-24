@@ -50,6 +50,11 @@ func TestExactAdjustmentNumericArmRejectsOtherWireTypes(t *testing.T) {
 		if err := json.Unmarshal([]byte(input), &value); err != nil {
 			t.Fatal(err)
 		}
+		if input == "null" {
+			if _, err := value.AsExactAdjustReqDelta0(); err == nil {
+				t.Error("string arm accepted null")
+			}
+		}
 		if _, err := value.AsExactAdjustReqDelta1(); err == nil {
 			t.Errorf("numeric arm accepted %s", input)
 		}

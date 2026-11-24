@@ -1,6 +1,10 @@
 package busbar
 
-import "testing"
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
 
 func TestPathDotSegmentsRemainResourceNames(t *testing.T) {
 	for _, name := range []string{".", ".."} {
@@ -13,4 +17,93 @@ func TestPathDotSegmentsRemainResourceNames(t *testing.T) {
 			t.Errorf("name %q resolved to %q, want %q", name, req.URL.Path, want)
 		}
 	}
+}
+
+func TestClientPreservesBasePathBeforeQueryAndFragment(t *testing.T) {
+	const suffix = "?next=/elsewhere/#details/"
+	requestURIs := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		requestURIs <- req.RequestURI
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer server.Close()
+
+	for _, tc := range []struct {
+		name     string
+		basePath string
+		override bool
+	}{
+		{name: "constructor", basePath: "/a%2fb"},
+		{name: "existing slash", basePath: "/a%2fb/"},
+		{name: "override", basePath: "/a%2fb", override: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			baseURL := server.URL + tc.basePath + suffix
+			var options []ClientOption
+			if tc.override {
+				options = append(options, WithBaseURL(baseURL))
+				baseURL = "http://unused.invalid"
+			}
+			client, err := NewClientWithResponses(baseURL, options...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantBase := server.URL + "/a%2fb/" + suffix
+			if got := client.ClientInterface.(*Client).Server; got != wantBase {
+				t.Fatalf("base URL = %q, want %q", got, wantBase)
+			}
+			if _, err := client.GetInfoWithResponse(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			wantURI := "/a%2fb/api/v1/admin/info"
+			if got := <-requestURIs; got != wantURI {
+				t.Errorf("request URI = %q, want %q", got, wantURI)
+			}
+		})
+	}
+}
+
+func TestClientAppendsOperationsToCurrentServerPath(t *testing.T) {
+	doer := newCannedDoer("application/json", []byte("{}"))
+
+	t.Run("server updated after construction", func(t *testing.T) {
+		client, err := NewClient("https://example.test/previous/", WithHTTPClient(doer))
+		if err != nil {
+			t.Fatal(err)
+		}
+		const server = "https://example.test/dev-test"
+		client.Server = server
+
+		response, err := client.GetInfo(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		const want = "https://example.test/dev-test/api/v1/admin/info"
+		if got := response.Request.URL.String(); got != want {
+			t.Errorf("request URL = %q, want %q", got, want)
+		}
+		if client.Server != server {
+			t.Errorf("Server = %q, want %q", client.Server, server)
+		}
+	})
+
+	t.Run("server set directly with query and fragment", func(t *testing.T) {
+		const server = "https://example.test/a%2fb?next=/elsewhere/#details/"
+		client := &Client{Server: server, Client: doer}
+
+		response, err := client.PostAuthCacheFlush(t.Context(), PostAuthCacheFlushJSONRequestBody{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		const want = "https://example.test/a%2fb/api/v1/admin/auth/cache/flush"
+		if got := response.Request.URL.String(); got != want {
+			t.Errorf("request URL = %q, want %q", got, want)
+		}
+		if client.Server != server {
+			t.Errorf("Server = %q, want %q", client.Server, server)
+		}
+	})
 }

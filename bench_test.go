@@ -184,8 +184,15 @@ func BenchmarkGetAuditRange256(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		rsp, err := client.GetAuditRangeWithResponse(ctx, &GetAuditRangeParams{From: 1, To: 1000})
-		if err != nil || rsp.JSON200 == nil || len(rsp.JSON200.Records) != 256 {
-			b.Fatal(err, string(rsp.Body[:200]))
+		if err != nil {
+			b.Fatalf("get audit range: %v", err)
+		}
+		if rsp == nil {
+			b.Fatal("get audit range returned no response")
+		}
+		if rsp.JSON200 == nil || len(rsp.JSON200.Records) != 256 {
+			b.Fatalf("expected a 200 response with 256 audit records, got status %d with body %q",
+				rsp.StatusCode(), rsp.Body[:min(200, len(rsp.Body))])
 		}
 	}
 }

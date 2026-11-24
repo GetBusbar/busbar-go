@@ -34,9 +34,7 @@ func TestGenerateRefusesCanonicalDiagnosticAlias(t *testing.T) {
 				} else {
 					err = os.Link("openapi.json", output)
 				}
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireAvailableLink(t, kind, err)
 			}
 			t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", output)
 			if err := generate(); err == nil {

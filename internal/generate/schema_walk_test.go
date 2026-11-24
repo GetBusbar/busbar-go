@@ -41,7 +41,7 @@ func TestSchemaWalkOpenAPIPositions(t *testing.T) {
 	operation := map[string]any{"parameters": []any{parameter}, "requestBody": media, "responses": map[string]any{"200": map[string]any{"headers": map[string]any{"X": parameter}, "content": media["content"]}}}
 	path := map[string]any{"parameters": []any{parameter}, "post": operation}
 	operation["callbacks"] = map[string]any{"event": map[string]any{"{$request.body#/url}": map[string]any{"get": map[string]any{"responses": map[string]any{"200": media}}}}}
-	doc := map[string]any{"openapi": "3.1.0", "paths": map[string]any{"/a": path}, "webhooks": map[string]any{"event": path}, "components": map[string]any{"schemas": map[string]any{"A": schema}, "parameters": map[string]any{"A": parameter}, "headers": map[string]any{"A": parameter}, "requestBodies": map[string]any{"A": media}, "responses": map[string]any{"A": media}, "callbacks": map[string]any{"A": map[string]any{"event": path}}, "pathItems": map[string]any{"A": path}}}
+	doc := map[string]any{"openapi": "3.1.0", "paths": map[string]any{"/a": path}, "webhooks": map[string]any{"event": path}, "components": map[string]any{"schemas": map[string]any{"A": schema}, "parameters": map[string]any{"A": parameter}, "headers": map[string]any{"A": parameter}, "requestBodies": map[string]any{"A": media}, "responses": map[string]any{"x-template": media}, "callbacks": map[string]any{"A": map[string]any{"event": path}}, "pathItems": map[string]any{"A": path}}}
 	input, _ := json.Marshal(doc)
 	output, err := deriveSchema(input)
 	if err != nil {

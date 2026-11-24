@@ -3,10 +3,12 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"go/ast"
 	"go/format"
 	"go/parser"
 	"go/token"
+	"io"
 	"net/url"
 	"os"
 	"strconv"
@@ -82,6 +84,18 @@ func TestDeriveCountSchemaRejectsInvalidJSON(t *testing.T) {
 		if _, err := deriveSchema([]byte(input)); err == nil {
 			t.Fatalf("accepted invalid document %q", input)
 		}
+	}
+}
+
+func TestDeriveCountSchemaPreservesTrailingJSONErrors(t *testing.T) {
+	_, err := deriveSchema([]byte(`{} garbage`))
+	var syntax *json.SyntaxError
+	if !errors.As(err, &syntax) {
+		t.Fatalf("expected trailing syntax error, got %v", err)
+	}
+	_, err = deriveSchema([]byte(`{} {`))
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("expected truncated trailing document error, got %v", err)
 	}
 }
 

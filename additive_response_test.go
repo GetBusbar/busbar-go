@@ -1,6 +1,7 @@
 package busbar
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -13,13 +14,38 @@ import (
 
 func additiveJSON(t *testing.T, raw []byte) map[string]interface{} {
 	t.Helper()
-	decoder := json.NewDecoder(strings.NewReader(string(raw)))
-	decoder.UseNumber()
-	var value map[string]interface{}
-	if err := decoder.Decode(&value); err != nil {
+	value, err := decodeAdditiveJSON(raw)
+	if err != nil {
 		t.Fatal(err)
 	}
 	return value
+}
+
+func decodeAdditiveJSON(raw []byte) (map[string]interface{}, error) {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var value map[string]interface{}
+	if err := decoder.Decode(&value); err != nil {
+		return nil, err
+	}
+	return value, nil
+}
+
+func assertAdditiveRequestJSON(t *testing.T, body io.Reader, want map[string]interface{}) {
+	t.Helper()
+	raw, err := io.ReadAll(body)
+	if err != nil {
+		t.Errorf("read request body: %v", err)
+		return
+	}
+	got, err := decodeAdditiveJSON(raw)
+	if err != nil {
+		t.Errorf("decode request JSON %q: %v", raw, err)
+		return
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("request JSON changed: got %s, want %v", raw, want)
+	}
 }
 
 func TestTelemetryExactStringsAndErrors(t *testing.T) {
@@ -66,17 +92,12 @@ func TestConfigSettingsModesPreserveWireAndResponses(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			wantRequest := additiveJSON(t, []byte(tc.request))
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != "PUT" || r.URL.Path != "/api/v1/admin/config/settings" || r.Header.Get("If-Match") != `"7"` {
 					t.Errorf("unexpected config request: %s %s %s", r.Method, r.URL.Path, r.Header.Get("If-Match"))
 				}
-				raw, err := io.ReadAll(r.Body)
-				if err != nil {
-					t.Error(err)
-				}
-				if !reflect.DeepEqual(additiveJSON(t, raw), additiveJSON(t, []byte(tc.request))) {
-					t.Errorf("request changed: %s", raw)
-				}
+				assertAdditiveRequestJSON(t, r.Body, wantRequest)
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = io.WriteString(w, tc.response)
 			}))
@@ -117,10 +138,7 @@ func TestTrustExpectedDigestAndConflict(t *testing.T) {
 				if r.Method != "POST" || r.URL.Path != "/api/v1/admin/trust/"+operation {
 					t.Errorf("wrong trust operation")
 				}
-				raw, _ := io.ReadAll(r.Body)
-				if !reflect.DeepEqual(additiveJSON(t, raw), map[string]interface{}{"key": "instance/peer", "expected_digest": digest}) {
-					t.Errorf("digest guard missing: %s", raw)
-				}
+				assertAdditiveRequestJSON(t, r.Body, map[string]interface{}{"key": "instance/peer", "expected_digest": digest})
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(409)
 				_, _ = io.WriteString(w, `{"error":{"code":"conflict","message":"sighting changed"}}`)
@@ -162,14 +180,12 @@ func TestTrustExpectedDigestAndConflict(t *testing.T) {
 func TestNamedSettingsEditAndSafeReadback(t *testing.T) {
 	const bodyText = `{"edit":{"set":{"endpoint":"https://collector.example","optional":null},"remove":["obsolete"]}}`
 	const responseText = `{"name":"metrics","module":"prometheus","settings_keys":["endpoint","optional","secret"],"configuration":{"config_version":9,"source":"installed_configuration","state":"configured","settings_public":{"endpoint":"https://collector.example"}}}`
+	wantRequest := additiveJSON(t, []byte(bodyText))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "PATCH" || r.URL.Path != "/api/v1/admin/export/metrics/settings" {
 			t.Errorf("wrong named edit endpoint")
 		}
-		raw, _ := io.ReadAll(r.Body)
-		if !reflect.DeepEqual(additiveJSON(t, raw), additiveJSON(t, []byte(bodyText))) {
-			t.Errorf("named settings edit changed: %s", raw)
-		}
+		assertAdditiveRequestJSON(t, r.Body, wantRequest)
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, responseText)
 	}))

@@ -39,6 +39,35 @@ func TestUpdateKeyUnmarshalPreservesAbsentFields(t *testing.T) {
 	}
 }
 
+func TestUpdateKeyUnmarshalKeepsValuesOnError(t *testing.T) {
+	for _, input := range []string{
+		`{"enabled":false,"group":1}`,
+		`{"group":"new","enabled":"off"}`,
+	} {
+		enabled := true
+		group := "original"
+		request := UpdateKeyReq{Enabled: &enabled, Group: &group}
+		if err := json.Unmarshal([]byte(input), &request); err == nil {
+			t.Fatalf("accepted invalid key update %s", input)
+		}
+		if request.Enabled != &enabled || !enabled || request.Group != &group || group != "original" || request.GroupNull {
+			t.Fatalf("invalid key update %s changed existing values", input)
+		}
+	}
+}
+
+func TestUpdateKeyUnmarshalUpdatesExistingPointers(t *testing.T) {
+	enabled := true
+	group := "original"
+	request := UpdateKeyReq{Enabled: &enabled, Group: &group}
+	if err := json.Unmarshal([]byte(`{"enabled":false,"group":"new"}`), &request); err != nil {
+		t.Fatal(err)
+	}
+	if request.Enabled != &enabled || enabled || request.Group != &group || group != "new" || request.GroupNull {
+		t.Fatal("key update did not update existing values in place")
+	}
+}
+
 func TestUpdateKeyUnbindRequest(t *testing.T) {
 	enabled := false
 	request, err := NewPatchKeysIdRequest("https://example.test/", "key", nil, UpdateKeyReq{Enabled: &enabled, GroupNull: true})

@@ -28,8 +28,13 @@ func TestAdjustment503PreservesKnownNotAppliedReceipt(t *testing.T) {
 	if receipt.Effect != "not_applied" || receipt.Applied || receipt.Recovery != "receipt" || receipt.Retry != "same_action_only" {
 		t.Fatalf("503 lost known action effect: %#v", receipt)
 	}
-	if parsed.HTTPResponse.Header.Get("x-busbar-adjust-effect") != "not_applied" || parsed.HTTPResponse.Header.Get("x-busbar-receipt-durable") != "false" {
-		t.Fatal("503 effect and receipt durability headers lost")
+	headers := parsed.Headers503
+	if headers == nil || headers.XBusbarAdjustEffect == nil || headers.XBusbarReceiptDurable == nil {
+		t.Fatal("503 missing typed effect or receipt durability header")
+	}
+	if *headers.XBusbarAdjustEffect != "not_applied" || *headers.XBusbarReceiptDurable != "false" {
+		t.Fatalf("503 effect and receipt durability headers = %q, %q, want %q, %q",
+			*headers.XBusbarAdjustEffect, *headers.XBusbarReceiptDurable, "not_applied", "false")
 	}
 }
 
