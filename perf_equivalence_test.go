@@ -106,6 +106,12 @@ func TestUnmarshalJSONExactMatchesDecoderPath(t *testing.T) {
 	for _, input := range inputs {
 		for _, target := range targets {
 			fast, oracle := target(), target()
+			// The SDK requires an actual number token for a numeric union arm.
+			// Its string/null behavior is covered by the exact adjustment tests.
+			raw := strings.TrimSpace(input)
+			if _, numeric := fast.(*json.Number); numeric && (raw == "null" || strings.HasPrefix(raw, `"`)) {
+				continue
+			}
 			fastErr := unmarshalJSONExact([]byte(input), fast)
 			oracleErr := decoderUnmarshalJSONExact([]byte(input), oracle)
 			name := fmt.Sprintf("%T <- %q", fast, input)

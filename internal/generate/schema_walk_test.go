@@ -75,3 +75,28 @@ func TestSchemaWalkErrorPointer(t *testing.T) {
 		t.Fatal("error returned partial output or changed input")
 	}
 }
+
+func TestSchemaWalkSchemaKeywords(t *testing.T) {
+	schema := map[string]any{"type": "number", "x-busbar-count-scale": 6}
+	root := map[string]any{}
+	for _, key := range []string{"properties", "patternProperties", "$defs", "definitions", "dependentSchemas", "dependencies"} {
+		root[key] = map[string]any{"type": schema}
+	}
+	for _, key := range []string{"allOf", "anyOf", "oneOf", "prefixItems"} {
+		root[key] = []any{schema}
+	}
+	for _, key := range []string{"items", "additionalItems", "additionalProperties", "unevaluatedItems", "unevaluatedProperties", "contains", "propertyNames", "not", "if", "then", "else", "contentSchema"} {
+		root[key] = schema
+	}
+	input, err := json.Marshal(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, err := deriveSchema(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(output), `"x-go-type":"json.Number"`) != strings.Count(string(input), `"x-busbar-count-scale":6`) {
+		t.Fatalf("schema keyword skipped: %s", output)
+	}
+}

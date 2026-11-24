@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"go/ast"
@@ -11,10 +12,8 @@ import (
 	"go/token"
 	"io"
 	"os"
-	"os/exec"
-	"path/filepath"
-	"strconv"
-	"strings"
+	"os/signal"
+	"syscall"
 )
 
 const (
@@ -24,13 +23,19 @@ const (
 )
 
 func main() {
-	if err := generate(); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := generateContext(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
 func generate() error {
+	return generateContext(context.Background())
+}
+
+func generateContext(ctx context.Context) error {
 	input, err := os.ReadFile("openapi.json")
 	if err != nil {
 		return err
@@ -40,25 +45,11 @@ func generate() error {
 		return err
 	}
 	if output := os.Getenv("BUSBAR_GO_DERIVED_SCHEMA"); output != "" {
-		if err := os.WriteFile(output, derived, 0600); err != nil {
+		if err := exportDerived(output, derived, "openapi.json", "client.gen.go"); err != nil {
 			return err
 		}
 	}
-	dir, err := os.MkdirTemp("", "busbar-go-generate-")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(dir)
-	path := filepath.Join(dir, "openapi.json")
-	if err := os.WriteFile(path, derived, 0600); err != nil {
-		return err
-	}
-	cmd := exec.Command("go", "run", "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen", "--config=oapi-codegen.yaml", path)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Run(); err != nil {
-		return err
-	}
-	return rewriteJSONDecoders("client.gen.go")
+	return generateOutput(ctx, ".", derived, runGenerator)
 }
 
 func deriveSchema(input []byte) ([]byte, error) {
@@ -75,57 +66,11 @@ func deriveSchema(input []byte) ([]byte, error) {
 	if err := adaptCounts(schema); err != nil {
 		return nil, err
 	}
-	return json.MarshalIndent(schema, "", "  ")
+	return json.Marshal(schema)
 }
 
 func adaptCounts(value any) error {
-	switch node := value.(type) {
-	case map[string]any:
-		// String enums and constants already exclude non-string JSON values.
-		// oapi-codegen otherwise emits interface{} for enum-only response
-		// headers, which its string header binder cannot decode.
-		if _, typed := node["type"]; !typed {
-			if _, stringConstant := node["const"].(string); stringConstant {
-				node["type"] = "string"
-			}
-			if values, ok := node["enum"].([]any); ok && len(values) > 0 {
-				stringsOnly := true
-				for _, value := range values {
-					if _, ok := value.(string); !ok {
-						stringsOnly = false
-						break
-					}
-				}
-				if stringsOnly {
-					node["type"] = "string"
-				}
-			}
-		}
-		if err := adaptExactNumber(node); err != nil {
-			return err
-		}
-		if scale, annotated := node["x-busbar-count-scale"]; annotated {
-			if scale != countScale {
-				return fmt.Errorf("unsupported x-busbar-count-scale: %v", scale)
-			}
-			if node["type"] != "number" {
-				return fmt.Errorf("count schema must retain numeric JSON wire type")
-			}
-			setGoType(node, "json.Number")
-		}
-		for _, child := range node {
-			if err := adaptCounts(child); err != nil {
-				return err
-			}
-		}
-	case []any:
-		for _, child := range node {
-			if err := adaptCounts(child); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return walkSchemaDocument(value)
 }
 
 // adaptExactNumber follows the server's lossless-number-token-v1 metadata.
@@ -179,17 +124,19 @@ func adaptExactNumber(node map[string]any) error {
 		if schemaHasType(node, "string") {
 			return nil
 		}
-		if branches, ok := node["anyOf"].([]any); ok {
-			found := false
-			for _, branch := range branches {
-				if child, ok := branch.(map[string]any); ok && schemaHasType(child, "number") {
-					setGoType(child, "json.Number")
-					found = true
+		found := false
+		for _, keyword := range []string{"anyOf", "oneOf"} {
+			if branches, ok := node[keyword].([]any); ok {
+				for _, branch := range branches {
+					if child, ok := branch.(map[string]any); ok && schemaHasType(child, "number") {
+						setGoType(child, "json.Number")
+						found = true
+					}
 				}
 			}
-			if found {
-				return nil
-			}
+		}
+		if found {
+			return nil
 		}
 		return fmt.Errorf("exact Count metadata requires a number, string, or numeric union")
 	}
@@ -233,12 +180,26 @@ func rewriteJSONDecoders(path string) error {
 		return err
 	}
 	positions := token.NewFileSet()
-	file, err := parser.ParseFile(positions, path, input, parser.ParseComments)
+	file, err := parser.ParseFile(positions, path, input, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
 		return err
 	}
-	replaced := 0
+	replaced, paths := 0, 0
+	var failure error
 	ast.Inspect(file, func(node ast.Node) bool {
+		if failure != nil {
+			return false
+		}
+		if assign, ok := node.(*ast.AssignStmt); ok {
+			changed, err := rewriteOperationPath(assign)
+			if err != nil {
+				failure = err
+				return false
+			}
+			if changed {
+				paths++
+			}
+		}
 		call, ok := node.(*ast.CallExpr)
 		if !ok {
 			return true
@@ -247,19 +208,19 @@ func rewriteJSONDecoders(path string) error {
 		if !ok || selector.Sel.Name != "Unmarshal" {
 			return true
 		}
-		name, ok := selector.X.(*ast.Ident)
-		if ok && name.Name == "json" {
+		if name, ok := selector.X.(*ast.Ident); ok && name.Name == "json" {
 			call.Fun = ast.NewIdent("unmarshalJSONExact")
 			replaced++
 		}
 		return true
 	})
+	if failure != nil {
+		return failure
+	}
 	if replaced == 0 {
 		return fmt.Errorf("generator emitted no JSON decoder calls to adapt")
 	}
-	if paths, err := rewriteOperationPaths(file); err != nil {
-		return err
-	} else if paths == 0 {
+	if paths == 0 {
 		return fmt.Errorf("generator emitted no operation paths to adapt")
 	}
 	var output bytes.Buffer
@@ -267,100 +228,4 @@ func rewriteJSONDecoders(path string) error {
 		return err
 	}
 	return os.WriteFile(path, output.Bytes(), 0644)
-}
-
-// rewriteOperationPaths replaces each request builder's
-//
-//	operationPath := fmt.Sprintf("./a/%s/b", pathParam0)
-//
-// with the same string built by one concatenation, "./a/" + pathParam0 + "/b".
-// A path without parameters becomes a constant and costs no allocation.
-// Formats with any verb other than %s or %% are kept as fmt.Sprintf calls.
-func rewriteOperationPaths(file *ast.File) (int, error) {
-	rewritten := 0
-	var failure error
-	ast.Inspect(file, func(node ast.Node) bool {
-		assign, ok := node.(*ast.AssignStmt)
-		if !ok || failure != nil || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 || assign.Tok != token.DEFINE {
-			return failure == nil
-		}
-		target, ok := assign.Lhs[0].(*ast.Ident)
-		if !ok || target.Name != "operationPath" {
-			return true
-		}
-		call, ok := assign.Rhs[0].(*ast.CallExpr)
-		if !ok || len(call.Args) == 0 {
-			return true
-		}
-		selector, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok || selector.Sel.Name != "Sprintf" {
-			return true
-		}
-		if pkg, ok := selector.X.(*ast.Ident); !ok || pkg.Name != "fmt" {
-			return true
-		}
-		literal, ok := call.Args[0].(*ast.BasicLit)
-		if !ok || literal.Kind != token.STRING {
-			return true
-		}
-		format, err := strconv.Unquote(literal.Value)
-		if err != nil {
-			failure = err
-			return false
-		}
-		pieces, ok := splitStringFormat(format)
-		if !ok || len(pieces) != len(call.Args) {
-			return true
-		}
-		var operands []ast.Expr
-		for index, piece := range pieces {
-			if piece != "" {
-				operands = append(operands, &ast.BasicLit{Kind: token.STRING, Value: strconv.Quote(piece)})
-			}
-			if index+1 < len(pieces) {
-				operands = append(operands, call.Args[index+1])
-			}
-		}
-		if len(operands) == 0 {
-			operands = append(operands, &ast.BasicLit{Kind: token.STRING, Value: `""`})
-		}
-		expression := operands[0]
-		for _, operand := range operands[1:] {
-			expression = &ast.BinaryExpr{X: expression, Op: token.ADD, Y: operand}
-		}
-		assign.Rhs[0] = expression
-		rewritten++
-		return true
-	})
-	return rewritten, failure
-}
-
-// splitStringFormat splits a format whose only verbs are %s and %% into the
-// literal text around each %s. It reports false for any other verb.
-func splitStringFormat(format string) ([]string, bool) {
-	if strings.IndexByte(format, '%') < 0 {
-		return []string{format}, true
-	}
-	pieces := []string{}
-	var current strings.Builder
-	for index := 0; index < len(format); index++ {
-		if format[index] != '%' {
-			current.WriteByte(format[index])
-			continue
-		}
-		if index+1 >= len(format) {
-			return nil, false
-		}
-		index++
-		switch format[index] {
-		case '%':
-			current.WriteByte('%')
-		case 's':
-			pieces = append(pieces, current.String())
-			current.Reset()
-		default:
-			return nil, false
-		}
-	}
-	return append(pieces, current.String()), true
 }

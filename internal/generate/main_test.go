@@ -3,11 +3,16 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"go/ast"
 	"go/format"
 	"go/parser"
 	"go/token"
+	"net/url"
+	"os"
+	"strconv"
 	"strings"
 	"testing"
+	"text/template"
 )
 
 func TestDeriveCountSchema(t *testing.T) {
@@ -172,5 +177,74 @@ func TestRewriteOperationPathsRejectsInvalidMarker(t *testing.T) {
 		if _, err := rewriteOperationPaths(file); err == nil {
 			t.Errorf("accepted %s", expression)
 		}
+	}
+}
+
+func TestOperationPathTemplateToRequestURL(t *testing.T) {
+	data, err := os.ReadFile("../../templates/client.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var line string
+	for _, candidate := range strings.Split(string(data), "\n") {
+		if strings.Contains(candidate, "operationPath :=") {
+			line = candidate
+			break
+		}
+	}
+	if line == "" {
+		t.Fatal("path template missing")
+	}
+	tmpl, err := template.New("path").Parse(line)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rendered bytes.Buffer
+	err = tmpl.Execute(&rendered, map[string]any{
+		"Path":       "/{some-name}/%2F/{;some-name*}",
+		"PathParams": []map[string]string{{"ParamName": "some-name"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), "p.go", "package p; func f() {"+rendered.String()+"}", parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count, err := rewriteOperationPaths(file); err != nil || count != 1 {
+		t.Fatalf("rewrite: %d, %v", count, err)
+	}
+	var evaluate func(ast.Expr) string
+	evaluate = func(expr ast.Expr) string {
+		switch value := expr.(type) {
+		case *ast.BasicLit:
+			result, err := strconv.Unquote(value.Value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return result
+		case *ast.Ident:
+			if value.Name != "pathParam0" {
+				t.Fatalf("unexpected binding %s", value.Name)
+			}
+			return "one%2Ftwo"
+		case *ast.BinaryExpr:
+			return evaluate(value.X) + evaluate(value.Y)
+		default:
+			t.Fatalf("unexpected expression %T", expr)
+			return ""
+		}
+	}
+	assignment := file.Decls[0].(*ast.FuncDecl).Body.List[0].(*ast.AssignStmt)
+	server, err := url.Parse("https://example.test/base/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	requestURL, err := server.Parse(evaluate(assignment.Rhs[0]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := requestURL.EscapedPath(), "/base/one%2Ftwo/%2F/one%2Ftwo"; got != want {
+		t.Fatalf("path %q, want %q", got, want)
 	}
 }

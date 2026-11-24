@@ -11,6 +11,18 @@ import (
 // syntax first to retain json.Unmarshal's single-document and invalid-input
 // errors, including for union types with their own UnmarshalJSON methods.
 func unmarshalJSONExact(input []byte, output any) error {
+	// encoding/json accepts quoted decimals and null into json.Number. A union
+	// accessor must distinguish those tokens from its numeric arm.
+	if _, numeric := output.(*json.Number); numeric {
+		raw := bytes.Trim(input, " \t\r\n")
+		if len(raw) != 0 && (raw[0] == '"' || raw[0] == 'n') && json.Valid(raw) {
+			kind := "string"
+			if raw[0] == 'n' {
+				kind = "null"
+			}
+			return &json.UnmarshalTypeError{Value: kind, Type: reflect.TypeFor[json.Number]()}
+		}
+	}
 	// UseNumber changes only how numbers decode into interface values. A
 	// destination that cannot reach one decodes identically through
 	// json.Unmarshal, which validates in place instead of copying the whole

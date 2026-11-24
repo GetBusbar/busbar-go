@@ -222,7 +222,7 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, serv
 
     {{- /* OpenAPI operation paths start with /. A dot keeps resolution relative to the server. */}}
 
-    operationPath := fmt.Sprintf(".{{genParamFmtString .Path}}"{{range $paramIdx, $param := .PathParams}}, pathParam{{$paramIdx}}{{end}})
+    operationPath := busbarOperationPath({{printf "%q" (printf ".%s" .Path)}}{{range $paramIdx, $param := .PathParams}}, {{printf "%q" .ParamName}}, pathParam{{$paramIdx}}{{end}})
 
     queryURL, err := serverURL.Parse(operationPath)
     if err != nil {
