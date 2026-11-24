@@ -268,9 +268,7 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, serv
             if queryFrag, err := runtime.StyleParamWithOptions("{{.Style}}", {{.Explode}}, "{{.ParamName}}", {{if and .RequiresNilCheck .HasOptionalPointer}}*{{end}}params.{{.GoName}}, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "{{.SchemaType}}", Format: "{{.SchemaFormat}}"}); err != nil {
                 return nil, err
             } else {
-                for qp := range strings.SplitSeq(queryFrag, "&") {
-                    rawQueryFragments = append(rawQueryFragments, qp)
-                }
+                rawQueryFragments = append(rawQueryFragments, queryFrag)
             }
             {{end}}
             {{if .RequiresNilCheck}}}{{end}}

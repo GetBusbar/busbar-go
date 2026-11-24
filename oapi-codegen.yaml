@@ -10,3 +10,4 @@ output-options:
     client-with-responses.tmpl: templates/client-with-responses.tmpl
     typedef.tmpl: templates/typedef.tmpl
     request-bodies.tmpl: templates/request-bodies.tmpl
+    additional-properties.tmpl: templates/additional-properties.tmpl

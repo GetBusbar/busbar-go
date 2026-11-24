@@ -4734,14 +4734,11 @@ func (a *AuditChainRecordView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]AuditRecipeValue)
+		a.AdditionalProperties = make(map[string]AuditRecipeValue, len(object))
 		for fieldName, fieldBuf := range object {
-			var fieldVal AuditRecipeValue
-			err := unmarshalJSONExact(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
+			// RawMessage already owns a copy of the value. The audit union
+			// stores the same bytes verbatim.
+			a.AdditionalProperties[fieldName] = AuditRecipeValue{union: fieldBuf}
 		}
 	}
 	return nil
@@ -4818,7 +4815,7 @@ func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
+		a.AdditionalProperties = make(map[string]interface{}, len(object))
 		for fieldName, fieldBuf := range object {
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
@@ -4889,7 +4886,7 @@ func (a *PutGroupsNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
+		a.AdditionalProperties = make(map[string]interface{}, len(object))
 		for fieldName, fieldBuf := range object {
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
@@ -4963,7 +4960,7 @@ func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
+		a.AdditionalProperties = make(map[string]interface{}, len(object))
 		for fieldName, fieldBuf := range object {
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
@@ -5034,7 +5031,7 @@ func (a *PutHooksNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
+		a.AdditionalProperties = make(map[string]interface{}, len(object))
 		for fieldName, fieldBuf := range object {
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
@@ -11042,9 +11039,7 @@ func newGetAuditRequest(ctx context.Context, server string, params *GetAuditPara
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "action", *params.Action, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -11054,9 +11049,7 @@ func newGetAuditRequest(ctx context.Context, server string, params *GetAuditPara
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resource", *params.Resource, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -11066,9 +11059,7 @@ func newGetAuditRequest(ctx context.Context, server string, params *GetAuditPara
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -11078,9 +11069,7 @@ func newGetAuditRequest(ctx context.Context, server string, params *GetAuditPara
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -11197,17 +11186,13 @@ func newGetAuditRangeRequest(ctx context.Context, server string, params *GetAudi
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for qp := range strings.SplitSeq(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
+			rawQueryFragments = append(rawQueryFragments, queryFrag)
 		}
 
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for qp := range strings.SplitSeq(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
+			rawQueryFragments = append(rawQueryFragments, queryFrag)
 		}
 
 		if params.Cursor != nil {
@@ -11215,9 +11200,7 @@ func newGetAuditRangeRequest(ctx context.Context, server string, params *GetAudi
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -11539,17 +11522,13 @@ func newGetConfigDiffRequest(ctx context.Context, server string, params *GetConf
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for qp := range strings.SplitSeq(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
+			rawQueryFragments = append(rawQueryFragments, queryFrag)
 		}
 
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for qp := range strings.SplitSeq(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
+			rawQueryFragments = append(rawQueryFragments, queryFrag)
 		}
 
 		// Without passthrough or JSON parameters, url.Values contributes only
@@ -11840,9 +11819,7 @@ func newGetConfigVersionsRequest(ctx context.Context, server string, params *Get
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -11852,9 +11829,7 @@ func newGetConfigVersionsRequest(ctx context.Context, server string, params *Get
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -12221,9 +12196,7 @@ func newGetGroupsRequest(ctx context.Context, server string, params *GetGroupsPa
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -12233,9 +12206,7 @@ func newGetGroupsRequest(ctx context.Context, server string, params *GetGroupsPa
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -13388,9 +13359,7 @@ func newGetKeysRequest(ctx context.Context, server string, params *GetKeysParams
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "enabled", *params.Enabled, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -13400,9 +13369,7 @@ func newGetKeysRequest(ctx context.Context, server string, params *GetKeysParams
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "prefix", *params.Prefix, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -13412,9 +13379,7 @@ func newGetKeysRequest(ctx context.Context, server string, params *GetKeysParams
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group", *params.Group, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -13424,9 +13389,7 @@ func newGetKeysRequest(ctx context.Context, server string, params *GetKeysParams
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -13436,9 +13399,7 @@ func newGetKeysRequest(ctx context.Context, server string, params *GetKeysParams
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -13448,9 +13409,7 @@ func newGetKeysRequest(ctx context.Context, server string, params *GetKeysParams
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include", *params.Include, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -14286,9 +14245,7 @@ func newGetPlaneFactsRequest(ctx context.Context, server string, params *GetPlan
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "plane", params.Plane, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for qp := range strings.SplitSeq(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
+			rawQueryFragments = append(rawQueryFragments, queryFrag)
 		}
 
 		// Without passthrough or JSON parameters, url.Values contributes only
@@ -14404,9 +14361,7 @@ func newGetPluginsRequest(ctx context.Context, server string, params *GetPlugins
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 			return nil, err
 		} else {
-			for qp := range strings.SplitSeq(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
+			rawQueryFragments = append(rawQueryFragments, queryFrag)
 		}
 
 		// Without passthrough or JSON parameters, url.Values contributes only
@@ -14660,9 +14615,7 @@ func newDeletePluginsFileRequest(ctx context.Context, server string, file string
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "expected_archive_sha256", *params.ExpectedArchiveSha256, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -14728,9 +14681,7 @@ func newGetPluginsFileSchemaRequest(ctx context.Context, server string, file str
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source", *params.Source, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -14740,9 +14691,7 @@ func newGetPluginsFileSchemaRequest(ctx context.Context, server string, file str
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "expected_archive_sha256", *params.ExpectedArchiveSha256, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -14799,9 +14748,7 @@ func newGetPoolsRequest(ctx context.Context, server string, params *GetPoolsPara
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "detail", *params.Detail, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -15619,9 +15566,7 @@ func newGetUsageRequest(ctx context.Context, server string, params *GetUsagePara
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "window", *params.Window, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
@@ -15631,9 +15576,7 @@ func newGetUsageRequest(ctx context.Context, server string, params *GetUsagePara
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "as_of", *params.AsOf, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
-				for qp := range strings.SplitSeq(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
+				rawQueryFragments = append(rawQueryFragments, queryFrag)
 			}
 
 		}
