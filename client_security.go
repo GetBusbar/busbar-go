@@ -34,6 +34,9 @@ func newDefaultHTTPClient() *http.Client {
 // methods to stream responses larger than this limit.
 const MaxResponseBodyBytes int64 = 64 << 20
 
+// Read one extra byte to detect a body above the limit.
+const responseBodyReadLimit = MaxResponseBodyBytes + 1
+
 // responseBodyPresizeLimit caps how much of a declared Content-Length is
 // allocated before the bytes arrive. Larger bodies grow as they are read.
 const responseBodyPresizeLimit int64 = 8 << 20
@@ -42,10 +45,13 @@ const responseBodyPresizeLimit int64 = 8 << 20
 // body above MaxResponseBodyBytes. contentLength is the response's declared
 // length, or -1 when unknown.
 func readResponseBody(body io.Reader, contentLength int64) ([]byte, error) {
+	var data []byte
+	var err error
 	if contentLength >= 0 && contentLength <= responseBodyPresizeLimit {
-		return readSizedResponseBody(body, contentLength)
+		data, err = readSizedResponseBody(body, contentLength)
+	} else {
+		data, err = io.ReadAll(io.LimitReader(body, responseBodyReadLimit))
 	}
-	data, err := io.ReadAll(io.LimitReader(body, MaxResponseBodyBytes+1))
 	if err != nil {
 		return nil, err
 	}
@@ -57,15 +63,15 @@ func readResponseBody(body io.Reader, contentLength int64) ([]byte, error) {
 
 // readSizedResponseBody reads a body with a declared length into one buffer
 // sized to it. The spare byte lets the final read observe EOF without growing.
-// It reads and refuses exactly as readResponseBody's unsized path does, even if
-// the body is longer or shorter than declared.
+// It reads through EOF or the limit probe, even if the body is longer or
+// shorter than declared.
 func readSizedResponseBody(body io.Reader, contentLength int64) ([]byte, error) {
 	data := make([]byte, 0, contentLength+1)
-	for int64(len(data)) <= MaxResponseBodyBytes {
+	for int64(len(data)) < responseBodyReadLimit {
 		if len(data) == cap(data) {
 			data = slices.Grow(data, 512)
 		}
-		room := min(int64(cap(data)-len(data)), MaxResponseBodyBytes+1-int64(len(data)))
+		room := min(int64(cap(data)-len(data)), responseBodyReadLimit-int64(len(data)))
 		n, err := body.Read(data[len(data) : len(data)+int(room)])
 		data = data[:len(data)+n]
 		if err == io.EOF {
@@ -74,9 +80,6 @@ func readSizedResponseBody(body io.Reader, contentLength int64) ([]byte, error) 
 		if err != nil {
 			return nil, err
 		}
-	}
-	if int64(len(data)) > MaxResponseBodyBytes {
-		return nil, fmt.Errorf("response body exceeds %d bytes", MaxResponseBodyBytes)
 	}
 	return data, nil
 }

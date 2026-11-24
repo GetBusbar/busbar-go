@@ -13,13 +13,12 @@ import (
 // cannedDoer answers every request in memory, so the benchmarks measure the
 // SDK's own request building and response parsing, not the network stack.
 type cannedDoer struct {
-	body        []byte
-	contentType string
-	header      http.Header
+	body   []byte
+	header http.Header
 }
 
 func newCannedDoer(contentType string, body []byte) *cannedDoer {
-	return &cannedDoer{body: body, contentType: contentType, header: http.Header{"Content-Type": {contentType}}}
+	return &cannedDoer{body: body, header: http.Header{"Content-Type": {contentType}}}
 }
 
 func (d *cannedDoer) Do(req *http.Request) (*http.Response, error) {

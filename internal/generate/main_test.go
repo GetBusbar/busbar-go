@@ -139,21 +139,18 @@ func TestRewriteOperationPathsMatchesSprintf(t *testing.T) {
 import "fmt"
 
 func f(pathParam0, pathParam1 string) (string, string, string, string) {
-	operationPath := fmt.Sprintf("/a/%s/b/%s", pathParam0, pathParam1)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
+	operationPath := fmt.Sprintf("./a/%s/b/%s", pathParam0, pathParam1)
 	other := fmt.Sprintf("/x/%s", pathParam0)
 	{
-		operationPath := fmt.Sprintf("/c")
+		operationPath := fmt.Sprintf("./c")
 		_ = operationPath
 	}
 	{
-		operationPath := fmt.Sprintf("/d/%d", 1)
+		operationPath := fmt.Sprintf("./d/%d", 1)
 		_ = operationPath
 	}
 	{
-		operationPath := fmt.Sprintf("/e%%/%s", pathParam0)
+		operationPath := fmt.Sprintf("./e%%/%s", pathParam0)
 		_ = operationPath
 	}
 	return operationPath, other, "", ""
@@ -176,7 +173,7 @@ func f(pathParam0, pathParam1 string) (string, string, string, string) {
 		`operationPath := "./a/" + pathParam0 + "/b/" + pathParam1`,
 		`other := fmt.Sprintf("/x/%s", pathParam0)`,
 		`operationPath := "./c"`,
-		`operationPath := fmt.Sprintf("/d/%d", 1)`,
+		`operationPath := fmt.Sprintf("./d/%d", 1)`,
 		`operationPath := "./e%/" + pathParam0`,
 	} {
 		if !strings.Contains(output.String(), want) {

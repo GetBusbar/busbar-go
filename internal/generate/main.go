@@ -17,6 +17,12 @@ import (
 	"strings"
 )
 
+const (
+	exactIntegerBits  json.Number = "64"
+	countMantissaBits json.Number = "128"
+	countScale        json.Number = "6"
+)
+
 func main() {
 	if err := generate(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -99,16 +105,13 @@ func adaptCounts(value any) error {
 			return err
 		}
 		if scale, annotated := node["x-busbar-count-scale"]; annotated {
-			if scale != json.Number("6") {
+			if scale != countScale {
 				return fmt.Errorf("unsupported x-busbar-count-scale: %v", scale)
 			}
 			if node["type"] != "number" {
 				return fmt.Errorf("count schema must retain numeric JSON wire type")
 			}
-			node["x-go-type"] = "json.Number"
-			// The generated response parsers already import encoding/json. Adding
-			// x-go-type-import duplicates that import in oapi-codegen v2.8.
-			delete(node, "x-go-type-import")
+			setGoType(node, "json.Number")
 		}
 		for _, child := range node {
 			if err := adaptCounts(child); err != nil {
@@ -152,7 +155,7 @@ func adaptExactNumber(node map[string]any) error {
 		return nil
 	}
 	if bits, present := metadata["bits"]; present {
-		if bits != json.Number("64") || !schemaHasType(node, "integer") {
+		if bits != exactIntegerBits || !schemaHasType(node, "integer") {
 			return fmt.Errorf("unsupported exact integer width or wire type: %v", bits)
 		}
 		switch metadata["signed"] {
@@ -166,7 +169,7 @@ func adaptExactNumber(node map[string]any) error {
 		return nil
 	}
 	if bits, present := metadata["mantissa_bits"]; present {
-		if bits != json.Number("128") || metadata["scale"] != json.Number("6") || metadata["signed"] != true {
+		if bits != countMantissaBits || metadata["scale"] != countScale || metadata["signed"] != true {
 			return fmt.Errorf("unsupported exact Count range or scale")
 		}
 		if schemaHasType(node, "number") {
@@ -268,13 +271,11 @@ func rewriteJSONDecoders(path string) error {
 
 // rewriteOperationPaths replaces each request builder's
 //
-//	operationPath := fmt.Sprintf("/a/%s/b", pathParam0)
-//	if operationPath[0] == '/' { operationPath = "." + operationPath }
+//	operationPath := fmt.Sprintf("./a/%s/b", pathParam0)
 //
-// with the same string built by one concatenation, "./a/" + pathParam0 + "/b",
-// with the leading "." folded into the literal. A path without parameters
-// becomes a constant and costs no allocation. The guard statement is kept; it
-// no longer fires. Formats with any verb other than %s or %% are left alone.
+// with the same string built by one concatenation, "./a/" + pathParam0 + "/b".
+// A path without parameters becomes a constant and costs no allocation.
+// Formats with any verb other than %s or %% are kept as fmt.Sprintf calls.
 func rewriteOperationPaths(file *ast.File) (int, error) {
 	rewritten := 0
 	var failure error
@@ -311,9 +312,6 @@ func rewriteOperationPaths(file *ast.File) (int, error) {
 		if !ok || len(pieces) != len(call.Args) {
 			return true
 		}
-		if strings.HasPrefix(pieces[0], "/") {
-			pieces[0] = "." + pieces[0]
-		}
 		var operands []ast.Expr
 		for index, piece := range pieces {
 			if piece != "" {
@@ -340,6 +338,9 @@ func rewriteOperationPaths(file *ast.File) (int, error) {
 // splitStringFormat splits a format whose only verbs are %s and %% into the
 // literal text around each %s. It reports false for any other verb.
 func splitStringFormat(format string) ([]string, bool) {
+	if strings.IndexByte(format, '%') < 0 {
+		return []string{format}, true
+	}
 	pieces := []string{}
 	var current strings.Builder
 	for index := 0; index < len(format); index++ {

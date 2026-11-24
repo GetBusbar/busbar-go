@@ -33,11 +33,7 @@ type ClientWithResponsesInterface interface {
 {{$hasParams := .RequiresParamObject -}}
 {{$pathParams := .PathParams -}}
 {{$opid := .OperationId -}}
-{{$parent := . }}
-{{$opidSuffix := ""}}
-{{- if .HasBody -}}
-{{- $opidSuffix = "WithBody" -}}
-{{- end -}}
+{{$parent := . -}}
 {{$deprecationComment := .DeprecationComment -}}
     {{ if .HasBody }}
         {{ .GenerateFunctionComment $opid "WithBodyWithResponse" true }}
@@ -135,11 +131,7 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
 
 {{range .}}
 {{$opid := .OperationId -}}
-{{$parent := . }}
-{{$opidSuffix := ""}}
-{{- if .HasBody -}}
-{{- $opidSuffix = "WithBody" -}}
-{{- end -}}
+{{$parent := . -}}
 {{$deprecationComment := .DeprecationComment -}}
 {{/* Generate client methods (with responses)*/}}
 
@@ -160,7 +152,6 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
 
 {{$hasParams := .RequiresParamObject -}}
 {{$pathParams := .PathParams -}}
-{{$bodyRequired := .BodyRequired -}}
 {{range .Bodies}}
 {{if .IsSupportedByClient -}}
 {{ .GenerateFunctionComment $opid $parent (printf "%sWithResponse" .Suffix) true }}

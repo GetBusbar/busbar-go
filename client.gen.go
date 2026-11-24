@@ -10510,9 +10510,6 @@ func newPostAdjustRequestWithBody(ctx context.Context, server string, params *Po
 	}
 
 	operationPath := "./api/v1/admin/adjust"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -10558,9 +10555,6 @@ func newGetAdminAuthRequest(ctx context.Context, server string) (*http.Request, 
 	}
 
 	operationPath := "./api/v1/admin/admin-auth"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -10604,9 +10598,6 @@ func newPutAdminAuthRequestWithBody(ctx context.Context, server string, params *
 	}
 
 	operationPath := "./api/v1/admin/admin-auth"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -10652,9 +10643,6 @@ func newGetAgentsRequest(ctx context.Context, server string) (*http.Request, err
 	}
 
 	operationPath := "./api/v1/admin/agents"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -10692,9 +10680,6 @@ func newDeleteAgentsNameRequest(ctx context.Context, server string, name string,
 	}
 
 	operationPath := "./api/v1/admin/agents/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -10747,9 +10732,6 @@ func newGetAgentsNameRequest(ctx context.Context, server string, name string) (*
 	}
 
 	operationPath := "./api/v1/admin/agents/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -10802,9 +10784,6 @@ func newPutAgentsNameRequestWithBody(ctx context.Context, server string, name st
 	}
 
 	operationPath := "./api/v1/admin/agents/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -10874,9 +10853,6 @@ func newPostAgentsNameApproveRequestWithBody(ctx context.Context, server string,
 	}
 
 	operationPath := "./api/v1/admin/agents/" + pathParam0 + "/approve"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -10916,9 +10892,6 @@ func newPostAgentsNameConnectRequest(ctx context.Context, server string, name st
 	}
 
 	operationPath := "./api/v1/admin/agents/" + pathParam0 + "/connect"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -10971,9 +10944,6 @@ func newPatchAgentsNameSettingsRequestWithBody(ctx context.Context, server strin
 	}
 
 	operationPath := "./api/v1/admin/agents/" + pathParam0 + "/settings"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11019,9 +10989,6 @@ func newGetAuditRequest(ctx context.Context, server string, params *GetAuditPara
 	}
 
 	operationPath := "./api/v1/admin/audit"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11106,9 +11073,6 @@ func newGetAuditHeadRequest(ctx context.Context, server string) (*http.Request, 
 	}
 
 	operationPath := "./api/v1/admin/audit/head"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11137,9 +11101,6 @@ func newGetAuditKeysRequest(ctx context.Context, server string) (*http.Request, 
 	}
 
 	operationPath := "./api/v1/admin/audit/keys"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11168,9 +11129,6 @@ func newGetAuditRangeRequest(ctx context.Context, server string, params *GetAudi
 	}
 
 	operationPath := "./api/v1/admin/audit/range"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11237,9 +11195,6 @@ func newGetAuthRequest(ctx context.Context, server string) (*http.Request, error
 	}
 
 	operationPath := "./api/v1/admin/auth"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11283,9 +11238,6 @@ func newPostAuthCacheFlushRequestWithBody(ctx context.Context, server string, co
 	}
 
 	operationPath := "./api/v1/admin/auth/cache/flush"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11316,9 +11268,6 @@ func newPostChainBreakRequest(ctx context.Context, server string) (*http.Request
 	}
 
 	operationPath := "./api/v1/admin/chain-break"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11362,9 +11311,6 @@ func newPostCommitUpgradeRequestWithBody(ctx context.Context, server string, par
 	}
 
 	operationPath := "./api/v1/admin/commit-upgrade"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11410,9 +11356,6 @@ func newGetConfigRequest(ctx context.Context, server string) (*http.Request, err
 	}
 
 	operationPath := "./api/v1/admin/config"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11456,9 +11399,6 @@ func newPostConfigApplyRequestWithBody(ctx context.Context, server string, param
 	}
 
 	operationPath := "./api/v1/admin/config/apply"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11504,9 +11444,6 @@ func newGetConfigDiffRequest(ctx context.Context, server string, params *GetConf
 	}
 
 	operationPath := "./api/v1/admin/config/diff"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11563,9 +11500,6 @@ func newPostConfigReloadRequest(ctx context.Context, server string) (*http.Reque
 	}
 
 	operationPath := "./api/v1/admin/config/reload"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11609,9 +11543,6 @@ func newPostConfigRollbackRequestWithBody(ctx context.Context, server string, pa
 	}
 
 	operationPath := "./api/v1/admin/config/rollback"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11657,9 +11588,6 @@ func newGetConfigSettingsRequest(ctx context.Context, server string) (*http.Requ
 	}
 
 	operationPath := "./api/v1/admin/config/settings"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11703,9 +11631,6 @@ func newPutConfigSettingsRequestWithBody(ctx context.Context, server string, par
 	}
 
 	operationPath := "./api/v1/admin/config/settings"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11766,9 +11691,6 @@ func newPostConfigValidateRequestWithBody(ctx context.Context, server string, co
 	}
 
 	operationPath := "./api/v1/admin/config/validate"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11799,9 +11721,6 @@ func newGetConfigVersionsRequest(ctx context.Context, server string, params *Get
 	}
 
 	operationPath := "./api/v1/admin/config/versions"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11875,9 +11794,6 @@ func newGetConfigVersionsVRequest(ctx context.Context, server string, v int) (*h
 	}
 
 	operationPath := "./api/v1/admin/config/versions/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11906,9 +11822,6 @@ func newGetExportRequest(ctx context.Context, server string) (*http.Request, err
 	}
 
 	operationPath := "./api/v1/admin/export"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -11946,9 +11859,6 @@ func newDeleteExportNameRequest(ctx context.Context, server string, name string,
 	}
 
 	operationPath := "./api/v1/admin/export/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12001,9 +11911,6 @@ func newGetExportNameRequest(ctx context.Context, server string, name string) (*
 	}
 
 	operationPath := "./api/v1/admin/export/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12056,9 +11963,6 @@ func newPutExportNameRequestWithBody(ctx context.Context, server string, name st
 	}
 
 	operationPath := "./api/v1/admin/export/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12128,9 +12032,6 @@ func newPatchExportNameSettingsRequestWithBody(ctx context.Context, server strin
 	}
 
 	operationPath := "./api/v1/admin/export/" + pathParam0 + "/settings"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12176,9 +12077,6 @@ func newGetGroupsRequest(ctx context.Context, server string, params *GetGroupsPa
 	}
 
 	operationPath := "./api/v1/admin/groups"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12258,9 +12156,6 @@ func newPostGroupsRequestWithBody(ctx context.Context, server string, params *Po
 	}
 
 	operationPath := "./api/v1/admin/groups"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12315,9 +12210,6 @@ func newDeleteGroupsNameRequest(ctx context.Context, server string, name string,
 	}
 
 	operationPath := "./api/v1/admin/groups/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12370,9 +12262,6 @@ func newGetGroupsNameRequest(ctx context.Context, server string, name string) (*
 	}
 
 	operationPath := "./api/v1/admin/groups/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12425,9 +12314,6 @@ func newPatchGroupsNameRequestWithBody(ctx context.Context, server string, name 
 	}
 
 	operationPath := "./api/v1/admin/groups/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12497,9 +12383,6 @@ func newPutGroupsNameRequestWithBody(ctx context.Context, server string, name st
 	}
 
 	operationPath := "./api/v1/admin/groups/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12554,9 +12437,6 @@ func newGetGroupsNameUsageRequest(ctx context.Context, server string, name strin
 	}
 
 	operationPath := "./api/v1/admin/groups/" + pathParam0 + "/usage"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12585,9 +12465,6 @@ func newGetHooksRequest(ctx context.Context, server string) (*http.Request, erro
 	}
 
 	operationPath := "./api/v1/admin/hooks"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12631,9 +12508,6 @@ func newPostHooksRequestWithBody(ctx context.Context, server string, params *Pos
 	}
 
 	operationPath := "./api/v1/admin/hooks"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12688,9 +12562,6 @@ func newDeleteHooksNameRequest(ctx context.Context, server string, name string, 
 	}
 
 	operationPath := "./api/v1/admin/hooks/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12743,9 +12614,6 @@ func newGetHooksNameRequest(ctx context.Context, server string, name string) (*h
 	}
 
 	operationPath := "./api/v1/admin/hooks/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12798,9 +12666,6 @@ func newPutHooksNameRequestWithBody(ctx context.Context, server string, name str
 	}
 
 	operationPath := "./api/v1/admin/hooks/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12855,9 +12720,6 @@ func newGetHooksNameHealthRequest(ctx context.Context, server string, name strin
 	}
 
 	operationPath := "./api/v1/admin/hooks/" + pathParam0 + "/health"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12895,9 +12757,6 @@ func newGetHooksNameSchemaRequest(ctx context.Context, server string, name strin
 	}
 
 	operationPath := "./api/v1/admin/hooks/" + pathParam0 + "/schema"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -12950,9 +12809,6 @@ func newPatchHooksNameSettingsRequestWithBody(ctx context.Context, server string
 	}
 
 	operationPath := "./api/v1/admin/hooks/" + pathParam0 + "/settings"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13007,9 +12863,6 @@ func newGetHooksNameStatusRequest(ctx context.Context, server string, name strin
 	}
 
 	operationPath := "./api/v1/admin/hooks/" + pathParam0 + "/status"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13038,9 +12891,6 @@ func newGetIdentityProvidersRequest(ctx context.Context, server string) (*http.R
 	}
 
 	operationPath := "./api/v1/admin/identity-providers"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13078,9 +12928,6 @@ func newDeleteIdentityProvidersNameRequest(ctx context.Context, server string, n
 	}
 
 	operationPath := "./api/v1/admin/identity-providers/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13133,9 +12980,6 @@ func newGetIdentityProvidersNameRequest(ctx context.Context, server string, name
 	}
 
 	operationPath := "./api/v1/admin/identity-providers/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13188,9 +13032,6 @@ func newPutIdentityProvidersNameRequestWithBody(ctx context.Context, server stri
 	}
 
 	operationPath := "./api/v1/admin/identity-providers/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13260,9 +13101,6 @@ func newPatchIdentityProvidersNameSettingsRequestWithBody(ctx context.Context, s
 	}
 
 	operationPath := "./api/v1/admin/identity-providers/" + pathParam0 + "/settings"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13308,9 +13146,6 @@ func newGetInfoRequest(ctx context.Context, server string) (*http.Request, error
 	}
 
 	operationPath := "./api/v1/admin/info"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13339,9 +13174,6 @@ func newGetKeysRequest(ctx context.Context, server string, params *GetKeysParams
 	}
 
 	operationPath := "./api/v1/admin/keys"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13461,9 +13293,6 @@ func newPostKeysRequestWithBody(ctx context.Context, server string, params *Post
 	}
 
 	operationPath := "./api/v1/admin/keys"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13518,9 +13347,6 @@ func newDeleteKeysIdRequest(ctx context.Context, server string, id string, param
 	}
 
 	operationPath := "./api/v1/admin/keys/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13573,9 +13399,6 @@ func newGetKeysIdRequest(ctx context.Context, server string, id string) (*http.R
 	}
 
 	operationPath := "./api/v1/admin/keys/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13628,9 +13451,6 @@ func newPatchKeysIdRequestWithBody(ctx context.Context, server string, id string
 	}
 
 	operationPath := "./api/v1/admin/keys/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13685,9 +13505,6 @@ func newPostKeysIdRevokeRequest(ctx context.Context, server string, id string) (
 	}
 
 	operationPath := "./api/v1/admin/keys/" + pathParam0 + "/revoke"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13725,9 +13542,6 @@ func newPostKeysIdRotateRequest(ctx context.Context, server string, id string, p
 	}
 
 	operationPath := "./api/v1/admin/keys/" + pathParam0 + "/rotate"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13780,9 +13594,6 @@ func newGetKeysIdUsageRequest(ctx context.Context, server string, id string) (*h
 	}
 
 	operationPath := "./api/v1/admin/keys/" + pathParam0 + "/usage"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13826,9 +13637,6 @@ func newPostLedgerAmendRateHistoryRequestWithBody(ctx context.Context, server st
 	}
 
 	operationPath := "./api/v1/admin/ledger/amend-rate-history"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13859,9 +13667,6 @@ func newGetLedgerCheckpointsRequest(ctx context.Context, server string) (*http.R
 	}
 
 	operationPath := "./api/v1/admin/ledger/checkpoints"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13890,9 +13695,6 @@ func newGetLedgerMigrationRequest(ctx context.Context, server string) (*http.Req
 	}
 
 	operationPath := "./api/v1/admin/ledger/migration"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13921,9 +13723,6 @@ func newGetLedgerOpenapiJsonRequest(ctx context.Context, server string) (*http.R
 	}
 
 	operationPath := "./api/v1/admin/ledger/openapi.json"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13952,9 +13751,6 @@ func newGetLedgerReconciliationRequest(ctx context.Context, server string) (*htt
 	}
 
 	operationPath := "./api/v1/admin/ledger/reconciliation"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -13998,9 +13794,6 @@ func newPostLedgerRecoveryListRequestWithBody(ctx context.Context, server string
 	}
 
 	operationPath := "./api/v1/admin/ledger/recovery/list"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14046,9 +13839,6 @@ func newPostLedgerRecoveryResolveRequestWithBody(ctx context.Context, server str
 	}
 
 	operationPath := "./api/v1/admin/ledger/recovery/resolve"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14079,9 +13869,6 @@ func newGetLedgerTotalsRequest(ctx context.Context, server string) (*http.Reques
 	}
 
 	operationPath := "./api/v1/admin/ledger/totals"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14110,9 +13897,6 @@ func newGetModelsRequest(ctx context.Context, server string) (*http.Request, err
 	}
 
 	operationPath := "./api/v1/admin/models"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14141,9 +13925,6 @@ func newGetOpenapiJsonRequest(ctx context.Context, server string) (*http.Request
 	}
 
 	operationPath := "./api/v1/admin/openapi.json"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14181,9 +13962,6 @@ func newDeleteOverlaySectionRequest(ctx context.Context, server string, section 
 	}
 
 	operationPath := "./api/v1/admin/overlay/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14227,9 +14005,6 @@ func newGetPlaneFactsRequest(ctx context.Context, server string, params *GetPlan
 	}
 
 	operationPath := "./api/v1/admin/plane-facts"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14295,9 +14070,6 @@ func newPostPlaneRecordWriteRequestWithBody(ctx context.Context, server string, 
 	}
 
 	operationPath := "./api/v1/admin/plane-record-write"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14343,9 +14115,6 @@ func newGetPluginsRequest(ctx context.Context, server string, params *GetPlugins
 	}
 
 	operationPath := "./api/v1/admin/plugins"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14411,9 +14180,6 @@ func newPostPluginsRequestWithBody(ctx context.Context, server string, contentTy
 	}
 
 	operationPath := "./api/v1/admin/plugins"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14459,9 +14225,6 @@ func newPostPluginsInspectRequestWithBody(ctx context.Context, server string, co
 	}
 
 	operationPath := "./api/v1/admin/plugins/inspect"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14492,9 +14255,6 @@ func newPostPluginsReloadRequest(ctx context.Context, server string) (*http.Requ
 	}
 
 	operationPath := "./api/v1/admin/plugins/reload"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14538,9 +14298,6 @@ func newPostPluginsRollbackRequestWithBody(ctx context.Context, server string, p
 	}
 
 	operationPath := "./api/v1/admin/plugins/rollback"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14595,9 +14352,6 @@ func newDeletePluginsFileRequest(ctx context.Context, server string, file string
 	}
 
 	operationPath := "./api/v1/admin/plugins/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14661,9 +14415,6 @@ func newGetPluginsFileSchemaRequest(ctx context.Context, server string, file str
 	}
 
 	operationPath := "./api/v1/admin/plugins/" + pathParam0 + "/schema"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14728,9 +14479,6 @@ func newGetPoolsRequest(ctx context.Context, server string, params *GetPoolsPara
 	}
 
 	operationPath := "./api/v1/admin/pools"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14794,9 +14542,6 @@ func newGetPoolsNameRequest(ctx context.Context, server string, name string) (*h
 	}
 
 	operationPath := "./api/v1/admin/pools/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14825,9 +14570,6 @@ func newGetProvidersRequest(ctx context.Context, server string) (*http.Request, 
 	}
 
 	operationPath := "./api/v1/admin/providers"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14871,9 +14613,6 @@ func newPostRestartRequestWithBody(ctx context.Context, server string, params *P
 	}
 
 	operationPath := "./api/v1/admin/restart"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14919,9 +14658,6 @@ func newPostSigningKeyRotateRequest(ctx context.Context, server string) (*http.R
 	}
 
 	operationPath := "./api/v1/admin/signing-key/rotate"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14965,9 +14701,6 @@ func newPostStoreRestoreRequestWithBody(ctx context.Context, server string, cont
 	}
 
 	operationPath := "./api/v1/admin/store-restore"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -14998,9 +14731,6 @@ func newGetTelemetryRequest(ctx context.Context, server string) (*http.Request, 
 	}
 
 	operationPath := "./api/v1/admin/telemetry"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15029,9 +14759,6 @@ func newGetToolsRequest(ctx context.Context, server string) (*http.Request, erro
 	}
 
 	operationPath := "./api/v1/admin/tools"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15069,9 +14796,6 @@ func newDeleteToolsNameRequest(ctx context.Context, server string, name string, 
 	}
 
 	operationPath := "./api/v1/admin/tools/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15124,9 +14848,6 @@ func newGetToolsNameRequest(ctx context.Context, server string, name string) (*h
 	}
 
 	operationPath := "./api/v1/admin/tools/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15179,9 +14900,6 @@ func newPutToolsNameRequestWithBody(ctx context.Context, server string, name str
 	}
 
 	operationPath := "./api/v1/admin/tools/" + pathParam0
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15236,9 +14954,6 @@ func newGetToolsNameChangesRequest(ctx context.Context, server string, name stri
 	}
 
 	operationPath := "./api/v1/admin/tools/" + pathParam0 + "/changes"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15276,9 +14991,6 @@ func newPostToolsNameConnectRequest(ctx context.Context, server string, name str
 	}
 
 	operationPath := "./api/v1/admin/tools/" + pathParam0 + "/connect"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15316,9 +15028,6 @@ func newGetToolsNameHealthRequest(ctx context.Context, server string, name strin
 	}
 
 	operationPath := "./api/v1/admin/tools/" + pathParam0 + "/health"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15371,9 +15080,6 @@ func newPatchToolsNameSettingsRequestWithBody(ctx context.Context, server string
 	}
 
 	operationPath := "./api/v1/admin/tools/" + pathParam0 + "/settings"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15419,9 +15125,6 @@ func newGetTrustRequest(ctx context.Context, server string) (*http.Request, erro
 	}
 
 	operationPath := "./api/v1/admin/trust"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15465,9 +15168,6 @@ func newPostTrustApproveRequestWithBody(ctx context.Context, server string, cont
 	}
 
 	operationPath := "./api/v1/admin/trust/approve"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15513,9 +15213,6 @@ func newPostTrustRevokeRequestWithBody(ctx context.Context, server string, conte
 	}
 
 	operationPath := "./api/v1/admin/trust/revoke"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15546,9 +15243,6 @@ func newGetUsageRequest(ctx context.Context, server string, params *GetUsagePara
 	}
 
 	operationPath := "./api/v1/admin/usage"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
@@ -15613,9 +15307,6 @@ func newGetVerifyRequest(ctx context.Context, server string) (*http.Request, err
 	}
 
 	operationPath := "./api/v1/admin/verify"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
