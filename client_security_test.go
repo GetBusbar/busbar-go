@@ -200,19 +200,26 @@ func TestParseResponseMissingRequiredJSONBody(t *testing.T) {
 
 func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
 	for _, tt := range []struct {
-		method, reusedMethod string
-		payload              string
-		wantJSON             bool
+		name, method, reusedMethod string
+		contentType, reusedType    string
+		payload                    string
+		wantJSON                   bool
 	}{
-		{http.MethodGet, http.MethodHead, `{}`, true},
-		{http.MethodHead, http.MethodGet, "", false},
+		{"GET reused as HEAD", http.MethodGet, http.MethodHead, "application/json", "application/json", `{}`, true},
+		{"HEAD reused as GET", http.MethodHead, http.MethodGet, "application/json", "application/json", "", false},
+		{"JSON header replaced", http.MethodGet, http.MethodGet, "application/problem+json", "text/plain", `{}`, true},
+		{"text header replaced", http.MethodGet, http.MethodGet, "text/plain", "application/json", "plain text", false},
 	} {
-		t.Run(tt.method, func(t *testing.T) {
+		t.Run(tt.name, func(t *testing.T) {
 			request := &http.Request{Method: tt.method}
-			body := &requestReuseBody{Reader: strings.NewReader(tt.payload), request: request, method: tt.reusedMethod}
+			header := http.Header{"Content-Type": {tt.contentType}}
+			body := &requestReuseBody{Reader: strings.NewReader(tt.payload), onClose: func() {
+				request.Method = tt.reusedMethod
+				header.Set("Content-Type", tt.reusedType)
+			}}
 			original := &http.Response{
 				StatusCode:    http.StatusOK,
-				Header:        http.Header{"Content-Type": {"application/json"}},
+				Header:        header,
 				Request:       request,
 				Body:          body,
 				ContentLength: int64(len(tt.payload)),
@@ -233,14 +240,13 @@ func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
 
 type requestReuseBody struct {
 	io.Reader
-	request *http.Request
-	method  string
+	onClose func()
 	closes  int
 }
 
 func (b *requestReuseBody) Close() error {
 	b.closes++
-	b.request.Method = b.method
+	b.onClose()
 	return nil
 }
 

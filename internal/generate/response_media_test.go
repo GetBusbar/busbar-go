@@ -23,7 +23,7 @@ func request() {
 }
 
 func ParseFixtureResponse(rsp *http.Response) {
-	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
 	_, _ = bodyBytes, err
 	switch {
 	case rsp.StatusCode == 204:
@@ -46,7 +46,7 @@ func ParseFixtureResponse(rsp *http.Response) {
 }
 
 func ParseSingleResponse(rsp *http.Response) {
-	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
 	_, _ = bodyBytes, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
@@ -55,7 +55,7 @@ func ParseSingleResponse(rsp *http.Response) {
 }
 
 func ParseXMLResponse(rsp *http.Response) {
-	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
 	_, _ = bodyBytes, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "xml") && true:
@@ -75,16 +75,16 @@ func ParseXMLResponse(rsp *http.Response) {
 		t.Fatal(err)
 	}
 	want := `func ParseFixtureResponse(rsp *http.Response) {
-	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
 	_, _ = bodyBytes, err
 	switch {
 	case rsp.StatusCode == 204:
 		break // No content-type
 	case isJSON && rsp.StatusCode == 400:
 		parse400()
-	case isJSON && rsp.Header.Get("Content-Type") == "application/vnd.busbar.entry+json" && rsp.StatusCode == 401:
+	case isJSON && contentType == "application/vnd.busbar.entry+json" && rsp.StatusCode == 401:
 		parseEntry()
-	case isJSON && rsp.Header.Get("Content-Type") == "application/vnd.busbar.batch+json" && rsp.StatusCode == 401:
+	case isJSON && contentType == "application/vnd.busbar.batch+json" && rsp.StatusCode == 401:
 		parseBatch()
 	case isJSON && rsp.StatusCode/100 == 4:
 		parse4XX()
@@ -98,7 +98,7 @@ func ParseXMLResponse(rsp *http.Response) {
 }
 
 func ParseSingleResponse(rsp *http.Response) {
-	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	bodyBytes, _, isJSON, err := readResponseForParsing(rsp)
 	_, _ = bodyBytes, err
 	switch {
 	case isJSON && true:
@@ -107,10 +107,10 @@ func ParseSingleResponse(rsp *http.Response) {
 }
 
 func ParseXMLResponse(rsp *http.Response) {
-	bodyBytes, _, err := readResponseForParsing(rsp)
+	bodyBytes, contentType, _, err := readResponseForParsing(rsp)
 	_, _ = bodyBytes, err
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "xml") && true:
+	case strings.Contains(contentType, "xml") && true:
 		parseXML()
 	}
 }
@@ -138,7 +138,7 @@ func operationPath() {
 }
 
 func ParseStatusResponse(rsp *http.Response) {
-	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
 	_ = err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
@@ -146,18 +146,29 @@ func ParseStatusResponse(rsp *http.Response) {
 	}
 }
 `
-	file := filepath.Join(t.TempDir(), "client.gen.go")
-	if err := os.WriteFile(file, []byte(fixture), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := rewriteJSONDecoders(file); err != nil {
-		t.Fatal(err)
-	}
-	output, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(output), `"strings"`) || strings.Contains(string(output), `"encoding/json"`) {
-		t.Fatalf("unexpected unused imports:\n%s", output)
+	for _, tt := range []struct {
+		name    string
+		extra   string
+		hasJSON bool
+	}{
+		{"no remaining selectors", "", false},
+		{"remaining JSON type", "var _ json.Number", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), "client.gen.go")
+			if err := os.WriteFile(file, []byte(fixture+tt.extra), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := rewriteJSONDecoders(file); err != nil {
+				t.Fatal(err)
+			}
+			output, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(output), `"strings"`) || strings.Contains(string(output), `"encoding/json"`) != tt.hasJSON {
+				t.Fatalf("unexpected imports:\n%s", output)
+			}
+		})
 	}
 }
