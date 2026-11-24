@@ -29,3 +29,19 @@ func TestAuditPagePreservesItemsArrayShape(t *testing.T) {
 		}
 	}
 }
+
+func TestAuditPageDropsSupersededItems(t *testing.T) {
+	const body = `{"items":[{"action":"one"},{"action":"removed"}],"items":[{"action":"new"}]}`
+	var page AuditPageView
+	if err := unmarshalAuditPage([]byte(body), &page); err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Items) != 1 || page.Items[0].Action != "new" {
+		t.Fatalf("unexpected entries: %+v", page.Items)
+	}
+	for _, item := range page.Items[len(page.Items):cap(page.Items)] {
+		if item.Action == "removed" {
+			t.Fatal("shorter array retained a discarded entry in its backing storage")
+		}
+	}
+}

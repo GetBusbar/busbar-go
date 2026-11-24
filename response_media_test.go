@@ -62,7 +62,7 @@ func TestGeneratedResponseMediaBranchSelection(t *testing.T) {
 				cacheControl = response.Headers200.CacheControl
 			case tt.status == 401 && response.Headers401 != nil:
 				cacheControl = response.Headers401.CacheControl
-			case response.HeadersDefault != nil:
+			case tt.status != http.StatusOK && tt.status != http.StatusUnauthorized && response.HeadersDefault != nil:
 				cacheControl = response.HeadersDefault.CacheControl
 			}
 			if cacheControl == nil || *cacheControl != "no-cache" {

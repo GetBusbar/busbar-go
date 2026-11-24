@@ -25,9 +25,7 @@ func TestClientPreservesBasePathBeforeQueryAndFragment(t *testing.T) {
 		wantURI = "/a%2fb/api/v1/admin/info"
 	)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.RequestURI != wantURI {
-			t.Errorf("request URI = %q, want %q", req.RequestURI, wantURI)
-		}
+		w.Header().Set("X-Test-Request-URI", req.RequestURI)
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte("{}"))
 	}))
@@ -57,8 +55,15 @@ func TestClientPreservesBasePathBeforeQueryAndFragment(t *testing.T) {
 			if got := client.ClientInterface.(*Client).Server; got != wantBase {
 				t.Fatalf("base URL = %q, want %q", got, wantBase)
 			}
-			if _, err := client.GetInfoWithResponse(t.Context()); err != nil {
+			reply, err := client.GetInfoWithResponse(t.Context())
+			if err != nil {
 				t.Fatal(err)
+			}
+			if reply == nil || reply.HTTPResponse == nil {
+				t.Fatal("missing HTTP response")
+			}
+			if got := reply.HTTPResponse.Header.Get("X-Test-Request-URI"); got != wantURI {
+				t.Fatalf("observed request URI = %q, want %q", got, wantURI)
 			}
 		})
 	}
