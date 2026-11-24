@@ -148,6 +148,7 @@ func TestParseBodylessResponseWithJSONContentType(t *testing.T) {
 	}{
 		{"304 with net/http body", http.MethodGet, http.StatusNotModified, http.NoBody},
 		{"304 with nil body", http.MethodGet, http.StatusNotModified, nil},
+		{"205 with nil body", http.MethodGet, http.StatusResetContent, nil},
 		{"HEAD with net/http body", http.MethodHead, http.StatusOK, http.NoBody},
 		{"HEAD with nil body", http.MethodHead, http.StatusOK, nil},
 	} {
@@ -195,6 +196,52 @@ func TestParseResponseMissingRequiredJSONBody(t *testing.T) {
 	if response != nil || !errors.As(err, &parse) || parse.HTTPResponse != original || !errors.As(err, &syntax) {
 		t.Fatalf("expected a JSON syntax error with the original response, got %v", err)
 	}
+}
+
+func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
+	for _, tt := range []struct {
+		method, reusedMethod string
+		payload              string
+		wantJSON             bool
+	}{
+		{http.MethodGet, http.MethodHead, `{}`, true},
+		{http.MethodHead, http.MethodGet, "", false},
+	} {
+		t.Run(tt.method, func(t *testing.T) {
+			request := &http.Request{Method: tt.method}
+			body := &requestReuseBody{Reader: strings.NewReader(tt.payload), request: request, method: tt.reusedMethod}
+			original := &http.Response{
+				StatusCode:    http.StatusOK,
+				Header:        http.Header{"Content-Type": {"application/json"}},
+				Request:       request,
+				Body:          body,
+				ContentLength: int64(len(tt.payload)),
+			}
+			response, err := ParseGetInfoResponse(original)
+			if body.closes != 1 {
+				t.Errorf("response body closed %d times, want once", body.closes)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if response.HTTPResponse != original || (response.JSON200 != nil) != tt.wantJSON {
+				t.Fatalf("expected original metadata and JSON presence %t, got %+v", tt.wantJSON, response)
+			}
+		})
+	}
+}
+
+type requestReuseBody struct {
+	io.Reader
+	request *http.Request
+	method  string
+	closes  int
+}
+
+func (b *requestReuseBody) Close() error {
+	b.closes++
+	b.request.Method = b.method
+	return nil
 }
 
 func TestParseResponseRejectsMissingResponseOrDeclaredBody(t *testing.T) {
@@ -280,7 +327,9 @@ func TestSameRedirectHostname(t *testing.T) {
 		{"Unicode with ASCII label case change", "café.test", "café.TEST", false},
 		{"unscoped IPv6 hex case", "2001:db8::ab", "2001:DB8::AB", true},
 		{"identical scoped IPv6", "fe80::1%uplink", "fe80::1%uplink", true},
+		{"scoped IPv6 address case", "fe80::ab%uplink", "FE80::AB%uplink", true},
 		{"scoped IPv6 zone case", "fe80::1%uplink", "fe80::1%UPLINK", false},
+		{"scoped IPv6 address and zone case", "fe80::ab%uplink", "FE80::AB%UPLINK", false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			from := &http.Request{URL: &url.URL{Scheme: "http", Host: net.JoinHostPort(tt.a, "80")}}

@@ -26,6 +26,7 @@ func TestGeneratedResponseMediaBranchSelection(t *testing.T) {
 		{"non-JSON success", 200, "text/plain; note=json", http.MethodGet, "text", noBodyBranch},
 		{"non-JSON fallback", 418, "application/notjson", http.MethodGet, "text", noBodyBranch},
 		{"bodyless response", 200, "application/json", http.MethodHead, "", noBodyBranch},
+		{"reset content", http.StatusResetContent, "application/json", http.MethodGet, "", noBodyBranch},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			original := &http.Response{
@@ -61,7 +62,7 @@ func TestGeneratedResponseMediaBranchSelection(t *testing.T) {
 				cacheControl = response.Headers200.CacheControl
 			case tt.status == 401 && response.Headers401 != nil:
 				cacheControl = response.Headers401.CacheControl
-			case tt.status == 418 && response.HeadersDefault != nil:
+			case response.HeadersDefault != nil:
 				cacheControl = response.HeadersDefault.CacheControl
 			}
 			if cacheControl == nil || *cacheControl != "no-cache" {

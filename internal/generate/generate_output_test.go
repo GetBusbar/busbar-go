@@ -17,24 +17,26 @@ func TestDiagnosticProtectsInputsAndClientAliases(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, kind := range []string{"direct", "symlink", "hardlink"} {
-			target := original
-			if kind != "direct" {
-				target = filepath.Join(dir, name+kind)
-				var err error
-				if kind == "symlink" {
-					err = os.Symlink(original, target)
-				} else {
-					err = os.Link(original, target)
+			t.Run(name+"/"+kind, func(t *testing.T) {
+				target := original
+				if kind != "direct" {
+					target = filepath.Join(dir, name+kind)
+					var err error
+					if kind == "symlink" {
+						err = os.Symlink(original, target)
+					} else {
+						err = os.Link(original, target)
+					}
+					requireAvailableLink(t, kind, err)
 				}
-				requireAvailableLink(t, kind, err)
-			}
-			if err := exportDerived(target, []byte("changed"), original); err == nil {
-				t.Fatalf("accepted %s alias of %s", kind, name)
-			}
-			got, _ := os.ReadFile(original)
-			if string(got) != "original" {
-				t.Fatal("protected file changed")
-			}
+				if err := exportDerived(target, []byte("changed"), original); err == nil {
+					t.Fatalf("accepted %s alias of %s", kind, name)
+				}
+				got, _ := os.ReadFile(original)
+				if string(got) != "original" {
+					t.Fatal("protected file changed")
+				}
+			})
 		}
 	}
 }

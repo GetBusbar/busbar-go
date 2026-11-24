@@ -10,6 +10,12 @@ import (
 func TestRewriteResponseMediaDispatch(t *testing.T) {
 	const fixture = `package busbar
 
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+)
+
 func request() {
 	operationPath := busbarOperationPath("./status")
 	_ = operationPath
@@ -17,12 +23,17 @@ func request() {
 }
 
 func ParseFixtureResponse(rsp *http.Response) {
-	rsp = responseForJSONParsing(rsp)
+	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	_, _ = bodyBytes, err
 	switch {
 	case rsp.StatusCode == 204:
 		break // No content-type
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		parse400()
+	case rsp.Header.Get("Content-Type") == "application/vnd.busbar.entry+json" && rsp.StatusCode == 401:
+		parseEntry()
+	case rsp.Header.Get("Content-Type") == "application/vnd.busbar.batch+json" && rsp.StatusCode == 401:
+		parseBatch()
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 4:
 		parse4XX()
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
@@ -35,9 +46,20 @@ func ParseFixtureResponse(rsp *http.Response) {
 }
 
 func ParseSingleResponse(rsp *http.Response) {
+	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	_, _ = bodyBytes, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		parseDefault()
+	}
+}
+
+func ParseXMLResponse(rsp *http.Response) {
+	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	_, _ = bodyBytes, err
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "xml") && true:
+		parseXML()
 	}
 }
 `
@@ -52,11 +74,18 @@ func ParseSingleResponse(rsp *http.Response) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	want := `func ParseFixtureResponse(rsp *http.Response) {
+	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	_, _ = bodyBytes, err
+	switch {
 	case rsp.StatusCode == 204:
 		break // No content-type
 	case isJSON && rsp.StatusCode == 400:
 		parse400()
+	case isJSON && rsp.Header.Get("Content-Type") == "application/vnd.busbar.entry+json" && rsp.StatusCode == 401:
+		parseEntry()
+	case isJSON && rsp.Header.Get("Content-Type") == "application/vnd.busbar.batch+json" && rsp.StatusCode == 401:
+		parseBatch()
 	case isJSON && rsp.StatusCode/100 == 4:
 		parse4XX()
 	case isJSON && true:
@@ -69,13 +98,66 @@ func ParseSingleResponse(rsp *http.Response) {
 }
 
 func ParseSingleResponse(rsp *http.Response) {
+	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	_, _ = bodyBytes, err
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		parseDefault()
+	}
+}
+
+func ParseXMLResponse(rsp *http.Response) {
+	bodyBytes, _, err := readResponseForParsing(rsp)
+	_, _ = bodyBytes, err
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "xml") && true:
+		parseXML()
 	}
 }
 `
 	if !strings.HasSuffix(string(output), want) {
 		t.Fatalf("unexpected response dispatch:\n%s", output)
+	}
+	if !strings.Contains(string(output), `"strings"`) || strings.Contains(string(output), `"encoding/json"`) {
+		t.Fatalf("unexpected imports:\n%s", output)
+	}
+}
+
+func TestRewriteJSONOnlyResponsePrunesStringsImport(t *testing.T) {
+	const fixture = `package busbar
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+)
+
+func operationPath() {
+	operationPath := busbarOperationPath("./status")
+	_ = operationPath
+}
+
+func ParseStatusResponse(rsp *http.Response) {
+	bodyBytes, isJSON, err := readResponseForParsing(rsp)
+	_ = err
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		_ = json.Unmarshal(bodyBytes, nil)
+	}
+}
+`
+	file := filepath.Join(t.TempDir(), "client.gen.go")
+	if err := os.WriteFile(file, []byte(fixture), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := rewriteJSONDecoders(file); err != nil {
+		t.Fatal(err)
+	}
+	output, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(output), `"strings"`) || strings.Contains(string(output), `"encoding/json"`) {
+		t.Fatalf("unexpected unused imports:\n%s", output)
 	}
 }

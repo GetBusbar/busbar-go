@@ -59,3 +59,80 @@ func TestDiagnosticRejectsMissingClientThroughLinkedDirectory(t *testing.T) {
 		t.Fatalf("diagnostic export = %q, %v", got, err)
 	}
 }
+
+func TestDiagnosticMissingClientCaseVariant(t *testing.T) {
+	dir := t.TempDir()
+	client := filepath.Join(dir, "client.gen.go")
+	output := filepath.Join(dir, "CLIENT.GEN.GO")
+	// Determine how the test directory actually resolves these names. Both
+	// case-sensitive and case-insensitive volumes are used on supported OSes.
+	if err := os.WriteFile(client, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := os.Stat(output)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	sameName := err == nil
+	if err := os.Remove(client); err != nil {
+		t.Fatal(err)
+	}
+	err = exportDerived(output, []byte("derived"), client)
+	if sameName {
+		if err == nil {
+			t.Fatal("accepted an alternate spelling of the protected client")
+		}
+	} else {
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(output)
+		if err != nil || string(got) != "derived" {
+			t.Fatalf("diagnostic = %q, %v", got, err)
+		}
+	}
+	if _, err := os.Stat(client); !os.IsNotExist(err) {
+		t.Fatalf("unexpected client: %v", err)
+	}
+}
+
+func TestDiagnosticWithDanglingClientChain(t *testing.T) {
+	dir := t.TempDir()
+	client := filepath.Join(dir, "client.gen.go")
+	links := filepath.Join(dir, "links")
+	if err := os.Mkdir(links, 0700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(links, "next")
+	missing := filepath.Join(dir, "missing.go")
+	requireAvailableLink(t, "symlink", os.Symlink(filepath.Join("..", "missing.go"), link))
+	requireAvailableLink(t, "symlink", os.Symlink(filepath.Join("links", "next"), client))
+	for _, alias := range []string{client, link, missing} {
+		if err := exportDerived(alias, []byte("derived"), client); err == nil {
+			t.Fatalf("accepted protected entry %q", alias)
+		}
+	}
+	diagnostic := filepath.Join(dir, "diagnostic.json")
+	if err := exportDerived(diagnostic, []byte("derived"), client); err != nil {
+		t.Fatal(err)
+	}
+	// Replacing an independent symlink is safe even while the client dangles.
+	existing := filepath.Join(dir, "other")
+	if err := os.WriteFile(existing, []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(links, "diagnostic")
+	requireAvailableLink(t, "symlink", os.Symlink(existing, output))
+	if err := exportDerived(output, []byte("derived"), client); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{diagnostic: "derived", output: "derived", existing: "original"} {
+		got, err := os.ReadFile(path)
+		if err != nil || string(got) != want {
+			t.Fatalf("read %q = %q, %v", path, got, err)
+		}
+	}
+	if _, err := os.Stat(client); !os.IsNotExist(err) {
+		t.Fatalf("unexpected client target: %v", err)
+	}
+}

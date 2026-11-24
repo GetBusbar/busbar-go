@@ -10,10 +10,10 @@ import (
 
 func TestAdditionalPropertiesOnDefinedRequestBodies(t *testing.T) {
 	const server = "https://example.test"
-	var postGroups PostGroupsJSONRequestBody
-	var putGroup PutGroupsNameJSONRequestBody
-	var postHooks PostHooksJSONRequestBody
-	var putHook PutHooksNameJSONRequestBody
+	var postGroups PostGroupsJSONBody
+	var putGroup PutGroupsNameJSONBody
+	var postHooks PostHooksJSONBody
+	var putHook PutHooksNameJSONBody
 	tests := []struct {
 		name    string
 		body    any
@@ -21,16 +21,16 @@ func TestAdditionalPropertiesOnDefinedRequestBodies(t *testing.T) {
 		request func() (*http.Request, error)
 	}{
 		{"PostGroups", &postGroups, &postGroups.AdditionalProperties, func() (*http.Request, error) {
-			return NewPostGroupsRequest(server, nil, postGroups)
+			return NewPostGroupsRequest(server, nil, PostGroupsJSONRequestBody(postGroups))
 		}},
 		{"PutGroupsName", &putGroup, &putGroup.AdditionalProperties, func() (*http.Request, error) {
-			return NewPutGroupsNameRequest(server, "group", nil, putGroup)
+			return NewPutGroupsNameRequest(server, "group", nil, PutGroupsNameJSONRequestBody(putGroup))
 		}},
 		{"PostHooks", &postHooks, &postHooks.AdditionalProperties, func() (*http.Request, error) {
-			return NewPostHooksRequest(server, nil, postHooks)
+			return NewPostHooksRequest(server, nil, PostHooksJSONRequestBody(postHooks))
 		}},
 		{"PutHooksName", &putHook, &putHook.AdditionalProperties, func() (*http.Request, error) {
-			return NewPutHooksNameRequest(server, "hook", nil, putHook)
+			return NewPutHooksNameRequest(server, "hook", nil, PutHooksNameJSONRequestBody(putHook))
 		}},
 	}
 	for _, tt := range tests {
@@ -62,8 +62,40 @@ func TestAdditionalPropertiesOnDefinedRequestBodies(t *testing.T) {
 	}
 }
 
-func TestAdditionalPropertiesMergeWhenReusingRequestBody(t *testing.T) {
+func TestDefinedRequestBodiesHonorCallerJSONDecoder(t *testing.T) {
+	for _, body := range []any{
+		&PostGroupsJSONRequestBody{}, &PutGroupsNameJSONRequestBody{},
+		&PostHooksJSONRequestBody{}, &PutHooksNameJSONRequestBody{},
+	} {
+		const input = `{"config":{},"x-extension":true}`
+		strict := json.NewDecoder(strings.NewReader(input))
+		strict.DisallowUnknownFields()
+		if err := strict.Decode(body); err == nil || !strings.Contains(err.Error(), `unknown field "x-extension"`) {
+			t.Errorf("strict decode into %T returned %v", body, err)
+		}
+		if err := json.Unmarshal([]byte(input), body); err != nil {
+			t.Fatalf("tolerant decode into %T: %v", body, err)
+		}
+	}
+}
+
+func TestDefinedRequestBodyUsesGoJSONFieldMatching(t *testing.T) {
 	var body PostGroupsJSONRequestBody
+	if err := json.Unmarshal([]byte(`{"NAME":"first","Name":"second","CONFIG":{"PARENT":"root"},"unknown":true}`), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Name != "second" || body.Config.Parent == nil || *body.Config.Parent != "root" || body.AdditionalProperties != nil {
+		t.Fatalf("decoded request body = %+v", body)
+	}
+	body.AdditionalProperties = map[string]any{"x-extension": true}
+	raw, err := json.Marshal(body)
+	if err != nil || strings.Contains(string(raw), "x-extension") {
+		t.Fatalf("directly marshaled request body = %s, error = %v", raw, err)
+	}
+}
+
+func TestAdditionalPropertiesMergeWhenReusingBaseModel(t *testing.T) {
+	var body PostGroupsJSONBody
 	if err := json.Unmarshal([]byte(`{"name":"group","config":{},"x-old":18446744073709551615,"x-shared":0}`), &body); err != nil {
 		t.Fatal(err)
 	}
@@ -91,6 +123,11 @@ func TestAuditRecordReplacesPreviousEvidence(t *testing.T) {
 	}
 	if _, old := record.Get("seq"); old {
 		t.Fatal("second signed record contains recipe data from the first")
+	}
+	node, found := record.Get("node")
+	raw, err := json.Marshal(node)
+	if !found || err != nil || string(raw) != `"second"` || record.Hash != "h2" || record.Signature == nil || *record.Signature != "s2" {
+		t.Fatalf("second signed record lost its own evidence: %+v, node=%s, error=%v", record, raw, err)
 	}
 	if err := json.Unmarshal([]byte(`{"hash":"h3","signature":"s3"}`), &record); err != nil || len(record.AdditionalProperties) != 0 {
 		t.Fatalf("empty recipe retained old fields: %+v, %v", record, err)

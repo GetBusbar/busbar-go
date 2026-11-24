@@ -20,10 +20,14 @@ func TestPathDotSegmentsRemainResourceNames(t *testing.T) {
 }
 
 func TestClientPreservesBasePathBeforeQueryAndFragment(t *testing.T) {
-	const suffix = "?next=/elsewhere/#details/"
-	requestURIs := make(chan string, 1)
+	const (
+		suffix  = "?next=/elsewhere/#details/"
+		wantURI = "/a%2fb/api/v1/admin/info"
+	)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		requestURIs <- req.RequestURI
+		if req.RequestURI != wantURI {
+			t.Errorf("request URI = %q, want %q", req.RequestURI, wantURI)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte("{}"))
 	}))
@@ -55,10 +59,6 @@ func TestClientPreservesBasePathBeforeQueryAndFragment(t *testing.T) {
 			}
 			if _, err := client.GetInfoWithResponse(t.Context()); err != nil {
 				t.Fatal(err)
-			}
-			wantURI := "/a%2fb/api/v1/admin/info"
-			if got := <-requestURIs; got != wantURI {
-				t.Errorf("request URI = %q, want %q", got, wantURI)
 			}
 		})
 	}

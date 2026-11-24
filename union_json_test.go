@@ -38,6 +38,26 @@ func TestHookSettingsPatchUsesCurrentAdditionalProperties(t *testing.T) {
 	requireUnionJSON(t, patch, `{}`)
 }
 
+func TestHookSettingsProjectionsIgnoreUnrelatedExtensions(t *testing.T) {
+	var patch PatchHooksNameSettingsJSONBody
+	decodeHookSettingsPatch(t, &patch, `{"edit":{"set":{"limit":18446744073709551615}},"settings":{"mode":"old"}}`)
+	patch.Set("x-extension", make(chan int))
+	settings, err := patch.AsPatchHooksNameSettingsJSONBody0()
+	if err != nil || settings.Edit == nil || settings.Edit.Set == nil {
+		t.Fatalf("projecting settings: %#v, %v", settings, err)
+	}
+	requireExactGenericNumber(t, (*settings.Edit.Set)["limit"], "18446744073709551615")
+	settings.Settings["mode"] = "changed"
+	edit, err := patch.AsPatchHooksNameSettingsJSONBody1()
+	if err != nil || edit.Settings == nil || (*edit.Settings)["mode"] != "old" {
+		t.Fatalf("projecting edit: %#v, %v", edit, err)
+	}
+	patch.Set("settings", make(chan int))
+	if _, err := patch.AsPatchHooksNameSettingsJSONBody1(); err == nil {
+		t.Fatal("invalid declared settings unexpectedly projected")
+	}
+}
+
 func TestHookSettingsPatchDecodeReplacesObject(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
 	decodeHookSettingsPatch(t, &patch, `{"settings":{"old":true}}`)
@@ -110,6 +130,28 @@ func TestHookSettingsPatchMergeUsesCurrentObject(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireUnionJSON(t, patch, `{"edit":{"set":{"usable":true}},"settings":{"direct":true,"n":9007199254740993},"x-extension":true}`)
+
+	settings.Settings = map[string]any{"n": nil}
+	if err := patch.MergePatchHooksNameSettingsJSONBody0(settings); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, patch, `{"edit":{"set":{"usable":true}},"settings":{"n":null},"x-extension":true}`)
+}
+
+func TestHookSettingsPatchMergeReplacesSetValues(t *testing.T) {
+	var patch PatchHooksNameSettingsJSONBody
+	decodeHookSettingsPatch(t, &patch, `{"edit":{"remove":["retired"],"set":{"array":{},"keep":18446744073709551615,"nil":{},"object":{"stale":true},"scalar":{}}}}`)
+	var edit PatchHooksNameSettingsJSONBody1
+	edit.Edit.Set = &map[string]any{
+		"array":  []any{json.Number("9007199254740993")},
+		"nil":    nil,
+		"object": map[string]any{"fresh": true},
+		"scalar": false,
+	}
+	if err := patch.MergePatchHooksNameSettingsJSONBody1(edit); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, patch, `{"edit":{"remove":["retired"],"set":{"array":[9007199254740993],"keep":18446744073709551615,"nil":null,"object":{"fresh":true},"scalar":false}}}`)
 }
 
 func TestExactAdjustmentDeltaMergeReplacesScalar(t *testing.T) {
@@ -174,13 +216,20 @@ func TestUnionMergePreservesArrayIndexOverlay(t *testing.T) {
 }
 
 func TestUnionMergeFailurePreservesPreviousValue(t *testing.T) {
-	const previous = `{"incomplete":`
-	value := AuditRecipeElement{union: json.RawMessage(previous)}
-	if err := value.MergeAuditRecipeElement1(AuditRecipeElement1{"new": "text"}); err == nil {
-		t.Fatal("expected merge error for incomplete input")
-	}
-	if string(value.union) != previous {
-		t.Fatalf("failed merge changed union to %q", value.union)
+	for _, previous := range []string{`{"incomplete":`, `{} {}`, `"one" "two"`, `[] null`} {
+		var value AuditRecipeElement
+		if err := value.UnmarshalJSON([]byte(previous)); err != nil {
+			t.Fatal(err)
+		}
+		if err := value.MergeAuditRecipeElement1(AuditRecipeElement1{"new": "text"}); err == nil {
+			t.Errorf("object patch accepted invalid input %q", previous)
+		}
+		if err := value.MergeAuditRecipeScalar("new"); err == nil {
+			t.Errorf("scalar patch accepted invalid input %q", previous)
+		}
+		if string(value.union) != previous {
+			t.Errorf("failed merges changed %q to %q", previous, value.union)
+		}
 	}
 }
 
