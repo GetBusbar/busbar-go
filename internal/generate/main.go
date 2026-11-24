@@ -44,6 +44,9 @@ func generateContext(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if output := os.Getenv("BUSBAR_GO_DERIVED_SCHEMA"); output != "" {
 		if err := exportDerived(output, derived, "openapi.json", "client.gen.go"); err != nil {
 			return err
@@ -60,8 +63,12 @@ func deriveSchema(input []byte) ([]byte, error) {
 	if err := decoder.Decode(&schema); err != nil {
 		return nil, err
 	}
-	if err := decoder.Decode(new(any)); err != io.EOF {
+	switch err := decoder.Decode(new(any)); err {
+	case io.EOF:
+	case nil:
 		return nil, fmt.Errorf("expected one OpenAPI JSON document")
+	default:
+		return nil, fmt.Errorf("expected one OpenAPI JSON document: %w", err)
 	}
 	if err := adaptCounts(schema); err != nil {
 		return nil, err
@@ -184,11 +191,15 @@ func rewriteJSONDecoders(path string) error {
 	if err != nil {
 		return err
 	}
+	sourceFile := positions.File(file.Pos())
 	replaced, paths := 0, 0
 	var failure error
 	ast.Inspect(file, func(node ast.Node) bool {
 		if failure != nil {
 			return false
+		}
+		if function, ok := node.(*ast.FuncDecl); ok {
+			cacheResponseJSONChecks(function, sourceFile, input)
 		}
 		if assign, ok := node.(*ast.AssignStmt); ok {
 			changed, err := rewriteOperationPath(assign)

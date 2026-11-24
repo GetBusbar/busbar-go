@@ -10,3 +10,5 @@ output-options:
     typedef.tmpl: templates/typedef.tmpl
     request-bodies.tmpl: templates/request-bodies.tmpl
     additional-properties.tmpl: templates/additional-properties.tmpl
+    union.tmpl: templates/union.tmpl
+    union-and-additional-properties.tmpl: templates/union-and-additional-properties.tmpl

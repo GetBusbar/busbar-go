@@ -171,13 +171,12 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
 {{/* Generate parse functions for responses*/}}
 {{range .}}{{$opid := .OperationId}}
 
-// Parse{{genResponseTypeName $opid | ucFirst}} parses an HTTP response from a {{$opid}}WithResponse call
+// Parse{{genResponseTypeName $opid | ucFirst}} parses the HTTP response returned by {{$opid}}{{if .HasBody}}WithBody{{end}}.
 func Parse{{genResponseTypeName $opid | ucFirst}}(rsp *http.Response) (result *{{genResponseTypeName $opid}}, err error) {
     defer func(original *http.Response) {
         if err != nil { err = &ResponseParseError{HTTPResponse: original, Err: err} }
     }(rsp)
-    bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-    defer func() { _ = rsp.Body.Close() }()
+    bodyBytes, err := readAndCloseResponseBody(rsp)
     if err != nil {
         return nil, err
     }

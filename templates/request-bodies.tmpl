@@ -9,7 +9,17 @@
 {{.}}
 {{- end}}
 {{/* Preserve custom JSON methods for every inline or referenced union wrapper. */}}
-type {{.TypeName}} {{if or .IsAlias .Schema.UnionElements .Schema.HasCustomMarshalJSON}}={{end}} {{.Schema.TypeDecl}}
+{{$alias := or .IsAlias .Schema.UnionElements .Schema.HasCustomMarshalJSON -}}
+type {{.TypeName}} {{if $alias}}={{end}} {{.Schema.TypeDecl}}
+{{if and .Schema.HasAdditionalProperties (not $alias)}}
+func (t {{.TypeName}}) MarshalJSON() ([]byte, error) {
+    return {{.Schema.TypeDecl}}(t).MarshalJSON()
+}
+
+func (t *{{.TypeName}}) UnmarshalJSON(b []byte) error {
+    return (*{{.Schema.TypeDecl}})(t).UnmarshalJSON(b)
+}
+{{end -}}
 {{end}}
 {{end}}
 {{end}}

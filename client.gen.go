@@ -4596,6 +4596,14 @@ type PatchExportNameSettingsJSONRequestBody = PatchExportNameSettingsJSONBody
 
 type PostGroupsJSONRequestBody PostGroupsJSONBody
 
+func (t PostGroupsJSONRequestBody) MarshalJSON() ([]byte, error) {
+	return PostGroupsJSONBody(t).MarshalJSON()
+}
+
+func (t *PostGroupsJSONRequestBody) UnmarshalJSON(b []byte) error {
+	return (*PostGroupsJSONBody)(t).UnmarshalJSON(b)
+}
+
 // PatchGroupsNameJSONRequestBody defines body for PatchGroupsName for application/json ContentType.
 
 type PatchGroupsNameJSONRequestBody PatchGroupsNameJSONBody
@@ -4604,13 +4612,37 @@ type PatchGroupsNameJSONRequestBody PatchGroupsNameJSONBody
 
 type PutGroupsNameJSONRequestBody PutGroupsNameJSONBody
 
+func (t PutGroupsNameJSONRequestBody) MarshalJSON() ([]byte, error) {
+	return PutGroupsNameJSONBody(t).MarshalJSON()
+}
+
+func (t *PutGroupsNameJSONRequestBody) UnmarshalJSON(b []byte) error {
+	return (*PutGroupsNameJSONBody)(t).UnmarshalJSON(b)
+}
+
 // PostHooksJSONRequestBody defines body for PostHooks for application/json ContentType.
 
 type PostHooksJSONRequestBody PostHooksJSONBody
 
+func (t PostHooksJSONRequestBody) MarshalJSON() ([]byte, error) {
+	return PostHooksJSONBody(t).MarshalJSON()
+}
+
+func (t *PostHooksJSONRequestBody) UnmarshalJSON(b []byte) error {
+	return (*PostHooksJSONBody)(t).UnmarshalJSON(b)
+}
+
 // PutHooksNameJSONRequestBody defines body for PutHooksName for application/json ContentType.
 
 type PutHooksNameJSONRequestBody PutHooksNameJSONBody
+
+func (t PutHooksNameJSONRequestBody) MarshalJSON() ([]byte, error) {
+	return PutHooksNameJSONBody(t).MarshalJSON()
+}
+
+func (t *PutHooksNameJSONRequestBody) UnmarshalJSON(b []byte) error {
+	return (*PutHooksNameJSONBody)(t).UnmarshalJSON(b)
+}
 
 // PatchHooksNameSettingsJSONRequestBody defines body for PatchHooksNameSettings for application/json ContentType.
 
@@ -4702,7 +4734,8 @@ func (a *AuditChainRecordView) Set(fieldName string, value AuditRecipeValue) {
 }
 
 // Override default JSON handling for AuditChainRecordView to handle AdditionalProperties
-func (a *AuditChainRecordView) UnmarshalJSON(b []byte) error {
+func (target *AuditChainRecordView) UnmarshalJSON(b []byte) error {
+	var a AuditChainRecordView
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -4734,13 +4767,16 @@ func (a *AuditChainRecordView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]AuditRecipeValue, len(object))
+		if a.AdditionalProperties == nil {
+			a.AdditionalProperties = make(map[string]AuditRecipeValue, len(object))
+		}
 		for fieldName, fieldBuf := range object {
 			// RawMessage already owns a copy of the value. The audit union
 			// stores the same bytes verbatim.
 			a.AdditionalProperties[fieldName] = AuditRecipeValue{union: fieldBuf}
 		}
 	}
+	*target = a
 	return nil
 }
 
@@ -4765,6 +4801,10 @@ func (a AuditChainRecordView) MarshalJSON() ([]byte, error) {
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
+		switch fieldName {
+		case "hash", "key_id", "signature":
+			return nil, fmt.Errorf("additional property %q conflicts with a declared field", fieldName)
+		}
 		object[fieldName], err = json.Marshal(field)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
@@ -4815,7 +4855,9 @@ func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{}, len(object))
+		if a.AdditionalProperties == nil {
+			a.AdditionalProperties = make(map[string]interface{}, len(object))
+		}
 		for fieldName, fieldBuf := range object {
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
@@ -4844,6 +4886,10 @@ func (a PostGroupsJSONBody) MarshalJSON() ([]byte, error) {
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
+		switch fieldName {
+		case "config", "name":
+			return nil, fmt.Errorf("additional property %q conflicts with a declared field", fieldName)
+		}
 		object[fieldName], err = json.Marshal(field)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
@@ -4886,7 +4932,9 @@ func (a *PutGroupsNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{}, len(object))
+		if a.AdditionalProperties == nil {
+			a.AdditionalProperties = make(map[string]interface{}, len(object))
+		}
 		for fieldName, fieldBuf := range object {
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
@@ -4910,6 +4958,10 @@ func (a PutGroupsNameJSONBody) MarshalJSON() ([]byte, error) {
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
+		switch fieldName {
+		case "config":
+			return nil, fmt.Errorf("additional property %q conflicts with a declared field", fieldName)
+		}
 		object[fieldName], err = json.Marshal(field)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
@@ -4960,7 +5012,9 @@ func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{}, len(object))
+		if a.AdditionalProperties == nil {
+			a.AdditionalProperties = make(map[string]interface{}, len(object))
+		}
 		for fieldName, fieldBuf := range object {
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
@@ -4989,6 +5043,10 @@ func (a PostHooksJSONBody) MarshalJSON() ([]byte, error) {
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
+		switch fieldName {
+		case "config", "name":
+			return nil, fmt.Errorf("additional property %q conflicts with a declared field", fieldName)
+		}
 		object[fieldName], err = json.Marshal(field)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
@@ -5031,7 +5089,9 @@ func (a *PutHooksNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{}, len(object))
+		if a.AdditionalProperties == nil {
+			a.AdditionalProperties = make(map[string]interface{}, len(object))
+		}
 		for fieldName, fieldBuf := range object {
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
@@ -5055,6 +5115,10 @@ func (a PutHooksNameJSONBody) MarshalJSON() ([]byte, error) {
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
+		switch fieldName {
+		case "config":
+			return nil, fmt.Errorf("additional property %q conflicts with a declared field", fieldName)
+		}
 		object[fieldName], err = json.Marshal(field)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
@@ -5089,21 +5153,12 @@ func (t AdjustmentResponse) AsAdjustView() (AdjustView, error) {
 
 // FromAdjustView overwrites any union data inside the AdjustmentResponse as the provided AdjustView
 func (t *AdjustmentResponse) FromAdjustView(v AdjustView) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAdjustView performs a merge with any union data inside the AdjustmentResponse, using the provided AdjustView
 func (t *AdjustmentResponse) MergeAdjustView(v AdjustView) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsAdjustmentActionView returns the union data inside the AdjustmentResponse as a AdjustmentActionView
@@ -5115,31 +5170,25 @@ func (t AdjustmentResponse) AsAdjustmentActionView() (AdjustmentActionView, erro
 
 // FromAdjustmentActionView overwrites any union data inside the AdjustmentResponse as the provided AdjustmentActionView
 func (t *AdjustmentResponse) FromAdjustmentActionView(v AdjustmentActionView) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAdjustmentActionView performs a merge with any union data inside the AdjustmentResponse, using the provided AdjustmentActionView
 func (t *AdjustmentResponse) MergeAdjustmentActionView(v AdjustmentActionView) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t AdjustmentResponse) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *AdjustmentResponse) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsAuditRecipeScalar returns the union data inside the AuditRecipeElement as a AuditRecipeScalar
@@ -5151,21 +5200,12 @@ func (t AuditRecipeElement) AsAuditRecipeScalar() (AuditRecipeScalar, error) {
 
 // FromAuditRecipeScalar overwrites any union data inside the AuditRecipeElement as the provided AuditRecipeScalar
 func (t *AuditRecipeElement) FromAuditRecipeScalar(v AuditRecipeScalar) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAuditRecipeScalar performs a merge with any union data inside the AuditRecipeElement, using the provided AuditRecipeScalar
 func (t *AuditRecipeElement) MergeAuditRecipeScalar(v AuditRecipeScalar) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsAuditRecipeElement1 returns the union data inside the AuditRecipeElement as a AuditRecipeElement1
@@ -5177,31 +5217,25 @@ func (t AuditRecipeElement) AsAuditRecipeElement1() (AuditRecipeElement1, error)
 
 // FromAuditRecipeElement1 overwrites any union data inside the AuditRecipeElement as the provided AuditRecipeElement1
 func (t *AuditRecipeElement) FromAuditRecipeElement1(v AuditRecipeElement1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAuditRecipeElement1 performs a merge with any union data inside the AuditRecipeElement, using the provided AuditRecipeElement1
 func (t *AuditRecipeElement) MergeAuditRecipeElement1(v AuditRecipeElement1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t AuditRecipeElement) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *AuditRecipeElement) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsAuditRecipeScalar returns the union data inside the AuditRecipeValue as a AuditRecipeScalar
@@ -5213,21 +5247,12 @@ func (t AuditRecipeValue) AsAuditRecipeScalar() (AuditRecipeScalar, error) {
 
 // FromAuditRecipeScalar overwrites any union data inside the AuditRecipeValue as the provided AuditRecipeScalar
 func (t *AuditRecipeValue) FromAuditRecipeScalar(v AuditRecipeScalar) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAuditRecipeScalar performs a merge with any union data inside the AuditRecipeValue, using the provided AuditRecipeScalar
 func (t *AuditRecipeValue) MergeAuditRecipeScalar(v AuditRecipeScalar) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsAuditRecipeValue1 returns the union data inside the AuditRecipeValue as a AuditRecipeValue1
@@ -5239,31 +5264,25 @@ func (t AuditRecipeValue) AsAuditRecipeValue1() (AuditRecipeValue1, error) {
 
 // FromAuditRecipeValue1 overwrites any union data inside the AuditRecipeValue as the provided AuditRecipeValue1
 func (t *AuditRecipeValue) FromAuditRecipeValue1(v AuditRecipeValue1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAuditRecipeValue1 performs a merge with any union data inside the AuditRecipeValue, using the provided AuditRecipeValue1
 func (t *AuditRecipeValue) MergeAuditRecipeValue1(v AuditRecipeValue1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t AuditRecipeValue) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *AuditRecipeValue) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsConfigInputLimit0 returns the union data inside the ConfigInputLimit as a ConfigInputLimit0
@@ -5275,21 +5294,12 @@ func (t ConfigInputLimit) AsConfigInputLimit0() (ConfigInputLimit0, error) {
 
 // FromConfigInputLimit0 overwrites any union data inside the ConfigInputLimit as the provided ConfigInputLimit0
 func (t *ConfigInputLimit) FromConfigInputLimit0(v ConfigInputLimit0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigInputLimit0 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit0
 func (t *ConfigInputLimit) MergeConfigInputLimit0(v ConfigInputLimit0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsConfigInputLimit1 returns the union data inside the ConfigInputLimit as a ConfigInputLimit1
@@ -5301,21 +5311,12 @@ func (t ConfigInputLimit) AsConfigInputLimit1() (ConfigInputLimit1, error) {
 
 // FromConfigInputLimit1 overwrites any union data inside the ConfigInputLimit as the provided ConfigInputLimit1
 func (t *ConfigInputLimit) FromConfigInputLimit1(v ConfigInputLimit1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigInputLimit1 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit1
 func (t *ConfigInputLimit) MergeConfigInputLimit1(v ConfigInputLimit1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsConfigInputLimit2 returns the union data inside the ConfigInputLimit as a ConfigInputLimit2
@@ -5327,21 +5328,12 @@ func (t ConfigInputLimit) AsConfigInputLimit2() (ConfigInputLimit2, error) {
 
 // FromConfigInputLimit2 overwrites any union data inside the ConfigInputLimit as the provided ConfigInputLimit2
 func (t *ConfigInputLimit) FromConfigInputLimit2(v ConfigInputLimit2) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigInputLimit2 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit2
 func (t *ConfigInputLimit) MergeConfigInputLimit2(v ConfigInputLimit2) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsConfigInputLimit3 returns the union data inside the ConfigInputLimit as a ConfigInputLimit3
@@ -5353,21 +5345,12 @@ func (t ConfigInputLimit) AsConfigInputLimit3() (ConfigInputLimit3, error) {
 
 // FromConfigInputLimit3 overwrites any union data inside the ConfigInputLimit as the provided ConfigInputLimit3
 func (t *ConfigInputLimit) FromConfigInputLimit3(v ConfigInputLimit3) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigInputLimit3 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit3
 func (t *ConfigInputLimit) MergeConfigInputLimit3(v ConfigInputLimit3) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsConfigInputLimit4 returns the union data inside the ConfigInputLimit as a ConfigInputLimit4
@@ -5379,21 +5362,12 @@ func (t ConfigInputLimit) AsConfigInputLimit4() (ConfigInputLimit4, error) {
 
 // FromConfigInputLimit4 overwrites any union data inside the ConfigInputLimit as the provided ConfigInputLimit4
 func (t *ConfigInputLimit) FromConfigInputLimit4(v ConfigInputLimit4) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigInputLimit4 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit4
 func (t *ConfigInputLimit) MergeConfigInputLimit4(v ConfigInputLimit4) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsConfigInputLimit5 returns the union data inside the ConfigInputLimit as a ConfigInputLimit5
@@ -5405,21 +5379,12 @@ func (t ConfigInputLimit) AsConfigInputLimit5() (ConfigInputLimit5, error) {
 
 // FromConfigInputLimit5 overwrites any union data inside the ConfigInputLimit as the provided ConfigInputLimit5
 func (t *ConfigInputLimit) FromConfigInputLimit5(v ConfigInputLimit5) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigInputLimit5 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit5
 func (t *ConfigInputLimit) MergeConfigInputLimit5(v ConfigInputLimit5) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsConfigInputLimit6 returns the union data inside the ConfigInputLimit as a ConfigInputLimit6
@@ -5431,21 +5396,12 @@ func (t ConfigInputLimit) AsConfigInputLimit6() (ConfigInputLimit6, error) {
 
 // FromConfigInputLimit6 overwrites any union data inside the ConfigInputLimit as the provided ConfigInputLimit6
 func (t *ConfigInputLimit) FromConfigInputLimit6(v ConfigInputLimit6) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigInputLimit6 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit6
 func (t *ConfigInputLimit) MergeConfigInputLimit6(v ConfigInputLimit6) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsConfigInputLimit7 returns the union data inside the ConfigInputLimit as a ConfigInputLimit7
@@ -5457,31 +5413,25 @@ func (t ConfigInputLimit) AsConfigInputLimit7() (ConfigInputLimit7, error) {
 
 // FromConfigInputLimit7 overwrites any union data inside the ConfigInputLimit as the provided ConfigInputLimit7
 func (t *ConfigInputLimit) FromConfigInputLimit7(v ConfigInputLimit7) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigInputLimit7 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit7
 func (t *ConfigInputLimit) MergeConfigInputLimit7(v ConfigInputLimit7) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t ConfigInputLimit) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *ConfigInputLimit) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsConfigSettingsView returns the union data inside the ConfigSettingsMutationView as a ConfigSettingsView
@@ -5493,21 +5443,12 @@ func (t ConfigSettingsMutationView) AsConfigSettingsView() (ConfigSettingsView, 
 
 // FromConfigSettingsView overwrites any union data inside the ConfigSettingsMutationView as the provided ConfigSettingsView
 func (t *ConfigSettingsMutationView) FromConfigSettingsView(v ConfigSettingsView) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigSettingsView performs a merge with any union data inside the ConfigSettingsMutationView, using the provided ConfigSettingsView
 func (t *ConfigSettingsMutationView) MergeConfigSettingsView(v ConfigSettingsView) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsConfigDocumentMutationView returns the union data inside the ConfigSettingsMutationView as a ConfigDocumentMutationView
@@ -5519,57 +5460,45 @@ func (t ConfigSettingsMutationView) AsConfigDocumentMutationView() (ConfigDocume
 
 // FromConfigDocumentMutationView overwrites any union data inside the ConfigSettingsMutationView as the provided ConfigDocumentMutationView
 func (t *ConfigSettingsMutationView) FromConfigDocumentMutationView(v ConfigDocumentMutationView) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeConfigDocumentMutationView performs a merge with any union data inside the ConfigSettingsMutationView, using the provided ConfigDocumentMutationView
 func (t *ConfigSettingsMutationView) MergeConfigDocumentMutationView(v ConfigDocumentMutationView) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t ConfigSettingsMutationView) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *ConfigSettingsMutationView) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsExactAdjustReqDelta0 returns the union data inside the ExactAdjustReq_Delta_AdditionalProperties as a ExactAdjustReqDelta0
 func (t ExactAdjustReq_Delta_AdditionalProperties) AsExactAdjustReqDelta0() (ExactAdjustReqDelta0, error) {
 	var body ExactAdjustReqDelta0
+	if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
+		return body, fmt.Errorf("expected a decimal string, got null")
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
 
 // FromExactAdjustReqDelta0 overwrites any union data inside the ExactAdjustReq_Delta_AdditionalProperties as the provided ExactAdjustReqDelta0
 func (t *ExactAdjustReq_Delta_AdditionalProperties) FromExactAdjustReqDelta0(v ExactAdjustReqDelta0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeExactAdjustReqDelta0 performs a merge with any union data inside the ExactAdjustReq_Delta_AdditionalProperties, using the provided ExactAdjustReqDelta0
 func (t *ExactAdjustReq_Delta_AdditionalProperties) MergeExactAdjustReqDelta0(v ExactAdjustReqDelta0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsExactAdjustReqDelta1 returns the union data inside the ExactAdjustReq_Delta_AdditionalProperties as a ExactAdjustReqDelta1
@@ -5581,31 +5510,25 @@ func (t ExactAdjustReq_Delta_AdditionalProperties) AsExactAdjustReqDelta1() (Exa
 
 // FromExactAdjustReqDelta1 overwrites any union data inside the ExactAdjustReq_Delta_AdditionalProperties as the provided ExactAdjustReqDelta1
 func (t *ExactAdjustReq_Delta_AdditionalProperties) FromExactAdjustReqDelta1(v ExactAdjustReqDelta1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeExactAdjustReqDelta1 performs a merge with any union data inside the ExactAdjustReq_Delta_AdditionalProperties, using the provided ExactAdjustReqDelta1
 func (t *ExactAdjustReq_Delta_AdditionalProperties) MergeExactAdjustReqDelta1(v ExactAdjustReqDelta1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t ExactAdjustReq_Delta_AdditionalProperties) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *ExactAdjustReq_Delta_AdditionalProperties) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPagePoolView returns the union data inside the PoolListView as a PagePoolView
@@ -5617,21 +5540,12 @@ func (t PoolListView) AsPagePoolView() (PagePoolView, error) {
 
 // FromPagePoolView overwrites any union data inside the PoolListView as the provided PagePoolView
 func (t *PoolListView) FromPagePoolView(v PagePoolView) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePagePoolView performs a merge with any union data inside the PoolListView, using the provided PagePoolView
 func (t *PoolListView) MergePagePoolView(v PagePoolView) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPagePoolDetailView returns the union data inside the PoolListView as a PagePoolDetailView
@@ -5643,31 +5557,25 @@ func (t PoolListView) AsPagePoolDetailView() (PagePoolDetailView, error) {
 
 // FromPagePoolDetailView overwrites any union data inside the PoolListView as the provided PagePoolDetailView
 func (t *PoolListView) FromPagePoolDetailView(v PagePoolDetailView) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePagePoolDetailView performs a merge with any union data inside the PoolListView, using the provided PagePoolDetailView
 func (t *PoolListView) MergePagePoolDetailView(v PagePoolDetailView) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PoolListView) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PoolListView) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsAdjustReq returns the union data inside the PostAdjustJSONBody as a AdjustReq
@@ -5679,21 +5587,12 @@ func (t PostAdjustJSONBody) AsAdjustReq() (AdjustReq, error) {
 
 // FromAdjustReq overwrites any union data inside the PostAdjustJSONBody as the provided AdjustReq
 func (t *PostAdjustJSONBody) FromAdjustReq(v AdjustReq) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAdjustReq performs a merge with any union data inside the PostAdjustJSONBody, using the provided AdjustReq
 func (t *PostAdjustJSONBody) MergeAdjustReq(v AdjustReq) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsExactAdjustReq returns the union data inside the PostAdjustJSONBody as a ExactAdjustReq
@@ -5705,31 +5604,25 @@ func (t PostAdjustJSONBody) AsExactAdjustReq() (ExactAdjustReq, error) {
 
 // FromExactAdjustReq overwrites any union data inside the PostAdjustJSONBody as the provided ExactAdjustReq
 func (t *PostAdjustJSONBody) FromExactAdjustReq(v ExactAdjustReq) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeExactAdjustReq performs a merge with any union data inside the PostAdjustJSONBody, using the provided ExactAdjustReq
 func (t *PostAdjustJSONBody) MergeExactAdjustReq(v ExactAdjustReq) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PostAdjustJSONBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PostAdjustJSONBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsError returns the union data inside the PostAdjust400JSONResponseBody as a Error
@@ -5741,21 +5634,12 @@ func (t PostAdjust400JSONResponseBody) AsError() (Error, error) {
 
 // FromError overwrites any union data inside the PostAdjust400JSONResponseBody as the provided Error
 func (t *PostAdjust400JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeError performs a merge with any union data inside the PostAdjust400JSONResponseBody, using the provided Error
 func (t *PostAdjust400JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsAdjustmentActionView returns the union data inside the PostAdjust400JSONResponseBody as a AdjustmentActionView
@@ -5767,21 +5651,12 @@ func (t PostAdjust400JSONResponseBody) AsAdjustmentActionView() (AdjustmentActio
 
 // FromAdjustmentActionView overwrites any union data inside the PostAdjust400JSONResponseBody as the provided AdjustmentActionView
 func (t *PostAdjust400JSONResponseBody) FromAdjustmentActionView(v AdjustmentActionView) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAdjustmentActionView performs a merge with any union data inside the PostAdjust400JSONResponseBody, using the provided AdjustmentActionView
 func (t *PostAdjust400JSONResponseBody) MergeAdjustmentActionView(v AdjustmentActionView) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsAdjustmentActionInFlightError returns the union data inside the PostAdjust400JSONResponseBody as a AdjustmentActionInFlightError
@@ -5793,31 +5668,25 @@ func (t PostAdjust400JSONResponseBody) AsAdjustmentActionInFlightError() (Adjust
 
 // FromAdjustmentActionInFlightError overwrites any union data inside the PostAdjust400JSONResponseBody as the provided AdjustmentActionInFlightError
 func (t *PostAdjust400JSONResponseBody) FromAdjustmentActionInFlightError(v AdjustmentActionInFlightError) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAdjustmentActionInFlightError performs a merge with any union data inside the PostAdjust400JSONResponseBody, using the provided AdjustmentActionInFlightError
 func (t *PostAdjust400JSONResponseBody) MergeAdjustmentActionInFlightError(v AdjustmentActionInFlightError) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PostAdjust400JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PostAdjust400JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsError returns the union data inside the PostAdjust409JSONResponseBody as a Error
@@ -5829,21 +5698,12 @@ func (t PostAdjust409JSONResponseBody) AsError() (Error, error) {
 
 // FromError overwrites any union data inside the PostAdjust409JSONResponseBody as the provided Error
 func (t *PostAdjust409JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeError performs a merge with any union data inside the PostAdjust409JSONResponseBody, using the provided Error
 func (t *PostAdjust409JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsAdjustmentActionView returns the union data inside the PostAdjust409JSONResponseBody as a AdjustmentActionView
@@ -5855,21 +5715,12 @@ func (t PostAdjust409JSONResponseBody) AsAdjustmentActionView() (AdjustmentActio
 
 // FromAdjustmentActionView overwrites any union data inside the PostAdjust409JSONResponseBody as the provided AdjustmentActionView
 func (t *PostAdjust409JSONResponseBody) FromAdjustmentActionView(v AdjustmentActionView) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAdjustmentActionView performs a merge with any union data inside the PostAdjust409JSONResponseBody, using the provided AdjustmentActionView
 func (t *PostAdjust409JSONResponseBody) MergeAdjustmentActionView(v AdjustmentActionView) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsAdjustmentActionInFlightError returns the union data inside the PostAdjust409JSONResponseBody as a AdjustmentActionInFlightError
@@ -5881,31 +5732,25 @@ func (t PostAdjust409JSONResponseBody) AsAdjustmentActionInFlightError() (Adjust
 
 // FromAdjustmentActionInFlightError overwrites any union data inside the PostAdjust409JSONResponseBody as the provided AdjustmentActionInFlightError
 func (t *PostAdjust409JSONResponseBody) FromAdjustmentActionInFlightError(v AdjustmentActionInFlightError) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAdjustmentActionInFlightError performs a merge with any union data inside the PostAdjust409JSONResponseBody, using the provided AdjustmentActionInFlightError
 func (t *PostAdjust409JSONResponseBody) MergeAdjustmentActionInFlightError(v AdjustmentActionInFlightError) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PostAdjust409JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PostAdjust409JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsError returns the union data inside the PostAdjust503JSONResponseBody as a Error
@@ -5917,21 +5762,12 @@ func (t PostAdjust503JSONResponseBody) AsError() (Error, error) {
 
 // FromError overwrites any union data inside the PostAdjust503JSONResponseBody as the provided Error
 func (t *PostAdjust503JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeError performs a merge with any union data inside the PostAdjust503JSONResponseBody, using the provided Error
 func (t *PostAdjust503JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsAdjustmentActionView returns the union data inside the PostAdjust503JSONResponseBody as a AdjustmentActionView
@@ -5943,21 +5779,12 @@ func (t PostAdjust503JSONResponseBody) AsAdjustmentActionView() (AdjustmentActio
 
 // FromAdjustmentActionView overwrites any union data inside the PostAdjust503JSONResponseBody as the provided AdjustmentActionView
 func (t *PostAdjust503JSONResponseBody) FromAdjustmentActionView(v AdjustmentActionView) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAdjustmentActionView performs a merge with any union data inside the PostAdjust503JSONResponseBody, using the provided AdjustmentActionView
 func (t *PostAdjust503JSONResponseBody) MergeAdjustmentActionView(v AdjustmentActionView) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsAdjustmentActionInFlightError returns the union data inside the PostAdjust503JSONResponseBody as a AdjustmentActionInFlightError
@@ -5969,31 +5796,25 @@ func (t PostAdjust503JSONResponseBody) AsAdjustmentActionInFlightError() (Adjust
 
 // FromAdjustmentActionInFlightError overwrites any union data inside the PostAdjust503JSONResponseBody as the provided AdjustmentActionInFlightError
 func (t *PostAdjust503JSONResponseBody) FromAdjustmentActionInFlightError(v AdjustmentActionInFlightError) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeAdjustmentActionInFlightError performs a merge with any union data inside the PostAdjust503JSONResponseBody, using the provided AdjustmentActionInFlightError
 func (t *PostAdjust503JSONResponseBody) MergeAdjustmentActionInFlightError(v AdjustmentActionInFlightError) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PostAdjust503JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PostAdjust503JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPatchAgentsNameSettingsJSONBody0 returns the union data inside the PatchAgentsNameSettingsJSONBody as a PatchAgentsNameSettingsJSONBody0
@@ -6005,21 +5826,12 @@ func (t PatchAgentsNameSettingsJSONBody) AsPatchAgentsNameSettingsJSONBody0() (P
 
 // FromPatchAgentsNameSettingsJSONBody0 overwrites any union data inside the PatchAgentsNameSettingsJSONBody as the provided PatchAgentsNameSettingsJSONBody0
 func (t *PatchAgentsNameSettingsJSONBody) FromPatchAgentsNameSettingsJSONBody0(v PatchAgentsNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePatchAgentsNameSettingsJSONBody0 performs a merge with any union data inside the PatchAgentsNameSettingsJSONBody, using the provided PatchAgentsNameSettingsJSONBody0
 func (t *PatchAgentsNameSettingsJSONBody) MergePatchAgentsNameSettingsJSONBody0(v PatchAgentsNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPatchAgentsNameSettingsJSONBody1 returns the union data inside the PatchAgentsNameSettingsJSONBody as a PatchAgentsNameSettingsJSONBody1
@@ -6031,31 +5843,25 @@ func (t PatchAgentsNameSettingsJSONBody) AsPatchAgentsNameSettingsJSONBody1() (P
 
 // FromPatchAgentsNameSettingsJSONBody1 overwrites any union data inside the PatchAgentsNameSettingsJSONBody as the provided PatchAgentsNameSettingsJSONBody1
 func (t *PatchAgentsNameSettingsJSONBody) FromPatchAgentsNameSettingsJSONBody1(v PatchAgentsNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePatchAgentsNameSettingsJSONBody1 performs a merge with any union data inside the PatchAgentsNameSettingsJSONBody, using the provided PatchAgentsNameSettingsJSONBody1
 func (t *PatchAgentsNameSettingsJSONBody) MergePatchAgentsNameSettingsJSONBody1(v PatchAgentsNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PatchAgentsNameSettingsJSONBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PatchAgentsNameSettingsJSONBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0 returns the union data inside the PutConfigSettingsJSONBody as a PutConfigSettingsJSONBody0
@@ -6067,21 +5873,12 @@ func (t PutConfigSettingsJSONBody) AsPutConfigSettingsJSONBody0() (PutConfigSett
 
 // FromPutConfigSettingsJSONBody0 overwrites any union data inside the PutConfigSettingsJSONBody as the provided PutConfigSettingsJSONBody0
 func (t *PutConfigSettingsJSONBody) FromPutConfigSettingsJSONBody0(v PutConfigSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0 performs a merge with any union data inside the PutConfigSettingsJSONBody, using the provided PutConfigSettingsJSONBody0
 func (t *PutConfigSettingsJSONBody) MergePutConfigSettingsJSONBody0(v PutConfigSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody1 returns the union data inside the PutConfigSettingsJSONBody as a PutConfigSettingsJSONBody1
@@ -6093,31 +5890,25 @@ func (t PutConfigSettingsJSONBody) AsPutConfigSettingsJSONBody1() (PutConfigSett
 
 // FromPutConfigSettingsJSONBody1 overwrites any union data inside the PutConfigSettingsJSONBody as the provided PutConfigSettingsJSONBody1
 func (t *PutConfigSettingsJSONBody) FromPutConfigSettingsJSONBody1(v PutConfigSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody1 performs a merge with any union data inside the PutConfigSettingsJSONBody, using the provided PutConfigSettingsJSONBody1
 func (t *PutConfigSettingsJSONBody) MergePutConfigSettingsJSONBody1(v PutConfigSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0AdminTls0 returns the union data inside the PutConfigSettingsJSONBody_0_AdminTls as a PutConfigSettingsJSONBody0AdminTls0
@@ -6129,21 +5920,12 @@ func (t PutConfigSettingsJSONBody_0_AdminTls) AsPutConfigSettingsJSONBody0AdminT
 
 // FromPutConfigSettingsJSONBody0AdminTls0 overwrites any union data inside the PutConfigSettingsJSONBody_0_AdminTls as the provided PutConfigSettingsJSONBody0AdminTls0
 func (t *PutConfigSettingsJSONBody_0_AdminTls) FromPutConfigSettingsJSONBody0AdminTls0(v PutConfigSettingsJSONBody0AdminTls0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0AdminTls0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_AdminTls, using the provided PutConfigSettingsJSONBody0AdminTls0
 func (t *PutConfigSettingsJSONBody_0_AdminTls) MergePutConfigSettingsJSONBody0AdminTls0(v PutConfigSettingsJSONBody0AdminTls0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0AdminTls1 returns the union data inside the PutConfigSettingsJSONBody_0_AdminTls as a PutConfigSettingsJSONBody0AdminTls1
@@ -6155,31 +5937,25 @@ func (t PutConfigSettingsJSONBody_0_AdminTls) AsPutConfigSettingsJSONBody0AdminT
 
 // FromPutConfigSettingsJSONBody0AdminTls1 overwrites any union data inside the PutConfigSettingsJSONBody_0_AdminTls as the provided PutConfigSettingsJSONBody0AdminTls1
 func (t *PutConfigSettingsJSONBody_0_AdminTls) FromPutConfigSettingsJSONBody0AdminTls1(v PutConfigSettingsJSONBody0AdminTls1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0AdminTls1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_AdminTls, using the provided PutConfigSettingsJSONBody0AdminTls1
 func (t *PutConfigSettingsJSONBody_0_AdminTls) MergePutConfigSettingsJSONBody0AdminTls1(v PutConfigSettingsJSONBody0AdminTls1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_AdminTls) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_AdminTls) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0Advanced0 returns the union data inside the PutConfigSettingsJSONBody_0_Advanced as a PutConfigSettingsJSONBody0Advanced0
@@ -6191,21 +5967,12 @@ func (t PutConfigSettingsJSONBody_0_Advanced) AsPutConfigSettingsJSONBody0Advanc
 
 // FromPutConfigSettingsJSONBody0Advanced0 overwrites any union data inside the PutConfigSettingsJSONBody_0_Advanced as the provided PutConfigSettingsJSONBody0Advanced0
 func (t *PutConfigSettingsJSONBody_0_Advanced) FromPutConfigSettingsJSONBody0Advanced0(v PutConfigSettingsJSONBody0Advanced0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Advanced0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Advanced, using the provided PutConfigSettingsJSONBody0Advanced0
 func (t *PutConfigSettingsJSONBody_0_Advanced) MergePutConfigSettingsJSONBody0Advanced0(v PutConfigSettingsJSONBody0Advanced0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0Advanced1 returns the union data inside the PutConfigSettingsJSONBody_0_Advanced as a PutConfigSettingsJSONBody0Advanced1
@@ -6217,31 +5984,25 @@ func (t PutConfigSettingsJSONBody_0_Advanced) AsPutConfigSettingsJSONBody0Advanc
 
 // FromPutConfigSettingsJSONBody0Advanced1 overwrites any union data inside the PutConfigSettingsJSONBody_0_Advanced as the provided PutConfigSettingsJSONBody0Advanced1
 func (t *PutConfigSettingsJSONBody_0_Advanced) FromPutConfigSettingsJSONBody0Advanced1(v PutConfigSettingsJSONBody0Advanced1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Advanced1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Advanced, using the provided PutConfigSettingsJSONBody0Advanced1
 func (t *PutConfigSettingsJSONBody_0_Advanced) MergePutConfigSettingsJSONBody0Advanced1(v PutConfigSettingsJSONBody0Advanced1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_Advanced) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_Advanced) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0Health0 returns the union data inside the PutConfigSettingsJSONBody_0_Health as a PutConfigSettingsJSONBody0Health0
@@ -6253,21 +6014,12 @@ func (t PutConfigSettingsJSONBody_0_Health) AsPutConfigSettingsJSONBody0Health0(
 
 // FromPutConfigSettingsJSONBody0Health0 overwrites any union data inside the PutConfigSettingsJSONBody_0_Health as the provided PutConfigSettingsJSONBody0Health0
 func (t *PutConfigSettingsJSONBody_0_Health) FromPutConfigSettingsJSONBody0Health0(v PutConfigSettingsJSONBody0Health0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Health0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Health, using the provided PutConfigSettingsJSONBody0Health0
 func (t *PutConfigSettingsJSONBody_0_Health) MergePutConfigSettingsJSONBody0Health0(v PutConfigSettingsJSONBody0Health0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0Health1 returns the union data inside the PutConfigSettingsJSONBody_0_Health as a PutConfigSettingsJSONBody0Health1
@@ -6279,31 +6031,25 @@ func (t PutConfigSettingsJSONBody_0_Health) AsPutConfigSettingsJSONBody0Health1(
 
 // FromPutConfigSettingsJSONBody0Health1 overwrites any union data inside the PutConfigSettingsJSONBody_0_Health as the provided PutConfigSettingsJSONBody0Health1
 func (t *PutConfigSettingsJSONBody_0_Health) FromPutConfigSettingsJSONBody0Health1(v PutConfigSettingsJSONBody0Health1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Health1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Health, using the provided PutConfigSettingsJSONBody0Health1
 func (t *PutConfigSettingsJSONBody_0_Health) MergePutConfigSettingsJSONBody0Health1(v PutConfigSettingsJSONBody0Health1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_Health) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_Health) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0Limits0 returns the union data inside the PutConfigSettingsJSONBody_0_Limits as a PutConfigSettingsJSONBody0Limits0
@@ -6315,21 +6061,12 @@ func (t PutConfigSettingsJSONBody_0_Limits) AsPutConfigSettingsJSONBody0Limits0(
 
 // FromPutConfigSettingsJSONBody0Limits0 overwrites any union data inside the PutConfigSettingsJSONBody_0_Limits as the provided PutConfigSettingsJSONBody0Limits0
 func (t *PutConfigSettingsJSONBody_0_Limits) FromPutConfigSettingsJSONBody0Limits0(v PutConfigSettingsJSONBody0Limits0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Limits0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Limits, using the provided PutConfigSettingsJSONBody0Limits0
 func (t *PutConfigSettingsJSONBody_0_Limits) MergePutConfigSettingsJSONBody0Limits0(v PutConfigSettingsJSONBody0Limits0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0Limits1 returns the union data inside the PutConfigSettingsJSONBody_0_Limits as a PutConfigSettingsJSONBody0Limits1
@@ -6341,31 +6078,25 @@ func (t PutConfigSettingsJSONBody_0_Limits) AsPutConfigSettingsJSONBody0Limits1(
 
 // FromPutConfigSettingsJSONBody0Limits1 overwrites any union data inside the PutConfigSettingsJSONBody_0_Limits as the provided PutConfigSettingsJSONBody0Limits1
 func (t *PutConfigSettingsJSONBody_0_Limits) FromPutConfigSettingsJSONBody0Limits1(v PutConfigSettingsJSONBody0Limits1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Limits1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Limits, using the provided PutConfigSettingsJSONBody0Limits1
 func (t *PutConfigSettingsJSONBody_0_Limits) MergePutConfigSettingsJSONBody0Limits1(v PutConfigSettingsJSONBody0Limits1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_Limits) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_Limits) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0PluginRateCards0 returns the union data inside the PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties as a PutConfigSettingsJSONBody0PluginRateCards0
@@ -6377,21 +6108,12 @@ func (t PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties) AsPutC
 
 // FromPutConfigSettingsJSONBody0PluginRateCards0 overwrites any union data inside the PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties as the provided PutConfigSettingsJSONBody0PluginRateCards0
 func (t *PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties) FromPutConfigSettingsJSONBody0PluginRateCards0(v PutConfigSettingsJSONBody0PluginRateCards0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0PluginRateCards0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties, using the provided PutConfigSettingsJSONBody0PluginRateCards0
 func (t *PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties) MergePutConfigSettingsJSONBody0PluginRateCards0(v PutConfigSettingsJSONBody0PluginRateCards0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0PluginRateCards1 returns the union data inside the PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties as a PutConfigSettingsJSONBody0PluginRateCards1
@@ -6403,31 +6125,25 @@ func (t PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties) AsPutC
 
 // FromPutConfigSettingsJSONBody0PluginRateCards1 overwrites any union data inside the PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties as the provided PutConfigSettingsJSONBody0PluginRateCards1
 func (t *PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties) FromPutConfigSettingsJSONBody0PluginRateCards1(v PutConfigSettingsJSONBody0PluginRateCards1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0PluginRateCards1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties, using the provided PutConfigSettingsJSONBody0PluginRateCards1
 func (t *PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties) MergePutConfigSettingsJSONBody0PluginRateCards1(v PutConfigSettingsJSONBody0PluginRateCards1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0RateCard0 returns the union data inside the PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties as a PutConfigSettingsJSONBody0RateCard0
@@ -6439,21 +6155,12 @@ func (t PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties) AsPutConfigSe
 
 // FromPutConfigSettingsJSONBody0RateCard0 overwrites any union data inside the PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties as the provided PutConfigSettingsJSONBody0RateCard0
 func (t *PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties) FromPutConfigSettingsJSONBody0RateCard0(v PutConfigSettingsJSONBody0RateCard0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0RateCard0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties, using the provided PutConfigSettingsJSONBody0RateCard0
 func (t *PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties) MergePutConfigSettingsJSONBody0RateCard0(v PutConfigSettingsJSONBody0RateCard0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0RateCard1 returns the union data inside the PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties as a PutConfigSettingsJSONBody0RateCard1
@@ -6465,31 +6172,25 @@ func (t PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties) AsPutConfigSe
 
 // FromPutConfigSettingsJSONBody0RateCard1 overwrites any union data inside the PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties as the provided PutConfigSettingsJSONBody0RateCard1
 func (t *PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties) FromPutConfigSettingsJSONBody0RateCard1(v PutConfigSettingsJSONBody0RateCard1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0RateCard1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties, using the provided PutConfigSettingsJSONBody0RateCard1
 func (t *PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties) MergePutConfigSettingsJSONBody0RateCard1(v PutConfigSettingsJSONBody0RateCard1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_RateCard_AdditionalProperties) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0Routing0 returns the union data inside the PutConfigSettingsJSONBody_0_Routing as a PutConfigSettingsJSONBody0Routing0
@@ -6501,21 +6202,12 @@ func (t PutConfigSettingsJSONBody_0_Routing) AsPutConfigSettingsJSONBody0Routing
 
 // FromPutConfigSettingsJSONBody0Routing0 overwrites any union data inside the PutConfigSettingsJSONBody_0_Routing as the provided PutConfigSettingsJSONBody0Routing0
 func (t *PutConfigSettingsJSONBody_0_Routing) FromPutConfigSettingsJSONBody0Routing0(v PutConfigSettingsJSONBody0Routing0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Routing0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Routing, using the provided PutConfigSettingsJSONBody0Routing0
 func (t *PutConfigSettingsJSONBody_0_Routing) MergePutConfigSettingsJSONBody0Routing0(v PutConfigSettingsJSONBody0Routing0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0Routing1 returns the union data inside the PutConfigSettingsJSONBody_0_Routing as a PutConfigSettingsJSONBody0Routing1
@@ -6527,31 +6219,25 @@ func (t PutConfigSettingsJSONBody_0_Routing) AsPutConfigSettingsJSONBody0Routing
 
 // FromPutConfigSettingsJSONBody0Routing1 overwrites any union data inside the PutConfigSettingsJSONBody_0_Routing as the provided PutConfigSettingsJSONBody0Routing1
 func (t *PutConfigSettingsJSONBody_0_Routing) FromPutConfigSettingsJSONBody0Routing1(v PutConfigSettingsJSONBody0Routing1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Routing1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Routing, using the provided PutConfigSettingsJSONBody0Routing1
 func (t *PutConfigSettingsJSONBody_0_Routing) MergePutConfigSettingsJSONBody0Routing1(v PutConfigSettingsJSONBody0Routing1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_Routing) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_Routing) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0Security0 returns the union data inside the PutConfigSettingsJSONBody_0_Security as a PutConfigSettingsJSONBody0Security0
@@ -6563,21 +6249,12 @@ func (t PutConfigSettingsJSONBody_0_Security) AsPutConfigSettingsJSONBody0Securi
 
 // FromPutConfigSettingsJSONBody0Security0 overwrites any union data inside the PutConfigSettingsJSONBody_0_Security as the provided PutConfigSettingsJSONBody0Security0
 func (t *PutConfigSettingsJSONBody_0_Security) FromPutConfigSettingsJSONBody0Security0(v PutConfigSettingsJSONBody0Security0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Security0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Security, using the provided PutConfigSettingsJSONBody0Security0
 func (t *PutConfigSettingsJSONBody_0_Security) MergePutConfigSettingsJSONBody0Security0(v PutConfigSettingsJSONBody0Security0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0Security1 returns the union data inside the PutConfigSettingsJSONBody_0_Security as a PutConfigSettingsJSONBody0Security1
@@ -6589,31 +6266,25 @@ func (t PutConfigSettingsJSONBody_0_Security) AsPutConfigSettingsJSONBody0Securi
 
 // FromPutConfigSettingsJSONBody0Security1 overwrites any union data inside the PutConfigSettingsJSONBody_0_Security as the provided PutConfigSettingsJSONBody0Security1
 func (t *PutConfigSettingsJSONBody_0_Security) FromPutConfigSettingsJSONBody0Security1(v PutConfigSettingsJSONBody0Security1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Security1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Security, using the provided PutConfigSettingsJSONBody0Security1
 func (t *PutConfigSettingsJSONBody_0_Security) MergePutConfigSettingsJSONBody0Security1(v PutConfigSettingsJSONBody0Security1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_Security) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_Security) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0Store0 returns the union data inside the PutConfigSettingsJSONBody_0_Store as a PutConfigSettingsJSONBody0Store0
@@ -6625,21 +6296,12 @@ func (t PutConfigSettingsJSONBody_0_Store) AsPutConfigSettingsJSONBody0Store0() 
 
 // FromPutConfigSettingsJSONBody0Store0 overwrites any union data inside the PutConfigSettingsJSONBody_0_Store as the provided PutConfigSettingsJSONBody0Store0
 func (t *PutConfigSettingsJSONBody_0_Store) FromPutConfigSettingsJSONBody0Store0(v PutConfigSettingsJSONBody0Store0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Store0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Store, using the provided PutConfigSettingsJSONBody0Store0
 func (t *PutConfigSettingsJSONBody_0_Store) MergePutConfigSettingsJSONBody0Store0(v PutConfigSettingsJSONBody0Store0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0Store1 returns the union data inside the PutConfigSettingsJSONBody_0_Store as a PutConfigSettingsJSONBody0Store1
@@ -6651,31 +6313,25 @@ func (t PutConfigSettingsJSONBody_0_Store) AsPutConfigSettingsJSONBody0Store1() 
 
 // FromPutConfigSettingsJSONBody0Store1 overwrites any union data inside the PutConfigSettingsJSONBody_0_Store as the provided PutConfigSettingsJSONBody0Store1
 func (t *PutConfigSettingsJSONBody_0_Store) FromPutConfigSettingsJSONBody0Store1(v PutConfigSettingsJSONBody0Store1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Store1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Store, using the provided PutConfigSettingsJSONBody0Store1
 func (t *PutConfigSettingsJSONBody_0_Store) MergePutConfigSettingsJSONBody0Store1(v PutConfigSettingsJSONBody0Store1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_Store) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_Store) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPutConfigSettingsJSONBody0Tls0 returns the union data inside the PutConfigSettingsJSONBody_0_Tls as a PutConfigSettingsJSONBody0Tls0
@@ -6687,21 +6343,12 @@ func (t PutConfigSettingsJSONBody_0_Tls) AsPutConfigSettingsJSONBody0Tls0() (Put
 
 // FromPutConfigSettingsJSONBody0Tls0 overwrites any union data inside the PutConfigSettingsJSONBody_0_Tls as the provided PutConfigSettingsJSONBody0Tls0
 func (t *PutConfigSettingsJSONBody_0_Tls) FromPutConfigSettingsJSONBody0Tls0(v PutConfigSettingsJSONBody0Tls0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Tls0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Tls, using the provided PutConfigSettingsJSONBody0Tls0
 func (t *PutConfigSettingsJSONBody_0_Tls) MergePutConfigSettingsJSONBody0Tls0(v PutConfigSettingsJSONBody0Tls0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPutConfigSettingsJSONBody0Tls1 returns the union data inside the PutConfigSettingsJSONBody_0_Tls as a PutConfigSettingsJSONBody0Tls1
@@ -6713,31 +6360,25 @@ func (t PutConfigSettingsJSONBody_0_Tls) AsPutConfigSettingsJSONBody0Tls1() (Put
 
 // FromPutConfigSettingsJSONBody0Tls1 overwrites any union data inside the PutConfigSettingsJSONBody_0_Tls as the provided PutConfigSettingsJSONBody0Tls1
 func (t *PutConfigSettingsJSONBody_0_Tls) FromPutConfigSettingsJSONBody0Tls1(v PutConfigSettingsJSONBody0Tls1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePutConfigSettingsJSONBody0Tls1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Tls, using the provided PutConfigSettingsJSONBody0Tls1
 func (t *PutConfigSettingsJSONBody_0_Tls) MergePutConfigSettingsJSONBody0Tls1(v PutConfigSettingsJSONBody0Tls1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PutConfigSettingsJSONBody_0_Tls) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PutConfigSettingsJSONBody_0_Tls) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPatchExportNameSettingsJSONBody0 returns the union data inside the PatchExportNameSettingsJSONBody as a PatchExportNameSettingsJSONBody0
@@ -6749,21 +6390,12 @@ func (t PatchExportNameSettingsJSONBody) AsPatchExportNameSettingsJSONBody0() (P
 
 // FromPatchExportNameSettingsJSONBody0 overwrites any union data inside the PatchExportNameSettingsJSONBody as the provided PatchExportNameSettingsJSONBody0
 func (t *PatchExportNameSettingsJSONBody) FromPatchExportNameSettingsJSONBody0(v PatchExportNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePatchExportNameSettingsJSONBody0 performs a merge with any union data inside the PatchExportNameSettingsJSONBody, using the provided PatchExportNameSettingsJSONBody0
 func (t *PatchExportNameSettingsJSONBody) MergePatchExportNameSettingsJSONBody0(v PatchExportNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPatchExportNameSettingsJSONBody1 returns the union data inside the PatchExportNameSettingsJSONBody as a PatchExportNameSettingsJSONBody1
@@ -6775,83 +6407,25 @@ func (t PatchExportNameSettingsJSONBody) AsPatchExportNameSettingsJSONBody1() (P
 
 // FromPatchExportNameSettingsJSONBody1 overwrites any union data inside the PatchExportNameSettingsJSONBody as the provided PatchExportNameSettingsJSONBody1
 func (t *PatchExportNameSettingsJSONBody) FromPatchExportNameSettingsJSONBody1(v PatchExportNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePatchExportNameSettingsJSONBody1 performs a merge with any union data inside the PatchExportNameSettingsJSONBody, using the provided PatchExportNameSettingsJSONBody1
 func (t *PatchExportNameSettingsJSONBody) MergePatchExportNameSettingsJSONBody1(v PatchExportNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PatchExportNameSettingsJSONBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PatchExportNameSettingsJSONBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsPatchHooksNameSettingsJSONBody0 returns the union data inside the PatchHooksNameSettingsJSONBody as a PatchHooksNameSettingsJSONBody0
-func (t PatchHooksNameSettingsJSONBody) AsPatchHooksNameSettingsJSONBody0() (PatchHooksNameSettingsJSONBody0, error) {
-	var body PatchHooksNameSettingsJSONBody0
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
-}
-
-// FromPatchHooksNameSettingsJSONBody0 overwrites any union data inside the PatchHooksNameSettingsJSONBody as the provided PatchHooksNameSettingsJSONBody0
-func (t *PatchHooksNameSettingsJSONBody) FromPatchHooksNameSettingsJSONBody0(v PatchHooksNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergePatchHooksNameSettingsJSONBody0 performs a merge with any union data inside the PatchHooksNameSettingsJSONBody, using the provided PatchHooksNameSettingsJSONBody0
-func (t *PatchHooksNameSettingsJSONBody) MergePatchHooksNameSettingsJSONBody0(v PatchHooksNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
 		return err
 	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsPatchHooksNameSettingsJSONBody1 returns the union data inside the PatchHooksNameSettingsJSONBody as a PatchHooksNameSettingsJSONBody1
-func (t PatchHooksNameSettingsJSONBody) AsPatchHooksNameSettingsJSONBody1() (PatchHooksNameSettingsJSONBody1, error) {
-	var body PatchHooksNameSettingsJSONBody1
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
-}
-
-// FromPatchHooksNameSettingsJSONBody1 overwrites any union data inside the PatchHooksNameSettingsJSONBody as the provided PatchHooksNameSettingsJSONBody1
-func (t *PatchHooksNameSettingsJSONBody) FromPatchHooksNameSettingsJSONBody1(v PatchHooksNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergePatchHooksNameSettingsJSONBody1 performs a merge with any union data inside the PatchHooksNameSettingsJSONBody, using the provided PatchHooksNameSettingsJSONBody1
-func (t *PatchHooksNameSettingsJSONBody) MergePatchHooksNameSettingsJSONBody1(v PatchHooksNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	t.union = raw
+	return nil
 }
 
 // AsPatchIdentityProvidersNameSettingsJSONBody0 returns the union data inside the PatchIdentityProvidersNameSettingsJSONBody as a PatchIdentityProvidersNameSettingsJSONBody0
@@ -6863,21 +6437,12 @@ func (t PatchIdentityProvidersNameSettingsJSONBody) AsPatchIdentityProvidersName
 
 // FromPatchIdentityProvidersNameSettingsJSONBody0 overwrites any union data inside the PatchIdentityProvidersNameSettingsJSONBody as the provided PatchIdentityProvidersNameSettingsJSONBody0
 func (t *PatchIdentityProvidersNameSettingsJSONBody) FromPatchIdentityProvidersNameSettingsJSONBody0(v PatchIdentityProvidersNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePatchIdentityProvidersNameSettingsJSONBody0 performs a merge with any union data inside the PatchIdentityProvidersNameSettingsJSONBody, using the provided PatchIdentityProvidersNameSettingsJSONBody0
 func (t *PatchIdentityProvidersNameSettingsJSONBody) MergePatchIdentityProvidersNameSettingsJSONBody0(v PatchIdentityProvidersNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPatchIdentityProvidersNameSettingsJSONBody1 returns the union data inside the PatchIdentityProvidersNameSettingsJSONBody as a PatchIdentityProvidersNameSettingsJSONBody1
@@ -6889,31 +6454,25 @@ func (t PatchIdentityProvidersNameSettingsJSONBody) AsPatchIdentityProvidersName
 
 // FromPatchIdentityProvidersNameSettingsJSONBody1 overwrites any union data inside the PatchIdentityProvidersNameSettingsJSONBody as the provided PatchIdentityProvidersNameSettingsJSONBody1
 func (t *PatchIdentityProvidersNameSettingsJSONBody) FromPatchIdentityProvidersNameSettingsJSONBody1(v PatchIdentityProvidersNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePatchIdentityProvidersNameSettingsJSONBody1 performs a merge with any union data inside the PatchIdentityProvidersNameSettingsJSONBody, using the provided PatchIdentityProvidersNameSettingsJSONBody1
 func (t *PatchIdentityProvidersNameSettingsJSONBody) MergePatchIdentityProvidersNameSettingsJSONBody1(v PatchIdentityProvidersNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PatchIdentityProvidersNameSettingsJSONBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PatchIdentityProvidersNameSettingsJSONBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsError returns the union data inside the DeleteKeysId409JSONResponseBody as a Error
@@ -6925,21 +6484,12 @@ func (t DeleteKeysId409JSONResponseBody) AsError() (Error, error) {
 
 // FromError overwrites any union data inside the DeleteKeysId409JSONResponseBody as the provided Error
 func (t *DeleteKeysId409JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeError performs a merge with any union data inside the DeleteKeysId409JSONResponseBody, using the provided Error
 func (t *DeleteKeysId409JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsMutationAppliedError returns the union data inside the DeleteKeysId409JSONResponseBody as a MutationAppliedError
@@ -6951,31 +6501,25 @@ func (t DeleteKeysId409JSONResponseBody) AsMutationAppliedError() (MutationAppli
 
 // FromMutationAppliedError overwrites any union data inside the DeleteKeysId409JSONResponseBody as the provided MutationAppliedError
 func (t *DeleteKeysId409JSONResponseBody) FromMutationAppliedError(v MutationAppliedError) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeMutationAppliedError performs a merge with any union data inside the DeleteKeysId409JSONResponseBody, using the provided MutationAppliedError
 func (t *DeleteKeysId409JSONResponseBody) MergeMutationAppliedError(v MutationAppliedError) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t DeleteKeysId409JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *DeleteKeysId409JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsError returns the union data inside the PatchKeysId409JSONResponseBody as a Error
@@ -6987,21 +6531,12 @@ func (t PatchKeysId409JSONResponseBody) AsError() (Error, error) {
 
 // FromError overwrites any union data inside the PatchKeysId409JSONResponseBody as the provided Error
 func (t *PatchKeysId409JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeError performs a merge with any union data inside the PatchKeysId409JSONResponseBody, using the provided Error
 func (t *PatchKeysId409JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsMutationAppliedError returns the union data inside the PatchKeysId409JSONResponseBody as a MutationAppliedError
@@ -7013,31 +6548,25 @@ func (t PatchKeysId409JSONResponseBody) AsMutationAppliedError() (MutationApplie
 
 // FromMutationAppliedError overwrites any union data inside the PatchKeysId409JSONResponseBody as the provided MutationAppliedError
 func (t *PatchKeysId409JSONResponseBody) FromMutationAppliedError(v MutationAppliedError) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeMutationAppliedError performs a merge with any union data inside the PatchKeysId409JSONResponseBody, using the provided MutationAppliedError
 func (t *PatchKeysId409JSONResponseBody) MergeMutationAppliedError(v MutationAppliedError) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PatchKeysId409JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PatchKeysId409JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsError returns the union data inside the PostKeysIdRotate409JSONResponseBody as a Error
@@ -7049,21 +6578,12 @@ func (t PostKeysIdRotate409JSONResponseBody) AsError() (Error, error) {
 
 // FromError overwrites any union data inside the PostKeysIdRotate409JSONResponseBody as the provided Error
 func (t *PostKeysIdRotate409JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeError performs a merge with any union data inside the PostKeysIdRotate409JSONResponseBody, using the provided Error
 func (t *PostKeysIdRotate409JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsMutationAppliedError returns the union data inside the PostKeysIdRotate409JSONResponseBody as a MutationAppliedError
@@ -7075,31 +6595,25 @@ func (t PostKeysIdRotate409JSONResponseBody) AsMutationAppliedError() (MutationA
 
 // FromMutationAppliedError overwrites any union data inside the PostKeysIdRotate409JSONResponseBody as the provided MutationAppliedError
 func (t *PostKeysIdRotate409JSONResponseBody) FromMutationAppliedError(v MutationAppliedError) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergeMutationAppliedError performs a merge with any union data inside the PostKeysIdRotate409JSONResponseBody, using the provided MutationAppliedError
 func (t *PostKeysIdRotate409JSONResponseBody) MergeMutationAppliedError(v MutationAppliedError) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PostKeysIdRotate409JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PostKeysIdRotate409JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
+		return err
+	}
+	t.union = raw
+	return nil
 }
 
 // AsPatchToolsNameSettingsJSONBody0 returns the union data inside the PatchToolsNameSettingsJSONBody as a PatchToolsNameSettingsJSONBody0
@@ -7111,21 +6625,12 @@ func (t PatchToolsNameSettingsJSONBody) AsPatchToolsNameSettingsJSONBody0() (Pat
 
 // FromPatchToolsNameSettingsJSONBody0 overwrites any union data inside the PatchToolsNameSettingsJSONBody as the provided PatchToolsNameSettingsJSONBody0
 func (t *PatchToolsNameSettingsJSONBody) FromPatchToolsNameSettingsJSONBody0(v PatchToolsNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePatchToolsNameSettingsJSONBody0 performs a merge with any union data inside the PatchToolsNameSettingsJSONBody, using the provided PatchToolsNameSettingsJSONBody0
 func (t *PatchToolsNameSettingsJSONBody) MergePatchToolsNameSettingsJSONBody0(v PatchToolsNameSettingsJSONBody0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 // AsPatchToolsNameSettingsJSONBody1 returns the union data inside the PatchToolsNameSettingsJSONBody as a PatchToolsNameSettingsJSONBody1
@@ -7137,81 +6642,25 @@ func (t PatchToolsNameSettingsJSONBody) AsPatchToolsNameSettingsJSONBody1() (Pat
 
 // FromPatchToolsNameSettingsJSONBody1 overwrites any union data inside the PatchToolsNameSettingsJSONBody as the provided PatchToolsNameSettingsJSONBody1
 func (t *PatchToolsNameSettingsJSONBody) FromPatchToolsNameSettingsJSONBody1(v PatchToolsNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
+	return setUnionJSON(&t.union, v, "")
 }
 
 // MergePatchToolsNameSettingsJSONBody1 performs a merge with any union data inside the PatchToolsNameSettingsJSONBody, using the provided PatchToolsNameSettingsJSONBody1
 func (t *PatchToolsNameSettingsJSONBody) MergePatchToolsNameSettingsJSONBody1(v PatchToolsNameSettingsJSONBody1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
+	return mergeUnionJSON(&t.union, v, "")
 }
 
 func (t PatchToolsNameSettingsJSONBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
+	return marshalOwnedRawJSON(t.union)
 }
 
 func (t *PatchToolsNameSettingsJSONBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// Override default JSON handling for PatchHooksNameSettingsJSONBody to handle AdditionalProperties and union
-func (a *PatchHooksNameSettingsJSONBody) UnmarshalJSON(b []byte) error {
-	err := a.union.UnmarshalJSON(b)
-	if err != nil {
+	raw := t.union[:0:0]
+	if err := raw.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	object := make(map[string]json.RawMessage)
-	err = unmarshalJSONExact(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := unmarshalJSONExact(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
+	t.union = raw
 	return nil
-}
-
-// Override default JSON handling for PatchHooksNameSettingsJSONBody to handle AdditionalProperties and union
-func (a PatchHooksNameSettingsJSONBody) MarshalJSON() ([]byte, error) {
-	var err error
-	b, err := a.union.MarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	object := make(map[string]json.RawMessage)
-	if a.union != nil {
-		err = unmarshalJSONExact(b, &object)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
 }
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
@@ -7252,14 +6701,19 @@ func NewClient(server string, opts ...ClientOption) (*Client, error) {
 	}
 	// mutate client and add all optional params
 	for _, o := range opts {
+		if o == nil {
+			return nil, fmt.Errorf("client option is nil")
+		}
 		if err := o(&client); err != nil {
 			return nil, err
 		}
 	}
-	// ensure the server URL always has a trailing slash
-	if !strings.HasSuffix(client.Server, "/") {
-		client.Server += "/"
+	for i, editor := range client.RequestEditors {
+		if editor == nil {
+			return nil, fmt.Errorf("request editor at index %d is nil", i)
+		}
 	}
+	client.Server = normalizeClientServer(client.Server)
 	// create httpClient, if not already present
 	if client.Client == nil {
 		client.Client = newDefaultHTTPClient()
@@ -7280,6 +6734,9 @@ func WithHTTPClient(doer HttpRequestDoer) ClientOption {
 // called right before sending the request. This can be used to mutate the request.
 func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 	return func(c *Client) error {
+		if fn == nil {
+			return fmt.Errorf("request editor is nil")
+		}
 		c.RequestEditors = append(c.RequestEditors, fn)
 		return nil
 	}
@@ -8198,7 +7655,7 @@ type ClientInterface interface {
 //
 // Corresponds with POST /api/v1/admin/adjust (the `PostAdjust` operationId).
 func (c *Client) PostAdjustWithBody(ctx context.Context, params *PostAdjustParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostAdjustRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostAdjustRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8217,7 +7674,7 @@ func (c *Client) PostAdjustWithBody(ctx context.Context, params *PostAdjustParam
 //
 // Corresponds with POST /api/v1/admin/adjust (the `PostAdjust` operationId).
 func (c *Client) PostAdjust(ctx context.Context, params *PostAdjustParams, body PostAdjustJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostAdjustRequest(ctx, c.Server, params, body)
+	req, err := newPostAdjustRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8232,7 +7689,7 @@ func (c *Client) PostAdjust(ctx context.Context, params *PostAdjustParams, body 
 //
 // Corresponds with GET /api/v1/admin/admin-auth (the `GetAdminAuth` operationId).
 func (c *Client) GetAdminAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetAdminAuthRequest(ctx, c.Server)
+	req, err := newGetAdminAuthRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8249,7 +7706,7 @@ func (c *Client) GetAdminAuth(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with PUT /api/v1/admin/admin-auth (the `PutAdminAuth` operationId).
 func (c *Client) PutAdminAuthWithBody(ctx context.Context, params *PutAdminAuthParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutAdminAuthRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPutAdminAuthRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8266,7 +7723,7 @@ func (c *Client) PutAdminAuthWithBody(ctx context.Context, params *PutAdminAuthP
 //
 // Corresponds with PUT /api/v1/admin/admin-auth (the `PutAdminAuth` operationId).
 func (c *Client) PutAdminAuth(ctx context.Context, params *PutAdminAuthParams, body PutAdminAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutAdminAuthRequest(ctx, c.Server, params, body)
+	req, err := newPutAdminAuthRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8281,7 +7738,7 @@ func (c *Client) PutAdminAuth(ctx context.Context, params *PutAdminAuthParams, b
 //
 // Corresponds with GET /api/v1/admin/agents (the `GetAgents` operationId).
 func (c *Client) GetAgents(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetAgentsRequest(ctx, c.Server)
+	req, err := newGetAgentsRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8296,7 +7753,7 @@ func (c *Client) GetAgents(ctx context.Context, reqEditors ...RequestEditorFn) (
 //
 // Corresponds with DELETE /api/v1/admin/agents/{name} (the `DeleteAgentsName` operationId).
 func (c *Client) DeleteAgentsName(ctx context.Context, name string, params *DeleteAgentsNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newDeleteAgentsNameRequest(ctx, c.Server, name, params)
+	req, err := newDeleteAgentsNameRequest(ctx, normalizeClientServer(c.Server), name, params)
 	if err != nil {
 		return nil, err
 	}
@@ -8311,7 +7768,7 @@ func (c *Client) DeleteAgentsName(ctx context.Context, name string, params *Dele
 //
 // Corresponds with GET /api/v1/admin/agents/{name} (the `GetAgentsName` operationId).
 func (c *Client) GetAgentsName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetAgentsNameRequest(ctx, c.Server, name)
+	req, err := newGetAgentsNameRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -8328,7 +7785,7 @@ func (c *Client) GetAgentsName(ctx context.Context, name string, reqEditors ...R
 //
 // Corresponds with PUT /api/v1/admin/agents/{name} (the `PutAgentsName` operationId).
 func (c *Client) PutAgentsNameWithBody(ctx context.Context, name string, params *PutAgentsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutAgentsNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPutAgentsNameRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8345,7 +7802,7 @@ func (c *Client) PutAgentsNameWithBody(ctx context.Context, name string, params 
 //
 // Corresponds with PUT /api/v1/admin/agents/{name} (the `PutAgentsName` operationId).
 func (c *Client) PutAgentsName(ctx context.Context, name string, params *PutAgentsNameParams, body PutAgentsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutAgentsNameRequest(ctx, c.Server, name, params, body)
+	req, err := newPutAgentsNameRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8362,7 +7819,7 @@ func (c *Client) PutAgentsName(ctx context.Context, name string, params *PutAgen
 //
 // Corresponds with POST /api/v1/admin/agents/{name}/approve (the `PostAgentsNameApprove` operationId).
 func (c *Client) PostAgentsNameApproveWithBody(ctx context.Context, name string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostAgentsNameApproveRequestWithBody(ctx, c.Server, name, contentType, body)
+	req, err := newPostAgentsNameApproveRequestWithBody(ctx, normalizeClientServer(c.Server), name, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8379,7 +7836,7 @@ func (c *Client) PostAgentsNameApproveWithBody(ctx context.Context, name string,
 //
 // Corresponds with POST /api/v1/admin/agents/{name}/approve (the `PostAgentsNameApprove` operationId).
 func (c *Client) PostAgentsNameApprove(ctx context.Context, name string, body PostAgentsNameApproveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostAgentsNameApproveRequest(ctx, c.Server, name, body)
+	req, err := newPostAgentsNameApproveRequest(ctx, normalizeClientServer(c.Server), name, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8394,7 +7851,7 @@ func (c *Client) PostAgentsNameApprove(ctx context.Context, name string, body Po
 //
 // Corresponds with POST /api/v1/admin/agents/{name}/connect (the `PostAgentsNameConnect` operationId).
 func (c *Client) PostAgentsNameConnect(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostAgentsNameConnectRequest(ctx, c.Server, name)
+	req, err := newPostAgentsNameConnectRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -8411,7 +7868,7 @@ func (c *Client) PostAgentsNameConnect(ctx context.Context, name string, reqEdit
 //
 // Corresponds with PATCH /api/v1/admin/agents/{name}/settings (the `PatchAgentsNameSettings` operationId).
 func (c *Client) PatchAgentsNameSettingsWithBody(ctx context.Context, name string, params *PatchAgentsNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchAgentsNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPatchAgentsNameSettingsRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8428,7 +7885,7 @@ func (c *Client) PatchAgentsNameSettingsWithBody(ctx context.Context, name strin
 //
 // Corresponds with PATCH /api/v1/admin/agents/{name}/settings (the `PatchAgentsNameSettings` operationId).
 func (c *Client) PatchAgentsNameSettings(ctx context.Context, name string, params *PatchAgentsNameSettingsParams, body PatchAgentsNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchAgentsNameSettingsRequest(ctx, c.Server, name, params, body)
+	req, err := newPatchAgentsNameSettingsRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8443,7 +7900,7 @@ func (c *Client) PatchAgentsNameSettings(ctx context.Context, name string, param
 //
 // Corresponds with GET /api/v1/admin/audit (the `GetAudit` operationId).
 func (c *Client) GetAudit(ctx context.Context, params *GetAuditParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetAuditRequest(ctx, c.Server, params)
+	req, err := newGetAuditRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -8460,7 +7917,7 @@ func (c *Client) GetAudit(ctx context.Context, params *GetAuditParams, reqEditor
 //
 // Corresponds with GET /api/v1/admin/audit/head (the `GetAuditHead` operationId).
 func (c *Client) GetAuditHead(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetAuditHeadRequest(ctx, c.Server)
+	req, err := newGetAuditHeadRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8477,7 +7934,7 @@ func (c *Client) GetAuditHead(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with GET /api/v1/admin/audit/keys (the `GetAuditKeys` operationId).
 func (c *Client) GetAuditKeys(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetAuditKeysRequest(ctx, c.Server)
+	req, err := newGetAuditKeysRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8494,7 +7951,7 @@ func (c *Client) GetAuditKeys(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with GET /api/v1/admin/audit/range (the `GetAuditRange` operationId).
 func (c *Client) GetAuditRange(ctx context.Context, params *GetAuditRangeParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetAuditRangeRequest(ctx, c.Server, params)
+	req, err := newGetAuditRangeRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -8509,7 +7966,7 @@ func (c *Client) GetAuditRange(ctx context.Context, params *GetAuditRangeParams,
 //
 // Corresponds with GET /api/v1/admin/auth (the `GetAuth` operationId).
 func (c *Client) GetAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetAuthRequest(ctx, c.Server)
+	req, err := newGetAuthRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8526,7 +7983,7 @@ func (c *Client) GetAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*h
 //
 // Corresponds with POST /api/v1/admin/auth/cache/flush (the `PostAuthCacheFlush` operationId).
 func (c *Client) PostAuthCacheFlushWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostAuthCacheFlushRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostAuthCacheFlushRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8543,7 +8000,7 @@ func (c *Client) PostAuthCacheFlushWithBody(ctx context.Context, contentType str
 //
 // Corresponds with POST /api/v1/admin/auth/cache/flush (the `PostAuthCacheFlush` operationId).
 func (c *Client) PostAuthCacheFlush(ctx context.Context, body PostAuthCacheFlushJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostAuthCacheFlushRequest(ctx, c.Server, body)
+	req, err := newPostAuthCacheFlushRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -8560,7 +8017,7 @@ func (c *Client) PostAuthCacheFlush(ctx context.Context, body PostAuthCacheFlush
 //
 // Corresponds with POST /api/v1/admin/chain-break (the `PostChainBreak` operationId).
 func (c *Client) PostChainBreak(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostChainBreakRequest(ctx, c.Server)
+	req, err := newPostChainBreakRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8579,7 +8036,7 @@ func (c *Client) PostChainBreak(ctx context.Context, reqEditors ...RequestEditor
 //
 // Corresponds with POST /api/v1/admin/commit-upgrade (the `PostCommitUpgrade` operationId).
 func (c *Client) PostCommitUpgradeWithBody(ctx context.Context, params *PostCommitUpgradeParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostCommitUpgradeRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostCommitUpgradeRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8598,7 +8055,7 @@ func (c *Client) PostCommitUpgradeWithBody(ctx context.Context, params *PostComm
 //
 // Corresponds with POST /api/v1/admin/commit-upgrade (the `PostCommitUpgrade` operationId).
 func (c *Client) PostCommitUpgrade(ctx context.Context, params *PostCommitUpgradeParams, body PostCommitUpgradeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostCommitUpgradeRequest(ctx, c.Server, params, body)
+	req, err := newPostCommitUpgradeRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8613,7 +8070,7 @@ func (c *Client) PostCommitUpgrade(ctx context.Context, params *PostCommitUpgrad
 //
 // Corresponds with GET /api/v1/admin/config (the `GetConfig` operationId).
 func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetConfigRequest(ctx, c.Server)
+	req, err := newGetConfigRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8630,7 +8087,7 @@ func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (
 //
 // Corresponds with POST /api/v1/admin/config/apply (the `PostConfigApply` operationId).
 func (c *Client) PostConfigApplyWithBody(ctx context.Context, params *PostConfigApplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostConfigApplyRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostConfigApplyRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8647,7 +8104,7 @@ func (c *Client) PostConfigApplyWithBody(ctx context.Context, params *PostConfig
 //
 // Corresponds with POST /api/v1/admin/config/apply (the `PostConfigApply` operationId).
 func (c *Client) PostConfigApply(ctx context.Context, params *PostConfigApplyParams, body PostConfigApplyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostConfigApplyRequest(ctx, c.Server, params, body)
+	req, err := newPostConfigApplyRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8662,7 +8119,7 @@ func (c *Client) PostConfigApply(ctx context.Context, params *PostConfigApplyPar
 //
 // Corresponds with GET /api/v1/admin/config/diff (the `GetConfigDiff` operationId).
 func (c *Client) GetConfigDiff(ctx context.Context, params *GetConfigDiffParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetConfigDiffRequest(ctx, c.Server, params)
+	req, err := newGetConfigDiffRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -8677,7 +8134,7 @@ func (c *Client) GetConfigDiff(ctx context.Context, params *GetConfigDiffParams,
 //
 // Corresponds with POST /api/v1/admin/config/reload (the `PostConfigReload` operationId).
 func (c *Client) PostConfigReload(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostConfigReloadRequest(ctx, c.Server)
+	req, err := newPostConfigReloadRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8694,7 +8151,7 @@ func (c *Client) PostConfigReload(ctx context.Context, reqEditors ...RequestEdit
 //
 // Corresponds with POST /api/v1/admin/config/rollback (the `PostConfigRollback` operationId).
 func (c *Client) PostConfigRollbackWithBody(ctx context.Context, params *PostConfigRollbackParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostConfigRollbackRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostConfigRollbackRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8711,7 +8168,7 @@ func (c *Client) PostConfigRollbackWithBody(ctx context.Context, params *PostCon
 //
 // Corresponds with POST /api/v1/admin/config/rollback (the `PostConfigRollback` operationId).
 func (c *Client) PostConfigRollback(ctx context.Context, params *PostConfigRollbackParams, body PostConfigRollbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostConfigRollbackRequest(ctx, c.Server, params, body)
+	req, err := newPostConfigRollbackRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8726,7 +8183,7 @@ func (c *Client) PostConfigRollback(ctx context.Context, params *PostConfigRollb
 //
 // Corresponds with GET /api/v1/admin/config/settings (the `GetConfigSettings` operationId).
 func (c *Client) GetConfigSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetConfigSettingsRequest(ctx, c.Server)
+	req, err := newGetConfigSettingsRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8743,7 +8200,7 @@ func (c *Client) GetConfigSettings(ctx context.Context, reqEditors ...RequestEdi
 //
 // Corresponds with PUT /api/v1/admin/config/settings (the `PutConfigSettings` operationId).
 func (c *Client) PutConfigSettingsWithBody(ctx context.Context, params *PutConfigSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutConfigSettingsRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPutConfigSettingsRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8760,7 +8217,7 @@ func (c *Client) PutConfigSettingsWithBody(ctx context.Context, params *PutConfi
 //
 // Corresponds with PUT /api/v1/admin/config/settings (the `PutConfigSettings` operationId).
 func (c *Client) PutConfigSettings(ctx context.Context, params *PutConfigSettingsParams, body PutConfigSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutConfigSettingsRequest(ctx, c.Server, params, body)
+	req, err := newPutConfigSettingsRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8777,7 +8234,7 @@ func (c *Client) PutConfigSettings(ctx context.Context, params *PutConfigSetting
 //
 // Corresponds with POST /api/v1/admin/config/validate (the `PostConfigValidate` operationId).
 func (c *Client) PostConfigValidateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostConfigValidateRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostConfigValidateRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8794,7 +8251,7 @@ func (c *Client) PostConfigValidateWithBody(ctx context.Context, contentType str
 //
 // Corresponds with POST /api/v1/admin/config/validate (the `PostConfigValidate` operationId).
 func (c *Client) PostConfigValidate(ctx context.Context, body PostConfigValidateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostConfigValidateRequest(ctx, c.Server, body)
+	req, err := newPostConfigValidateRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -8809,7 +8266,7 @@ func (c *Client) PostConfigValidate(ctx context.Context, body PostConfigValidate
 //
 // Corresponds with GET /api/v1/admin/config/versions (the `GetConfigVersions` operationId).
 func (c *Client) GetConfigVersions(ctx context.Context, params *GetConfigVersionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetConfigVersionsRequest(ctx, c.Server, params)
+	req, err := newGetConfigVersionsRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -8824,7 +8281,7 @@ func (c *Client) GetConfigVersions(ctx context.Context, params *GetConfigVersion
 //
 // Corresponds with GET /api/v1/admin/config/versions/{v} (the `GetConfigVersionsV` operationId).
 func (c *Client) GetConfigVersionsV(ctx context.Context, v int, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetConfigVersionsVRequest(ctx, c.Server, v)
+	req, err := newGetConfigVersionsVRequest(ctx, normalizeClientServer(c.Server), v)
 	if err != nil {
 		return nil, err
 	}
@@ -8839,7 +8296,7 @@ func (c *Client) GetConfigVersionsV(ctx context.Context, v int, reqEditors ...Re
 //
 // Corresponds with GET /api/v1/admin/export (the `GetExport` operationId).
 func (c *Client) GetExport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetExportRequest(ctx, c.Server)
+	req, err := newGetExportRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -8854,7 +8311,7 @@ func (c *Client) GetExport(ctx context.Context, reqEditors ...RequestEditorFn) (
 //
 // Corresponds with DELETE /api/v1/admin/export/{name} (the `DeleteExportName` operationId).
 func (c *Client) DeleteExportName(ctx context.Context, name string, params *DeleteExportNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newDeleteExportNameRequest(ctx, c.Server, name, params)
+	req, err := newDeleteExportNameRequest(ctx, normalizeClientServer(c.Server), name, params)
 	if err != nil {
 		return nil, err
 	}
@@ -8869,7 +8326,7 @@ func (c *Client) DeleteExportName(ctx context.Context, name string, params *Dele
 //
 // Corresponds with GET /api/v1/admin/export/{name} (the `GetExportName` operationId).
 func (c *Client) GetExportName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetExportNameRequest(ctx, c.Server, name)
+	req, err := newGetExportNameRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -8886,7 +8343,7 @@ func (c *Client) GetExportName(ctx context.Context, name string, reqEditors ...R
 //
 // Corresponds with PUT /api/v1/admin/export/{name} (the `PutExportName` operationId).
 func (c *Client) PutExportNameWithBody(ctx context.Context, name string, params *PutExportNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutExportNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPutExportNameRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8903,7 +8360,7 @@ func (c *Client) PutExportNameWithBody(ctx context.Context, name string, params 
 //
 // Corresponds with PUT /api/v1/admin/export/{name} (the `PutExportName` operationId).
 func (c *Client) PutExportName(ctx context.Context, name string, params *PutExportNameParams, body PutExportNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutExportNameRequest(ctx, c.Server, name, params, body)
+	req, err := newPutExportNameRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8920,7 +8377,7 @@ func (c *Client) PutExportName(ctx context.Context, name string, params *PutExpo
 //
 // Corresponds with PATCH /api/v1/admin/export/{name}/settings (the `PatchExportNameSettings` operationId).
 func (c *Client) PatchExportNameSettingsWithBody(ctx context.Context, name string, params *PatchExportNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchExportNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPatchExportNameSettingsRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8937,7 +8394,7 @@ func (c *Client) PatchExportNameSettingsWithBody(ctx context.Context, name strin
 //
 // Corresponds with PATCH /api/v1/admin/export/{name}/settings (the `PatchExportNameSettings` operationId).
 func (c *Client) PatchExportNameSettings(ctx context.Context, name string, params *PatchExportNameSettingsParams, body PatchExportNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchExportNameSettingsRequest(ctx, c.Server, name, params, body)
+	req, err := newPatchExportNameSettingsRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8952,7 +8409,7 @@ func (c *Client) PatchExportNameSettings(ctx context.Context, name string, param
 //
 // Corresponds with GET /api/v1/admin/groups (the `GetGroups` operationId).
 func (c *Client) GetGroups(ctx context.Context, params *GetGroupsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetGroupsRequest(ctx, c.Server, params)
+	req, err := newGetGroupsRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -8969,7 +8426,7 @@ func (c *Client) GetGroups(ctx context.Context, params *GetGroupsParams, reqEdit
 //
 // Corresponds with POST /api/v1/admin/groups (the `PostGroups` operationId).
 func (c *Client) PostGroupsWithBody(ctx context.Context, params *PostGroupsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostGroupsRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostGroupsRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8986,7 +8443,7 @@ func (c *Client) PostGroupsWithBody(ctx context.Context, params *PostGroupsParam
 //
 // Corresponds with POST /api/v1/admin/groups (the `PostGroups` operationId).
 func (c *Client) PostGroups(ctx context.Context, params *PostGroupsParams, body PostGroupsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostGroupsRequest(ctx, c.Server, params, body)
+	req, err := newPostGroupsRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9001,7 +8458,7 @@ func (c *Client) PostGroups(ctx context.Context, params *PostGroupsParams, body 
 //
 // Corresponds with DELETE /api/v1/admin/groups/{name} (the `DeleteGroupsName` operationId).
 func (c *Client) DeleteGroupsName(ctx context.Context, name string, params *DeleteGroupsNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newDeleteGroupsNameRequest(ctx, c.Server, name, params)
+	req, err := newDeleteGroupsNameRequest(ctx, normalizeClientServer(c.Server), name, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9016,7 +8473,7 @@ func (c *Client) DeleteGroupsName(ctx context.Context, name string, params *Dele
 //
 // Corresponds with GET /api/v1/admin/groups/{name} (the `GetGroupsName` operationId).
 func (c *Client) GetGroupsName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetGroupsNameRequest(ctx, c.Server, name)
+	req, err := newGetGroupsNameRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -9033,7 +8490,7 @@ func (c *Client) GetGroupsName(ctx context.Context, name string, reqEditors ...R
 //
 // Corresponds with PATCH /api/v1/admin/groups/{name} (the `PatchGroupsName` operationId).
 func (c *Client) PatchGroupsNameWithBody(ctx context.Context, name string, params *PatchGroupsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchGroupsNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPatchGroupsNameRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9050,7 +8507,7 @@ func (c *Client) PatchGroupsNameWithBody(ctx context.Context, name string, param
 //
 // Corresponds with PATCH /api/v1/admin/groups/{name} (the `PatchGroupsName` operationId).
 func (c *Client) PatchGroupsName(ctx context.Context, name string, params *PatchGroupsNameParams, body PatchGroupsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchGroupsNameRequest(ctx, c.Server, name, params, body)
+	req, err := newPatchGroupsNameRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9067,7 +8524,7 @@ func (c *Client) PatchGroupsName(ctx context.Context, name string, params *Patch
 //
 // Corresponds with PUT /api/v1/admin/groups/{name} (the `PutGroupsName` operationId).
 func (c *Client) PutGroupsNameWithBody(ctx context.Context, name string, params *PutGroupsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutGroupsNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPutGroupsNameRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9084,7 +8541,7 @@ func (c *Client) PutGroupsNameWithBody(ctx context.Context, name string, params 
 //
 // Corresponds with PUT /api/v1/admin/groups/{name} (the `PutGroupsName` operationId).
 func (c *Client) PutGroupsName(ctx context.Context, name string, params *PutGroupsNameParams, body PutGroupsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutGroupsNameRequest(ctx, c.Server, name, params, body)
+	req, err := newPutGroupsNameRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9099,7 +8556,7 @@ func (c *Client) PutGroupsName(ctx context.Context, name string, params *PutGrou
 //
 // Corresponds with GET /api/v1/admin/groups/{name}/usage (the `GetGroupsNameUsage` operationId).
 func (c *Client) GetGroupsNameUsage(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetGroupsNameUsageRequest(ctx, c.Server, name)
+	req, err := newGetGroupsNameUsageRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -9114,7 +8571,7 @@ func (c *Client) GetGroupsNameUsage(ctx context.Context, name string, reqEditors
 //
 // Corresponds with GET /api/v1/admin/hooks (the `GetHooks` operationId).
 func (c *Client) GetHooks(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetHooksRequest(ctx, c.Server)
+	req, err := newGetHooksRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9131,7 +8588,7 @@ func (c *Client) GetHooks(ctx context.Context, reqEditors ...RequestEditorFn) (*
 //
 // Corresponds with POST /api/v1/admin/hooks (the `PostHooks` operationId).
 func (c *Client) PostHooksWithBody(ctx context.Context, params *PostHooksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostHooksRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostHooksRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9148,7 +8605,7 @@ func (c *Client) PostHooksWithBody(ctx context.Context, params *PostHooksParams,
 //
 // Corresponds with POST /api/v1/admin/hooks (the `PostHooks` operationId).
 func (c *Client) PostHooks(ctx context.Context, params *PostHooksParams, body PostHooksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostHooksRequest(ctx, c.Server, params, body)
+	req, err := newPostHooksRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9163,7 +8620,7 @@ func (c *Client) PostHooks(ctx context.Context, params *PostHooksParams, body Po
 //
 // Corresponds with DELETE /api/v1/admin/hooks/{name} (the `DeleteHooksName` operationId).
 func (c *Client) DeleteHooksName(ctx context.Context, name string, params *DeleteHooksNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newDeleteHooksNameRequest(ctx, c.Server, name, params)
+	req, err := newDeleteHooksNameRequest(ctx, normalizeClientServer(c.Server), name, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9178,7 +8635,7 @@ func (c *Client) DeleteHooksName(ctx context.Context, name string, params *Delet
 //
 // Corresponds with GET /api/v1/admin/hooks/{name} (the `GetHooksName` operationId).
 func (c *Client) GetHooksName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetHooksNameRequest(ctx, c.Server, name)
+	req, err := newGetHooksNameRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -9195,7 +8652,7 @@ func (c *Client) GetHooksName(ctx context.Context, name string, reqEditors ...Re
 //
 // Corresponds with PUT /api/v1/admin/hooks/{name} (the `PutHooksName` operationId).
 func (c *Client) PutHooksNameWithBody(ctx context.Context, name string, params *PutHooksNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutHooksNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPutHooksNameRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9212,7 +8669,7 @@ func (c *Client) PutHooksNameWithBody(ctx context.Context, name string, params *
 //
 // Corresponds with PUT /api/v1/admin/hooks/{name} (the `PutHooksName` operationId).
 func (c *Client) PutHooksName(ctx context.Context, name string, params *PutHooksNameParams, body PutHooksNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutHooksNameRequest(ctx, c.Server, name, params, body)
+	req, err := newPutHooksNameRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9227,7 +8684,7 @@ func (c *Client) PutHooksName(ctx context.Context, name string, params *PutHooks
 //
 // Corresponds with GET /api/v1/admin/hooks/{name}/health (the `GetHooksNameHealth` operationId).
 func (c *Client) GetHooksNameHealth(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetHooksNameHealthRequest(ctx, c.Server, name)
+	req, err := newGetHooksNameHealthRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -9242,7 +8699,7 @@ func (c *Client) GetHooksNameHealth(ctx context.Context, name string, reqEditors
 //
 // Corresponds with GET /api/v1/admin/hooks/{name}/schema (the `GetHooksNameSchema` operationId).
 func (c *Client) GetHooksNameSchema(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetHooksNameSchemaRequest(ctx, c.Server, name)
+	req, err := newGetHooksNameSchemaRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -9259,7 +8716,7 @@ func (c *Client) GetHooksNameSchema(ctx context.Context, name string, reqEditors
 //
 // Corresponds with PATCH /api/v1/admin/hooks/{name}/settings (the `PatchHooksNameSettings` operationId).
 func (c *Client) PatchHooksNameSettingsWithBody(ctx context.Context, name string, params *PatchHooksNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchHooksNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPatchHooksNameSettingsRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9276,7 +8733,7 @@ func (c *Client) PatchHooksNameSettingsWithBody(ctx context.Context, name string
 //
 // Corresponds with PATCH /api/v1/admin/hooks/{name}/settings (the `PatchHooksNameSettings` operationId).
 func (c *Client) PatchHooksNameSettings(ctx context.Context, name string, params *PatchHooksNameSettingsParams, body PatchHooksNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchHooksNameSettingsRequest(ctx, c.Server, name, params, body)
+	req, err := newPatchHooksNameSettingsRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9291,7 +8748,7 @@ func (c *Client) PatchHooksNameSettings(ctx context.Context, name string, params
 //
 // Corresponds with GET /api/v1/admin/hooks/{name}/status (the `GetHooksNameStatus` operationId).
 func (c *Client) GetHooksNameStatus(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetHooksNameStatusRequest(ctx, c.Server, name)
+	req, err := newGetHooksNameStatusRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -9306,7 +8763,7 @@ func (c *Client) GetHooksNameStatus(ctx context.Context, name string, reqEditors
 //
 // Corresponds with GET /api/v1/admin/identity-providers (the `GetIdentityProviders` operationId).
 func (c *Client) GetIdentityProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetIdentityProvidersRequest(ctx, c.Server)
+	req, err := newGetIdentityProvidersRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9321,7 +8778,7 @@ func (c *Client) GetIdentityProviders(ctx context.Context, reqEditors ...Request
 //
 // Corresponds with DELETE /api/v1/admin/identity-providers/{name} (the `DeleteIdentityProvidersName` operationId).
 func (c *Client) DeleteIdentityProvidersName(ctx context.Context, name string, params *DeleteIdentityProvidersNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newDeleteIdentityProvidersNameRequest(ctx, c.Server, name, params)
+	req, err := newDeleteIdentityProvidersNameRequest(ctx, normalizeClientServer(c.Server), name, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9336,7 +8793,7 @@ func (c *Client) DeleteIdentityProvidersName(ctx context.Context, name string, p
 //
 // Corresponds with GET /api/v1/admin/identity-providers/{name} (the `GetIdentityProvidersName` operationId).
 func (c *Client) GetIdentityProvidersName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetIdentityProvidersNameRequest(ctx, c.Server, name)
+	req, err := newGetIdentityProvidersNameRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -9353,7 +8810,7 @@ func (c *Client) GetIdentityProvidersName(ctx context.Context, name string, reqE
 //
 // Corresponds with PUT /api/v1/admin/identity-providers/{name} (the `PutIdentityProvidersName` operationId).
 func (c *Client) PutIdentityProvidersNameWithBody(ctx context.Context, name string, params *PutIdentityProvidersNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutIdentityProvidersNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPutIdentityProvidersNameRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9370,7 +8827,7 @@ func (c *Client) PutIdentityProvidersNameWithBody(ctx context.Context, name stri
 //
 // Corresponds with PUT /api/v1/admin/identity-providers/{name} (the `PutIdentityProvidersName` operationId).
 func (c *Client) PutIdentityProvidersName(ctx context.Context, name string, params *PutIdentityProvidersNameParams, body PutIdentityProvidersNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutIdentityProvidersNameRequest(ctx, c.Server, name, params, body)
+	req, err := newPutIdentityProvidersNameRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9387,7 +8844,7 @@ func (c *Client) PutIdentityProvidersName(ctx context.Context, name string, para
 //
 // Corresponds with PATCH /api/v1/admin/identity-providers/{name}/settings (the `PatchIdentityProvidersNameSettings` operationId).
 func (c *Client) PatchIdentityProvidersNameSettingsWithBody(ctx context.Context, name string, params *PatchIdentityProvidersNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchIdentityProvidersNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPatchIdentityProvidersNameSettingsRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9404,7 +8861,7 @@ func (c *Client) PatchIdentityProvidersNameSettingsWithBody(ctx context.Context,
 //
 // Corresponds with PATCH /api/v1/admin/identity-providers/{name}/settings (the `PatchIdentityProvidersNameSettings` operationId).
 func (c *Client) PatchIdentityProvidersNameSettings(ctx context.Context, name string, params *PatchIdentityProvidersNameSettingsParams, body PatchIdentityProvidersNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchIdentityProvidersNameSettingsRequest(ctx, c.Server, name, params, body)
+	req, err := newPatchIdentityProvidersNameSettingsRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9419,7 +8876,7 @@ func (c *Client) PatchIdentityProvidersNameSettings(ctx context.Context, name st
 //
 // Corresponds with GET /api/v1/admin/info (the `GetInfo` operationId).
 func (c *Client) GetInfo(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetInfoRequest(ctx, c.Server)
+	req, err := newGetInfoRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9434,7 +8891,7 @@ func (c *Client) GetInfo(ctx context.Context, reqEditors ...RequestEditorFn) (*h
 //
 // Corresponds with GET /api/v1/admin/keys (the `GetKeys` operationId).
 func (c *Client) GetKeys(ctx context.Context, params *GetKeysParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetKeysRequest(ctx, c.Server, params)
+	req, err := newGetKeysRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -9451,7 +8908,7 @@ func (c *Client) GetKeys(ctx context.Context, params *GetKeysParams, reqEditors 
 //
 // Corresponds with POST /api/v1/admin/keys (the `PostKeys` operationId).
 func (c *Client) PostKeysWithBody(ctx context.Context, params *PostKeysParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostKeysRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostKeysRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9468,7 +8925,7 @@ func (c *Client) PostKeysWithBody(ctx context.Context, params *PostKeysParams, c
 //
 // Corresponds with POST /api/v1/admin/keys (the `PostKeys` operationId).
 func (c *Client) PostKeys(ctx context.Context, params *PostKeysParams, body PostKeysJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostKeysRequest(ctx, c.Server, params, body)
+	req, err := newPostKeysRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9483,7 +8940,7 @@ func (c *Client) PostKeys(ctx context.Context, params *PostKeysParams, body Post
 //
 // Corresponds with DELETE /api/v1/admin/keys/{id} (the `DeleteKeysId` operationId).
 func (c *Client) DeleteKeysId(ctx context.Context, id string, params *DeleteKeysIdParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newDeleteKeysIdRequest(ctx, c.Server, id, params)
+	req, err := newDeleteKeysIdRequest(ctx, normalizeClientServer(c.Server), id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9498,7 +8955,7 @@ func (c *Client) DeleteKeysId(ctx context.Context, id string, params *DeleteKeys
 //
 // Corresponds with GET /api/v1/admin/keys/{id} (the `GetKeysId` operationId).
 func (c *Client) GetKeysId(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetKeysIdRequest(ctx, c.Server, id)
+	req, err := newGetKeysIdRequest(ctx, normalizeClientServer(c.Server), id)
 	if err != nil {
 		return nil, err
 	}
@@ -9515,7 +8972,7 @@ func (c *Client) GetKeysId(ctx context.Context, id string, reqEditors ...Request
 //
 // Corresponds with PATCH /api/v1/admin/keys/{id} (the `PatchKeysId` operationId).
 func (c *Client) PatchKeysIdWithBody(ctx context.Context, id string, params *PatchKeysIdParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchKeysIdRequestWithBody(ctx, c.Server, id, params, contentType, body)
+	req, err := newPatchKeysIdRequestWithBody(ctx, normalizeClientServer(c.Server), id, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9532,7 +8989,7 @@ func (c *Client) PatchKeysIdWithBody(ctx context.Context, id string, params *Pat
 //
 // Corresponds with PATCH /api/v1/admin/keys/{id} (the `PatchKeysId` operationId).
 func (c *Client) PatchKeysId(ctx context.Context, id string, params *PatchKeysIdParams, body PatchKeysIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchKeysIdRequest(ctx, c.Server, id, params, body)
+	req, err := newPatchKeysIdRequest(ctx, normalizeClientServer(c.Server), id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9547,7 +9004,7 @@ func (c *Client) PatchKeysId(ctx context.Context, id string, params *PatchKeysId
 //
 // Corresponds with POST /api/v1/admin/keys/{id}/revoke (the `PostKeysIdRevoke` operationId).
 func (c *Client) PostKeysIdRevoke(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostKeysIdRevokeRequest(ctx, c.Server, id)
+	req, err := newPostKeysIdRevokeRequest(ctx, normalizeClientServer(c.Server), id)
 	if err != nil {
 		return nil, err
 	}
@@ -9562,7 +9019,7 @@ func (c *Client) PostKeysIdRevoke(ctx context.Context, id string, reqEditors ...
 //
 // Corresponds with POST /api/v1/admin/keys/{id}/rotate (the `PostKeysIdRotate` operationId).
 func (c *Client) PostKeysIdRotate(ctx context.Context, id string, params *PostKeysIdRotateParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostKeysIdRotateRequest(ctx, c.Server, id, params)
+	req, err := newPostKeysIdRotateRequest(ctx, normalizeClientServer(c.Server), id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9577,7 +9034,7 @@ func (c *Client) PostKeysIdRotate(ctx context.Context, id string, params *PostKe
 //
 // Corresponds with GET /api/v1/admin/keys/{id}/usage (the `GetKeysIdUsage` operationId).
 func (c *Client) GetKeysIdUsage(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetKeysIdUsageRequest(ctx, c.Server, id)
+	req, err := newGetKeysIdUsageRequest(ctx, normalizeClientServer(c.Server), id)
 	if err != nil {
 		return nil, err
 	}
@@ -9596,7 +9053,7 @@ func (c *Client) GetKeysIdUsage(ctx context.Context, id string, reqEditors ...Re
 //
 // Corresponds with POST /api/v1/admin/ledger/amend-rate-history (the `PostLedgerAmendRateHistory` operationId).
 func (c *Client) PostLedgerAmendRateHistoryWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostLedgerAmendRateHistoryRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostLedgerAmendRateHistoryRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9615,7 +9072,7 @@ func (c *Client) PostLedgerAmendRateHistoryWithBody(ctx context.Context, content
 //
 // Corresponds with POST /api/v1/admin/ledger/amend-rate-history (the `PostLedgerAmendRateHistory` operationId).
 func (c *Client) PostLedgerAmendRateHistory(ctx context.Context, body PostLedgerAmendRateHistoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostLedgerAmendRateHistoryRequest(ctx, c.Server, body)
+	req, err := newPostLedgerAmendRateHistoryRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -9632,7 +9089,7 @@ func (c *Client) PostLedgerAmendRateHistory(ctx context.Context, body PostLedger
 //
 // Corresponds with GET /api/v1/admin/ledger/checkpoints (the `GetLedgerCheckpoints` operationId).
 func (c *Client) GetLedgerCheckpoints(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetLedgerCheckpointsRequest(ctx, c.Server)
+	req, err := newGetLedgerCheckpointsRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9649,7 +9106,7 @@ func (c *Client) GetLedgerCheckpoints(ctx context.Context, reqEditors ...Request
 //
 // Corresponds with GET /api/v1/admin/ledger/migration (the `GetLedgerMigration` operationId).
 func (c *Client) GetLedgerMigration(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetLedgerMigrationRequest(ctx, c.Server)
+	req, err := newGetLedgerMigrationRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9666,7 +9123,7 @@ func (c *Client) GetLedgerMigration(ctx context.Context, reqEditors ...RequestEd
 //
 // Corresponds with GET /api/v1/admin/ledger/openapi.json (the `GetLedgerOpenapiJson` operationId).
 func (c *Client) GetLedgerOpenapiJson(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetLedgerOpenapiJsonRequest(ctx, c.Server)
+	req, err := newGetLedgerOpenapiJsonRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9683,7 +9140,7 @@ func (c *Client) GetLedgerOpenapiJson(ctx context.Context, reqEditors ...Request
 //
 // Corresponds with GET /api/v1/admin/ledger/reconciliation (the `GetLedgerReconciliation` operationId).
 func (c *Client) GetLedgerReconciliation(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetLedgerReconciliationRequest(ctx, c.Server)
+	req, err := newGetLedgerReconciliationRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9702,7 +9159,7 @@ func (c *Client) GetLedgerReconciliation(ctx context.Context, reqEditors ...Requ
 //
 // Corresponds with POST /api/v1/admin/ledger/recovery/list (the `PostLedgerRecoveryList` operationId).
 func (c *Client) PostLedgerRecoveryListWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostLedgerRecoveryListRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostLedgerRecoveryListRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9721,7 +9178,7 @@ func (c *Client) PostLedgerRecoveryListWithBody(ctx context.Context, contentType
 //
 // Corresponds with POST /api/v1/admin/ledger/recovery/list (the `PostLedgerRecoveryList` operationId).
 func (c *Client) PostLedgerRecoveryList(ctx context.Context, body PostLedgerRecoveryListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostLedgerRecoveryListRequest(ctx, c.Server, body)
+	req, err := newPostLedgerRecoveryListRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -9740,7 +9197,7 @@ func (c *Client) PostLedgerRecoveryList(ctx context.Context, body PostLedgerReco
 //
 // Corresponds with POST /api/v1/admin/ledger/recovery/resolve (the `PostLedgerRecoveryResolve` operationId).
 func (c *Client) PostLedgerRecoveryResolveWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostLedgerRecoveryResolveRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostLedgerRecoveryResolveRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9759,7 +9216,7 @@ func (c *Client) PostLedgerRecoveryResolveWithBody(ctx context.Context, contentT
 //
 // Corresponds with POST /api/v1/admin/ledger/recovery/resolve (the `PostLedgerRecoveryResolve` operationId).
 func (c *Client) PostLedgerRecoveryResolve(ctx context.Context, body PostLedgerRecoveryResolveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostLedgerRecoveryResolveRequest(ctx, c.Server, body)
+	req, err := newPostLedgerRecoveryResolveRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -9776,7 +9233,7 @@ func (c *Client) PostLedgerRecoveryResolve(ctx context.Context, body PostLedgerR
 //
 // Corresponds with GET /api/v1/admin/ledger/totals (the `GetLedgerTotals` operationId).
 func (c *Client) GetLedgerTotals(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetLedgerTotalsRequest(ctx, c.Server)
+	req, err := newGetLedgerTotalsRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9791,7 +9248,7 @@ func (c *Client) GetLedgerTotals(ctx context.Context, reqEditors ...RequestEdito
 //
 // Corresponds with GET /api/v1/admin/models (the `GetModels` operationId).
 func (c *Client) GetModels(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetModelsRequest(ctx, c.Server)
+	req, err := newGetModelsRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9806,7 +9263,7 @@ func (c *Client) GetModels(ctx context.Context, reqEditors ...RequestEditorFn) (
 //
 // Corresponds with GET /api/v1/admin/openapi.json (the `GetOpenapiJson` operationId).
 func (c *Client) GetOpenapiJson(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetOpenapiJsonRequest(ctx, c.Server)
+	req, err := newGetOpenapiJsonRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9821,7 +9278,7 @@ func (c *Client) GetOpenapiJson(ctx context.Context, reqEditors ...RequestEditor
 //
 // Corresponds with DELETE /api/v1/admin/overlay/{section} (the `DeleteOverlaySection` operationId).
 func (c *Client) DeleteOverlaySection(ctx context.Context, section DeleteOverlaySectionParamsSection, params *DeleteOverlaySectionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newDeleteOverlaySectionRequest(ctx, c.Server, section, params)
+	req, err := newDeleteOverlaySectionRequest(ctx, normalizeClientServer(c.Server), section, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9838,7 +9295,7 @@ func (c *Client) DeleteOverlaySection(ctx context.Context, section DeleteOverlay
 //
 // Corresponds with GET /api/v1/admin/plane-facts (the `GetPlaneFacts` operationId).
 func (c *Client) GetPlaneFacts(ctx context.Context, params *GetPlaneFactsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetPlaneFactsRequest(ctx, c.Server, params)
+	req, err := newGetPlaneFactsRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -9857,7 +9314,7 @@ func (c *Client) GetPlaneFacts(ctx context.Context, params *GetPlaneFactsParams,
 //
 // Corresponds with POST /api/v1/admin/plane-record-write (the `PostPlaneRecordWrite` operationId).
 func (c *Client) PostPlaneRecordWriteWithBody(ctx context.Context, params *PostPlaneRecordWriteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostPlaneRecordWriteRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostPlaneRecordWriteRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9876,7 +9333,7 @@ func (c *Client) PostPlaneRecordWriteWithBody(ctx context.Context, params *PostP
 //
 // Corresponds with POST /api/v1/admin/plane-record-write (the `PostPlaneRecordWrite` operationId).
 func (c *Client) PostPlaneRecordWrite(ctx context.Context, params *PostPlaneRecordWriteParams, body PostPlaneRecordWriteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostPlaneRecordWriteRequest(ctx, c.Server, params, body)
+	req, err := newPostPlaneRecordWriteRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9891,7 +9348,7 @@ func (c *Client) PostPlaneRecordWrite(ctx context.Context, params *PostPlaneReco
 //
 // Corresponds with GET /api/v1/admin/plugins (the `GetPlugins` operationId).
 func (c *Client) GetPlugins(ctx context.Context, params *GetPluginsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetPluginsRequest(ctx, c.Server, params)
+	req, err := newGetPluginsRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -9908,7 +9365,7 @@ func (c *Client) GetPlugins(ctx context.Context, params *GetPluginsParams, reqEd
 //
 // Corresponds with POST /api/v1/admin/plugins (the `PostPlugins` operationId).
 func (c *Client) PostPluginsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostPluginsRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostPluginsRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9925,7 +9382,7 @@ func (c *Client) PostPluginsWithBody(ctx context.Context, contentType string, bo
 //
 // Corresponds with POST /api/v1/admin/plugins (the `PostPlugins` operationId).
 func (c *Client) PostPlugins(ctx context.Context, body PostPluginsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostPluginsRequest(ctx, c.Server, body)
+	req, err := newPostPluginsRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -9942,7 +9399,7 @@ func (c *Client) PostPlugins(ctx context.Context, body PostPluginsJSONRequestBod
 //
 // Corresponds with POST /api/v1/admin/plugins/inspect (the `PostPluginsInspect` operationId).
 func (c *Client) PostPluginsInspectWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostPluginsInspectRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostPluginsInspectRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9959,7 +9416,7 @@ func (c *Client) PostPluginsInspectWithBody(ctx context.Context, contentType str
 //
 // Corresponds with POST /api/v1/admin/plugins/inspect (the `PostPluginsInspect` operationId).
 func (c *Client) PostPluginsInspect(ctx context.Context, body PostPluginsInspectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostPluginsInspectRequest(ctx, c.Server, body)
+	req, err := newPostPluginsInspectRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -9974,7 +9431,7 @@ func (c *Client) PostPluginsInspect(ctx context.Context, body PostPluginsInspect
 //
 // Corresponds with POST /api/v1/admin/plugins/reload (the `PostPluginsReload` operationId).
 func (c *Client) PostPluginsReload(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostPluginsReloadRequest(ctx, c.Server)
+	req, err := newPostPluginsReloadRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -9991,7 +9448,7 @@ func (c *Client) PostPluginsReload(ctx context.Context, reqEditors ...RequestEdi
 //
 // Corresponds with POST /api/v1/admin/plugins/rollback (the `PostPluginsRollback` operationId).
 func (c *Client) PostPluginsRollbackWithBody(ctx context.Context, params *PostPluginsRollbackParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostPluginsRollbackRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostPluginsRollbackRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10008,7 +9465,7 @@ func (c *Client) PostPluginsRollbackWithBody(ctx context.Context, params *PostPl
 //
 // Corresponds with POST /api/v1/admin/plugins/rollback (the `PostPluginsRollback` operationId).
 func (c *Client) PostPluginsRollback(ctx context.Context, params *PostPluginsRollbackParams, body PostPluginsRollbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostPluginsRollbackRequest(ctx, c.Server, params, body)
+	req, err := newPostPluginsRollbackRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10023,7 +9480,7 @@ func (c *Client) PostPluginsRollback(ctx context.Context, params *PostPluginsRol
 //
 // Corresponds with DELETE /api/v1/admin/plugins/{file} (the `DeletePluginsFile` operationId).
 func (c *Client) DeletePluginsFile(ctx context.Context, file string, params *DeletePluginsFileParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newDeletePluginsFileRequest(ctx, c.Server, file, params)
+	req, err := newDeletePluginsFileRequest(ctx, normalizeClientServer(c.Server), file, params)
 	if err != nil {
 		return nil, err
 	}
@@ -10038,7 +9495,7 @@ func (c *Client) DeletePluginsFile(ctx context.Context, file string, params *Del
 //
 // Corresponds with GET /api/v1/admin/plugins/{file}/schema (the `GetPluginsFileSchema` operationId).
 func (c *Client) GetPluginsFileSchema(ctx context.Context, file string, params *GetPluginsFileSchemaParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetPluginsFileSchemaRequest(ctx, c.Server, file, params)
+	req, err := newGetPluginsFileSchemaRequest(ctx, normalizeClientServer(c.Server), file, params)
 	if err != nil {
 		return nil, err
 	}
@@ -10053,7 +9510,7 @@ func (c *Client) GetPluginsFileSchema(ctx context.Context, file string, params *
 //
 // Corresponds with GET /api/v1/admin/pools (the `GetPools` operationId).
 func (c *Client) GetPools(ctx context.Context, params *GetPoolsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetPoolsRequest(ctx, c.Server, params)
+	req, err := newGetPoolsRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -10068,7 +9525,7 @@ func (c *Client) GetPools(ctx context.Context, params *GetPoolsParams, reqEditor
 //
 // Corresponds with GET /api/v1/admin/pools/{name} (the `GetPoolsName` operationId).
 func (c *Client) GetPoolsName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetPoolsNameRequest(ctx, c.Server, name)
+	req, err := newGetPoolsNameRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -10083,7 +9540,7 @@ func (c *Client) GetPoolsName(ctx context.Context, name string, reqEditors ...Re
 //
 // Corresponds with GET /api/v1/admin/providers (the `GetProviders` operationId).
 func (c *Client) GetProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetProvidersRequest(ctx, c.Server)
+	req, err := newGetProvidersRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -10100,7 +9557,7 @@ func (c *Client) GetProviders(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with POST /api/v1/admin/restart (the `PostRestart` operationId).
 func (c *Client) PostRestartWithBody(ctx context.Context, params *PostRestartParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostRestartRequestWithBody(ctx, c.Server, params, contentType, body)
+	req, err := newPostRestartRequestWithBody(ctx, normalizeClientServer(c.Server), params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10117,7 +9574,7 @@ func (c *Client) PostRestartWithBody(ctx context.Context, params *PostRestartPar
 //
 // Corresponds with POST /api/v1/admin/restart (the `PostRestart` operationId).
 func (c *Client) PostRestart(ctx context.Context, params *PostRestartParams, body PostRestartJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostRestartRequest(ctx, c.Server, params, body)
+	req, err := newPostRestartRequest(ctx, normalizeClientServer(c.Server), params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10132,7 +9589,7 @@ func (c *Client) PostRestart(ctx context.Context, params *PostRestartParams, bod
 //
 // Corresponds with POST /api/v1/admin/signing-key/rotate (the `PostSigningKeyRotate` operationId).
 func (c *Client) PostSigningKeyRotate(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostSigningKeyRotateRequest(ctx, c.Server)
+	req, err := newPostSigningKeyRotateRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -10151,7 +9608,7 @@ func (c *Client) PostSigningKeyRotate(ctx context.Context, reqEditors ...Request
 //
 // Corresponds with POST /api/v1/admin/store-restore (the `PostStoreRestore` operationId).
 func (c *Client) PostStoreRestoreWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostStoreRestoreRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostStoreRestoreRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10170,7 +9627,7 @@ func (c *Client) PostStoreRestoreWithBody(ctx context.Context, contentType strin
 //
 // Corresponds with POST /api/v1/admin/store-restore (the `PostStoreRestore` operationId).
 func (c *Client) PostStoreRestore(ctx context.Context, body PostStoreRestoreJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostStoreRestoreRequest(ctx, c.Server, body)
+	req, err := newPostStoreRestoreRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10187,7 +9644,7 @@ func (c *Client) PostStoreRestore(ctx context.Context, body PostStoreRestoreJSON
 //
 // Corresponds with GET /api/v1/admin/telemetry (the `GetTelemetry` operationId).
 func (c *Client) GetTelemetry(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetTelemetryRequest(ctx, c.Server)
+	req, err := newGetTelemetryRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -10202,7 +9659,7 @@ func (c *Client) GetTelemetry(ctx context.Context, reqEditors ...RequestEditorFn
 //
 // Corresponds with GET /api/v1/admin/tools (the `GetTools` operationId).
 func (c *Client) GetTools(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetToolsRequest(ctx, c.Server)
+	req, err := newGetToolsRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -10217,7 +9674,7 @@ func (c *Client) GetTools(ctx context.Context, reqEditors ...RequestEditorFn) (*
 //
 // Corresponds with DELETE /api/v1/admin/tools/{name} (the `DeleteToolsName` operationId).
 func (c *Client) DeleteToolsName(ctx context.Context, name string, params *DeleteToolsNameParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newDeleteToolsNameRequest(ctx, c.Server, name, params)
+	req, err := newDeleteToolsNameRequest(ctx, normalizeClientServer(c.Server), name, params)
 	if err != nil {
 		return nil, err
 	}
@@ -10232,7 +9689,7 @@ func (c *Client) DeleteToolsName(ctx context.Context, name string, params *Delet
 //
 // Corresponds with GET /api/v1/admin/tools/{name} (the `GetToolsName` operationId).
 func (c *Client) GetToolsName(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetToolsNameRequest(ctx, c.Server, name)
+	req, err := newGetToolsNameRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -10249,7 +9706,7 @@ func (c *Client) GetToolsName(ctx context.Context, name string, reqEditors ...Re
 //
 // Corresponds with PUT /api/v1/admin/tools/{name} (the `PutToolsName` operationId).
 func (c *Client) PutToolsNameWithBody(ctx context.Context, name string, params *PutToolsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutToolsNameRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPutToolsNameRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10266,7 +9723,7 @@ func (c *Client) PutToolsNameWithBody(ctx context.Context, name string, params *
 //
 // Corresponds with PUT /api/v1/admin/tools/{name} (the `PutToolsName` operationId).
 func (c *Client) PutToolsName(ctx context.Context, name string, params *PutToolsNameParams, body PutToolsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPutToolsNameRequest(ctx, c.Server, name, params, body)
+	req, err := newPutToolsNameRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10281,7 +9738,7 @@ func (c *Client) PutToolsName(ctx context.Context, name string, params *PutTools
 //
 // Corresponds with GET /api/v1/admin/tools/{name}/changes (the `GetToolsNameChanges` operationId).
 func (c *Client) GetToolsNameChanges(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetToolsNameChangesRequest(ctx, c.Server, name)
+	req, err := newGetToolsNameChangesRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -10296,7 +9753,7 @@ func (c *Client) GetToolsNameChanges(ctx context.Context, name string, reqEditor
 //
 // Corresponds with POST /api/v1/admin/tools/{name}/connect (the `PostToolsNameConnect` operationId).
 func (c *Client) PostToolsNameConnect(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostToolsNameConnectRequest(ctx, c.Server, name)
+	req, err := newPostToolsNameConnectRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -10311,7 +9768,7 @@ func (c *Client) PostToolsNameConnect(ctx context.Context, name string, reqEdito
 //
 // Corresponds with GET /api/v1/admin/tools/{name}/health (the `GetToolsNameHealth` operationId).
 func (c *Client) GetToolsNameHealth(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetToolsNameHealthRequest(ctx, c.Server, name)
+	req, err := newGetToolsNameHealthRequest(ctx, normalizeClientServer(c.Server), name)
 	if err != nil {
 		return nil, err
 	}
@@ -10328,7 +9785,7 @@ func (c *Client) GetToolsNameHealth(ctx context.Context, name string, reqEditors
 //
 // Corresponds with PATCH /api/v1/admin/tools/{name}/settings (the `PatchToolsNameSettings` operationId).
 func (c *Client) PatchToolsNameSettingsWithBody(ctx context.Context, name string, params *PatchToolsNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchToolsNameSettingsRequestWithBody(ctx, c.Server, name, params, contentType, body)
+	req, err := newPatchToolsNameSettingsRequestWithBody(ctx, normalizeClientServer(c.Server), name, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10345,7 +9802,7 @@ func (c *Client) PatchToolsNameSettingsWithBody(ctx context.Context, name string
 //
 // Corresponds with PATCH /api/v1/admin/tools/{name}/settings (the `PatchToolsNameSettings` operationId).
 func (c *Client) PatchToolsNameSettings(ctx context.Context, name string, params *PatchToolsNameSettingsParams, body PatchToolsNameSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPatchToolsNameSettingsRequest(ctx, c.Server, name, params, body)
+	req, err := newPatchToolsNameSettingsRequest(ctx, normalizeClientServer(c.Server), name, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10362,7 +9819,7 @@ func (c *Client) PatchToolsNameSettings(ctx context.Context, name string, params
 //
 // Corresponds with GET /api/v1/admin/trust (the `GetTrust` operationId).
 func (c *Client) GetTrust(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetTrustRequest(ctx, c.Server)
+	req, err := newGetTrustRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -10381,7 +9838,7 @@ func (c *Client) GetTrust(ctx context.Context, reqEditors ...RequestEditorFn) (*
 //
 // Corresponds with POST /api/v1/admin/trust/approve (the `PostTrustApprove` operationId).
 func (c *Client) PostTrustApproveWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostTrustApproveRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostTrustApproveRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10400,7 +9857,7 @@ func (c *Client) PostTrustApproveWithBody(ctx context.Context, contentType strin
 //
 // Corresponds with POST /api/v1/admin/trust/approve (the `PostTrustApprove` operationId).
 func (c *Client) PostTrustApprove(ctx context.Context, body PostTrustApproveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostTrustApproveRequest(ctx, c.Server, body)
+	req, err := newPostTrustApproveRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10419,7 +9876,7 @@ func (c *Client) PostTrustApprove(ctx context.Context, body PostTrustApproveJSON
 //
 // Corresponds with POST /api/v1/admin/trust/revoke (the `PostTrustRevoke` operationId).
 func (c *Client) PostTrustRevokeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostTrustRevokeRequestWithBody(ctx, c.Server, contentType, body)
+	req, err := newPostTrustRevokeRequestWithBody(ctx, normalizeClientServer(c.Server), contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10438,7 +9895,7 @@ func (c *Client) PostTrustRevokeWithBody(ctx context.Context, contentType string
 //
 // Corresponds with POST /api/v1/admin/trust/revoke (the `PostTrustRevoke` operationId).
 func (c *Client) PostTrustRevoke(ctx context.Context, body PostTrustRevokeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newPostTrustRevokeRequest(ctx, c.Server, body)
+	req, err := newPostTrustRevokeRequest(ctx, normalizeClientServer(c.Server), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10453,7 +9910,7 @@ func (c *Client) PostTrustRevoke(ctx context.Context, body PostTrustRevokeJSONRe
 //
 // Corresponds with GET /api/v1/admin/usage (the `GetUsage` operationId).
 func (c *Client) GetUsage(ctx context.Context, params *GetUsageParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetUsageRequest(ctx, c.Server, params)
+	req, err := newGetUsageRequest(ctx, normalizeClientServer(c.Server), params)
 	if err != nil {
 		return nil, err
 	}
@@ -10470,7 +9927,7 @@ func (c *Client) GetUsage(ctx context.Context, params *GetUsageParams, reqEditor
 //
 // Corresponds with GET /api/v1/admin/verify (the `GetVerify` operationId).
 func (c *Client) GetVerify(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := newGetVerifyRequest(ctx, c.Server)
+	req, err := newGetVerifyRequest(ctx, normalizeClientServer(c.Server))
 	if err != nil {
 		return nil, err
 	}
@@ -10487,6 +9944,11 @@ func NewPostAdjustRequest(server string, params *PostAdjustParams, body PostAdju
 }
 
 func newPostAdjustRequest(ctx context.Context, server string, params *PostAdjustParams, body PostAdjustJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -10575,6 +10037,11 @@ func NewPutAdminAuthRequest(server string, params *PutAdminAuthParams, body PutA
 }
 
 func newPutAdminAuthRequest(ctx context.Context, server string, params *PutAdminAuthParams, body PutAdminAuthJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -10752,6 +10219,11 @@ func NewPutAgentsNameRequest(server string, name string, params *PutAgentsNamePa
 }
 
 func newPutAgentsNameRequest(ctx context.Context, server string, name string, params *PutAgentsNameParams, body PutAgentsNameJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -10821,6 +10293,11 @@ func NewPostAgentsNameApproveRequest(server string, name string, body PostAgents
 }
 
 func newPostAgentsNameApproveRequest(ctx context.Context, server string, name string, body PostAgentsNameApproveJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -10912,6 +10389,11 @@ func NewPatchAgentsNameSettingsRequest(server string, name string, params *Patch
 }
 
 func newPatchAgentsNameSettingsRequest(ctx context.Context, server string, name string, params *PatchAgentsNameSettingsParams, body PatchAgentsNameSettingsJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -11121,6 +10603,10 @@ func NewGetAuditRangeRequest(server string, params *GetAuditRangeParams) (*http.
 }
 
 func newGetAuditRangeRequest(ctx context.Context, server string, params *GetAuditRangeParams) (*http.Request, error) {
+	if params == nil {
+		return nil, fmt.Errorf("GetAuditRange: missing required query parameters")
+	}
+
 	var err error
 
 	serverURL, err := parseServerURL(server)
@@ -11215,6 +10701,11 @@ func NewPostAuthCacheFlushRequest(server string, body PostAuthCacheFlushJSONRequ
 }
 
 func newPostAuthCacheFlushRequest(ctx context.Context, server string, body PostAuthCacheFlushJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -11288,6 +10779,11 @@ func NewPostCommitUpgradeRequest(server string, params *PostCommitUpgradeParams,
 }
 
 func newPostCommitUpgradeRequest(ctx context.Context, server string, params *PostCommitUpgradeParams, body PostCommitUpgradeJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -11376,6 +10872,11 @@ func NewPostConfigApplyRequest(server string, params *PostConfigApplyParams, bod
 }
 
 func newPostConfigApplyRequest(ctx context.Context, server string, params *PostConfigApplyParams, body PostConfigApplyJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -11436,6 +10937,10 @@ func NewGetConfigDiffRequest(server string, params *GetConfigDiffParams) (*http.
 }
 
 func newGetConfigDiffRequest(ctx context.Context, server string, params *GetConfigDiffParams) (*http.Request, error) {
+	if params == nil {
+		return nil, fmt.Errorf("GetConfigDiff: missing required query parameters")
+	}
+
 	var err error
 
 	serverURL, err := parseServerURL(server)
@@ -11520,6 +11025,11 @@ func NewPostConfigRollbackRequest(server string, params *PostConfigRollbackParam
 }
 
 func newPostConfigRollbackRequest(ctx context.Context, server string, params *PostConfigRollbackParams, body PostConfigRollbackJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -11608,6 +11118,11 @@ func NewPutConfigSettingsRequest(server string, params *PutConfigSettingsParams,
 }
 
 func newPutConfigSettingsRequest(ctx context.Context, server string, params *PutConfigSettingsParams, body PutConfigSettingsJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -11668,6 +11183,11 @@ func NewPostConfigValidateRequest(server string, body PostConfigValidateJSONRequ
 }
 
 func newPostConfigValidateRequest(ctx context.Context, server string, body PostConfigValidateJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -11931,6 +11451,11 @@ func NewPutExportNameRequest(server string, name string, params *PutExportNamePa
 }
 
 func newPutExportNameRequest(ctx context.Context, server string, name string, params *PutExportNameParams, body PutExportNameJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -12000,6 +11525,11 @@ func NewPatchExportNameSettingsRequest(server string, name string, params *Patch
 }
 
 func newPatchExportNameSettingsRequest(ctx context.Context, server string, name string, params *PatchExportNameSettingsParams, body PatchExportNameSettingsJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -12133,6 +11663,11 @@ func NewPostGroupsRequest(server string, params *PostGroupsParams, body PostGrou
 }
 
 func newPostGroupsRequest(ctx context.Context, server string, params *PostGroupsParams, body PostGroupsJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -12282,6 +11817,11 @@ func NewPatchGroupsNameRequest(server string, name string, params *PatchGroupsNa
 }
 
 func newPatchGroupsNameRequest(ctx context.Context, server string, name string, params *PatchGroupsNameParams, body PatchGroupsNameJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -12351,6 +11891,11 @@ func NewPutGroupsNameRequest(server string, name string, params *PutGroupsNamePa
 }
 
 func newPutGroupsNameRequest(ctx context.Context, server string, name string, params *PutGroupsNameParams, body PutGroupsNameJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -12485,6 +12030,11 @@ func NewPostHooksRequest(server string, params *PostHooksParams, body PostHooksJ
 }
 
 func newPostHooksRequest(ctx context.Context, server string, params *PostHooksParams, body PostHooksJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -12634,6 +12184,11 @@ func NewPutHooksNameRequest(server string, name string, params *PutHooksNamePara
 }
 
 func newPutHooksNameRequest(ctx context.Context, server string, name string, params *PutHooksNameParams, body PutHooksNameJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -12777,6 +12332,11 @@ func NewPatchHooksNameSettingsRequest(server string, name string, params *PatchH
 }
 
 func newPatchHooksNameSettingsRequest(ctx context.Context, server string, name string, params *PatchHooksNameSettingsParams, body PatchHooksNameSettingsJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -13000,6 +12560,11 @@ func NewPutIdentityProvidersNameRequest(server string, name string, params *PutI
 }
 
 func newPutIdentityProvidersNameRequest(ctx context.Context, server string, name string, params *PutIdentityProvidersNameParams, body PutIdentityProvidersNameJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -13069,6 +12634,11 @@ func NewPatchIdentityProvidersNameSettingsRequest(server string, name string, pa
 }
 
 func newPatchIdentityProvidersNameSettingsRequest(ctx context.Context, server string, name string, params *PatchIdentityProvidersNameSettingsParams, body PatchIdentityProvidersNameSettingsJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -13270,6 +12840,11 @@ func NewPostKeysRequest(server string, params *PostKeysParams, body PostKeysJSON
 }
 
 func newPostKeysRequest(ctx context.Context, server string, params *PostKeysParams, body PostKeysJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -13419,6 +12994,11 @@ func NewPatchKeysIdRequest(server string, id string, params *PatchKeysIdParams, 
 }
 
 func newPatchKeysIdRequest(ctx context.Context, server string, id string, params *PatchKeysIdParams, body PatchKeysIdJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -13614,6 +13194,11 @@ func NewPostLedgerAmendRateHistoryRequest(server string, body PostLedgerAmendRat
 }
 
 func newPostLedgerAmendRateHistoryRequest(ctx context.Context, server string, body PostLedgerAmendRateHistoryJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -13771,6 +13356,11 @@ func NewPostLedgerRecoveryListRequest(server string, body PostLedgerRecoveryList
 }
 
 func newPostLedgerRecoveryListRequest(ctx context.Context, server string, body PostLedgerRecoveryListJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -13816,6 +13406,11 @@ func NewPostLedgerRecoveryResolveRequest(server string, body PostLedgerRecoveryR
 }
 
 func newPostLedgerRecoveryResolveRequest(ctx context.Context, server string, body PostLedgerRecoveryResolveJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -13997,6 +13592,10 @@ func NewGetPlaneFactsRequest(server string, params *GetPlaneFactsParams) (*http.
 }
 
 func newGetPlaneFactsRequest(ctx context.Context, server string, params *GetPlaneFactsParams) (*http.Request, error) {
+	if params == nil {
+		return nil, fmt.Errorf("GetPlaneFacts: missing required query parameters")
+	}
+
 	var err error
 
 	serverURL, err := parseServerURL(server)
@@ -14047,6 +13646,11 @@ func NewPostPlaneRecordWriteRequest(server string, params *PostPlaneRecordWriteP
 }
 
 func newPostPlaneRecordWriteRequest(ctx context.Context, server string, params *PostPlaneRecordWriteParams, body PostPlaneRecordWriteJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -14107,6 +13711,10 @@ func NewGetPluginsRequest(server string, params *GetPluginsParams) (*http.Reques
 }
 
 func newGetPluginsRequest(ctx context.Context, server string, params *GetPluginsParams) (*http.Request, error) {
+	if params == nil {
+		return nil, fmt.Errorf("GetPlugins: missing required query parameters")
+	}
+
 	var err error
 
 	serverURL, err := parseServerURL(server)
@@ -14157,6 +13765,11 @@ func NewPostPluginsRequest(server string, body PostPluginsJSONRequestBody) (*htt
 }
 
 func newPostPluginsRequest(ctx context.Context, server string, body PostPluginsJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -14202,6 +13815,11 @@ func NewPostPluginsInspectRequest(server string, body PostPluginsInspectJSONRequ
 }
 
 func newPostPluginsInspectRequest(ctx context.Context, server string, body PostPluginsInspectJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -14275,6 +13893,11 @@ func NewPostPluginsRollbackRequest(server string, params *PostPluginsRollbackPar
 }
 
 func newPostPluginsRollbackRequest(ctx context.Context, server string, params *PostPluginsRollbackParams, body PostPluginsRollbackJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -14590,6 +14213,11 @@ func NewPostRestartRequest(server string, params *PostRestartParams, body PostRe
 }
 
 func newPostRestartRequest(ctx context.Context, server string, params *PostRestartParams, body PostRestartJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -14678,6 +14306,11 @@ func NewPostStoreRestoreRequest(server string, body PostStoreRestoreJSONRequestB
 }
 
 func newPostStoreRestoreRequest(ctx context.Context, server string, body PostStoreRestoreJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -14868,6 +14501,11 @@ func NewPutToolsNameRequest(server string, name string, params *PutToolsNamePara
 }
 
 func newPutToolsNameRequest(ctx context.Context, server string, name string, params *PutToolsNameParams, body PutToolsNameJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -15048,6 +14686,11 @@ func NewPatchToolsNameSettingsRequest(server string, name string, params *PatchT
 }
 
 func newPatchToolsNameSettingsRequest(ctx context.Context, server string, name string, params *PatchToolsNameSettingsParams, body PatchToolsNameSettingsJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -15145,6 +14788,11 @@ func NewPostTrustApproveRequest(server string, body PostTrustApproveJSONRequestB
 }
 
 func newPostTrustApproveRequest(ctx context.Context, server string, body PostTrustApproveJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -15190,6 +14838,11 @@ func NewPostTrustRevokeRequest(server string, body PostTrustRevokeJSONRequestBod
 }
 
 func newPostTrustRevokeRequest(ctx context.Context, server string, body PostTrustRevokeJSONRequestBody) (*http.Request, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -15322,14 +14975,21 @@ func newGetVerifyRequest(ctx context.Context, server string) (*http.Request, err
 }
 
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
-	for _, r := range c.RequestEditors {
-		if err := r(ctx, req); err != nil {
-			return err
-		}
-	}
-	for _, r := range additionalEditors {
-		if err := r(ctx, req); err != nil {
-			return err
+	for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
+		for i, edit := range editors {
+			var err error
+			if edit == nil {
+				err = fmt.Errorf("request editor at index %d is nil", i)
+			} else {
+				err = edit(ctx, req)
+			}
+			if err != nil {
+				// No doer will receive the request and close its body.
+				if body := req.Body; body != nil {
+					_ = body.Close()
+				}
+				return err
+			}
 		}
 	}
 	return nil
@@ -34777,15 +34437,14 @@ func (c *ClientWithResponses) GetVerifyWithResponse(ctx context.Context, reqEdit
 	return ParseGetVerifyResponse(rsp)
 }
 
-// ParsePostAdjustResponse parses an HTTP response from a PostAdjustWithResponse call
+// ParsePostAdjustResponse parses the HTTP response returned by PostAdjustWithBody.
 func ParsePostAdjustResponse(rsp *http.Response) (result *PostAdjustResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -34796,71 +34455,71 @@ func ParsePostAdjustResponse(rsp *http.Response) (result *PostAdjustResponse, er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest AdjustmentResponse
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest PostAdjust400JSONResponseBody
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest PostAdjust409JSONResponseBody
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest PostAdjust503JSONResponseBody
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -35038,15 +34697,14 @@ func ParsePostAdjustResponse(rsp *http.Response) (result *PostAdjustResponse, er
 	return response, nil
 }
 
-// ParseGetAdminAuthResponse parses an HTTP response from a GetAdminAuthWithResponse call
+// ParseGetAdminAuthResponse parses the HTTP response returned by GetAdminAuth.
 func ParseGetAdminAuthResponse(rsp *http.Response) (result *GetAdminAuthResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -35057,50 +34715,50 @@ func ParseGetAdminAuthResponse(rsp *http.Response) (result *GetAdminAuthResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest AdminAuthView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -35199,15 +34857,14 @@ func ParseGetAdminAuthResponse(rsp *http.Response) (result *GetAdminAuthResponse
 	return response, nil
 }
 
-// ParsePutAdminAuthResponse parses an HTTP response from a PutAdminAuthWithResponse call
+// ParsePutAdminAuthResponse parses the HTTP response returned by PutAdminAuthWithBody.
 func ParsePutAdminAuthResponse(rsp *http.Response) (result *PutAdminAuthResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -35218,71 +34875,71 @@ func ParsePutAdminAuthResponse(rsp *http.Response) (result *PutAdminAuthResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest AdminAuthPutView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -35418,15 +35075,14 @@ func ParsePutAdminAuthResponse(rsp *http.Response) (result *PutAdminAuthResponse
 	return response, nil
 }
 
-// ParseGetAgentsResponse parses an HTTP response from a GetAgentsWithResponse call
+// ParseGetAgentsResponse parses the HTTP response returned by GetAgents.
 func ParseGetAgentsResponse(rsp *http.Response) (result *GetAgentsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -35437,50 +35093,50 @@ func ParseGetAgentsResponse(rsp *http.Response) (result *GetAgentsResponse, err 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PageNamedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -35579,15 +35235,14 @@ func ParseGetAgentsResponse(rsp *http.Response) (result *GetAgentsResponse, err 
 	return response, nil
 }
 
-// ParseDeleteAgentsNameResponse parses an HTTP response from a DeleteAgentsNameWithResponse call
+// ParseDeleteAgentsNameResponse parses the HTTP response returned by DeleteAgentsName.
 func ParseDeleteAgentsNameResponse(rsp *http.Response) (result *DeleteAgentsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -35598,74 +35253,74 @@ func ParseDeleteAgentsNameResponse(rsp *http.Response) (result *DeleteAgentsName
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -35811,15 +35466,14 @@ func ParseDeleteAgentsNameResponse(rsp *http.Response) (result *DeleteAgentsName
 	return response, nil
 }
 
-// ParseGetAgentsNameResponse parses an HTTP response from a GetAgentsNameWithResponse call
+// ParseGetAgentsNameResponse parses the HTTP response returned by GetAgentsName.
 func ParseGetAgentsNameResponse(rsp *http.Response) (result *GetAgentsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -35830,64 +35484,64 @@ func ParseGetAgentsNameResponse(rsp *http.Response) (result *GetAgentsNameRespon
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -36006,15 +35660,14 @@ func ParseGetAgentsNameResponse(rsp *http.Response) (result *GetAgentsNameRespon
 	return response, nil
 }
 
-// ParsePutAgentsNameResponse parses an HTTP response from a PutAgentsNameWithResponse call
+// ParsePutAgentsNameResponse parses the HTTP response returned by PutAgentsNameWithBody.
 func ParsePutAgentsNameResponse(rsp *http.Response) (result *PutAgentsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -36025,71 +35678,71 @@ func ParsePutAgentsNameResponse(rsp *http.Response) (result *PutAgentsNameRespon
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -36225,15 +35878,14 @@ func ParsePutAgentsNameResponse(rsp *http.Response) (result *PutAgentsNameRespon
 	return response, nil
 }
 
-// ParsePostAgentsNameApproveResponse parses an HTTP response from a PostAgentsNameApproveWithResponse call
+// ParsePostAgentsNameApproveResponse parses the HTTP response returned by PostAgentsNameApproveWithBody.
 func ParsePostAgentsNameApproveResponse(rsp *http.Response) (result *PostAgentsNameApproveResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -36244,71 +35896,71 @@ func ParsePostAgentsNameApproveResponse(rsp *http.Response) (result *PostAgentsN
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest A2aTrustView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -36437,15 +36089,14 @@ func ParsePostAgentsNameApproveResponse(rsp *http.Response) (result *PostAgentsN
 	return response, nil
 }
 
-// ParsePostAgentsNameConnectResponse parses an HTTP response from a PostAgentsNameConnectWithResponse call
+// ParsePostAgentsNameConnectResponse parses the HTTP response returned by PostAgentsNameConnect.
 func ParsePostAgentsNameConnectResponse(rsp *http.Response) (result *PostAgentsNameConnectResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -36456,71 +36107,71 @@ func ParsePostAgentsNameConnectResponse(rsp *http.Response) (result *PostAgentsN
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest A2aTrustView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -36649,15 +36300,14 @@ func ParsePostAgentsNameConnectResponse(rsp *http.Response) (result *PostAgentsN
 	return response, nil
 }
 
-// ParsePatchAgentsNameSettingsResponse parses an HTTP response from a PatchAgentsNameSettingsWithResponse call
+// ParsePatchAgentsNameSettingsResponse parses the HTTP response returned by PatchAgentsNameSettingsWithBody.
 func ParsePatchAgentsNameSettingsResponse(rsp *http.Response) (result *PatchAgentsNameSettingsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -36668,78 +36318,78 @@ func ParsePatchAgentsNameSettingsResponse(rsp *http.Response) (result *PatchAgen
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -36885,15 +36535,14 @@ func ParsePatchAgentsNameSettingsResponse(rsp *http.Response) (result *PatchAgen
 	return response, nil
 }
 
-// ParseGetAuditResponse parses an HTTP response from a GetAuditWithResponse call
+// ParseGetAuditResponse parses the HTTP response returned by GetAudit.
 func ParseGetAuditResponse(rsp *http.Response) (result *GetAuditResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -36904,57 +36553,57 @@ func ParseGetAuditResponse(rsp *http.Response) (result *GetAuditResponse, err er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest AuditPageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -37056,15 +36705,14 @@ func ParseGetAuditResponse(rsp *http.Response) (result *GetAuditResponse, err er
 	return response, nil
 }
 
-// ParseGetAuditHeadResponse parses an HTTP response from a GetAuditHeadWithResponse call
+// ParseGetAuditHeadResponse parses the HTTP response returned by GetAuditHead.
 func ParseGetAuditHeadResponse(rsp *http.Response) (result *GetAuditHeadResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -37075,43 +36723,43 @@ func ParseGetAuditHeadResponse(rsp *http.Response) (result *GetAuditHeadResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest AuditChainHeadView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -37193,15 +36841,14 @@ func ParseGetAuditHeadResponse(rsp *http.Response) (result *GetAuditHeadResponse
 	return response, nil
 }
 
-// ParseGetAuditKeysResponse parses an HTTP response from a GetAuditKeysWithResponse call
+// ParseGetAuditKeysResponse parses the HTTP response returned by GetAuditKeys.
 func ParseGetAuditKeysResponse(rsp *http.Response) (result *GetAuditKeysResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -37212,43 +36859,43 @@ func ParseGetAuditKeysResponse(rsp *http.Response) (result *GetAuditKeysResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest AuditChainKeysView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -37330,15 +36977,14 @@ func ParseGetAuditKeysResponse(rsp *http.Response) (result *GetAuditKeysResponse
 	return response, nil
 }
 
-// ParseGetAuditRangeResponse parses an HTTP response from a GetAuditRangeWithResponse call
+// ParseGetAuditRangeResponse parses the HTTP response returned by GetAuditRange.
 func ParseGetAuditRangeResponse(rsp *http.Response) (result *GetAuditRangeResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -37349,50 +36995,50 @@ func ParseGetAuditRangeResponse(rsp *http.Response) (result *GetAuditRangeRespon
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest AuditChainRangeView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -37484,15 +37130,14 @@ func ParseGetAuditRangeResponse(rsp *http.Response) (result *GetAuditRangeRespon
 	return response, nil
 }
 
-// ParseGetAuthResponse parses an HTTP response from a GetAuthWithResponse call
+// ParseGetAuthResponse parses the HTTP response returned by GetAuth.
 func ParseGetAuthResponse(rsp *http.Response) (result *GetAuthResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -37503,50 +37148,50 @@ func ParseGetAuthResponse(rsp *http.Response) (result *GetAuthResponse, err erro
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest AuthView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -37638,15 +37283,14 @@ func ParseGetAuthResponse(rsp *http.Response) (result *GetAuthResponse, err erro
 	return response, nil
 }
 
-// ParsePostAuthCacheFlushResponse parses an HTTP response from a PostAuthCacheFlushWithResponse call
+// ParsePostAuthCacheFlushResponse parses the HTTP response returned by PostAuthCacheFlushWithBody.
 func ParsePostAuthCacheFlushResponse(rsp *http.Response) (result *PostAuthCacheFlushResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -37657,64 +37301,64 @@ func ParsePostAuthCacheFlushResponse(rsp *http.Response) (result *PostAuthCacheF
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest CacheFlushView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -37833,15 +37477,14 @@ func ParsePostAuthCacheFlushResponse(rsp *http.Response) (result *PostAuthCacheF
 	return response, nil
 }
 
-// ParsePostChainBreakResponse parses an HTTP response from a PostChainBreakWithResponse call
+// ParsePostChainBreakResponse parses the HTTP response returned by PostChainBreak.
 func ParsePostChainBreakResponse(rsp *http.Response) (result *PostChainBreakResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -37852,53 +37495,53 @@ func ParsePostChainBreakResponse(rsp *http.Response) (result *PostChainBreakResp
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -38007,15 +37650,14 @@ func ParsePostChainBreakResponse(rsp *http.Response) (result *PostChainBreakResp
 	return response, nil
 }
 
-// ParsePostCommitUpgradeResponse parses an HTTP response from a PostCommitUpgradeWithResponse call
+// ParsePostCommitUpgradeResponse parses the HTTP response returned by PostCommitUpgradeWithBody.
 func ParsePostCommitUpgradeResponse(rsp *http.Response) (result *PostCommitUpgradeResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -38026,64 +37668,64 @@ func ParsePostCommitUpgradeResponse(rsp *http.Response) (result *PostCommitUpgra
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest CommitUpgradeView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -38202,15 +37844,14 @@ func ParsePostCommitUpgradeResponse(rsp *http.Response) (result *PostCommitUpgra
 	return response, nil
 }
 
-// ParseGetConfigResponse parses an HTTP response from a GetConfigWithResponse call
+// ParseGetConfigResponse parses the HTTP response returned by GetConfig.
 func ParseGetConfigResponse(rsp *http.Response) (result *GetConfigResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -38221,50 +37862,50 @@ func ParseGetConfigResponse(rsp *http.Response) (result *GetConfigResponse, err 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest EffectiveConfigView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -38363,15 +38004,14 @@ func ParseGetConfigResponse(rsp *http.Response) (result *GetConfigResponse, err 
 	return response, nil
 }
 
-// ParsePostConfigApplyResponse parses an HTTP response from a PostConfigApplyWithResponse call
+// ParsePostConfigApplyResponse parses the HTTP response returned by PostConfigApplyWithBody.
 func ParsePostConfigApplyResponse(rsp *http.Response) (result *PostConfigApplyResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -38382,71 +38022,71 @@ func ParsePostConfigApplyResponse(rsp *http.Response) (result *PostConfigApplyRe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ConfigApplyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -38582,15 +38222,14 @@ func ParsePostConfigApplyResponse(rsp *http.Response) (result *PostConfigApplyRe
 	return response, nil
 }
 
-// ParseGetConfigDiffResponse parses an HTTP response from a GetConfigDiffWithResponse call
+// ParseGetConfigDiffResponse parses the HTTP response returned by GetConfigDiff.
 func ParseGetConfigDiffResponse(rsp *http.Response) (result *GetConfigDiffResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -38601,64 +38240,64 @@ func ParseGetConfigDiffResponse(rsp *http.Response) (result *GetConfigDiffRespon
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ConfigDiffView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -38770,15 +38409,14 @@ func ParseGetConfigDiffResponse(rsp *http.Response) (result *GetConfigDiffRespon
 	return response, nil
 }
 
-// ParsePostConfigReloadResponse parses an HTTP response from a PostConfigReloadWithResponse call
+// ParsePostConfigReloadResponse parses the HTTP response returned by PostConfigReload.
 func ParsePostConfigReloadResponse(rsp *http.Response) (result *PostConfigReloadResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -38789,64 +38427,64 @@ func ParsePostConfigReloadResponse(rsp *http.Response) (result *PostConfigReload
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ConfigReloadView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -38972,15 +38610,14 @@ func ParsePostConfigReloadResponse(rsp *http.Response) (result *PostConfigReload
 	return response, nil
 }
 
-// ParsePostConfigRollbackResponse parses an HTTP response from a PostConfigRollbackWithResponse call
+// ParsePostConfigRollbackResponse parses the HTTP response returned by PostConfigRollbackWithBody.
 func ParsePostConfigRollbackResponse(rsp *http.Response) (result *PostConfigRollbackResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -38991,78 +38628,78 @@ func ParsePostConfigRollbackResponse(rsp *http.Response) (result *PostConfigRoll
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ConfigRollbackView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -39208,15 +38845,14 @@ func ParsePostConfigRollbackResponse(rsp *http.Response) (result *PostConfigRoll
 	return response, nil
 }
 
-// ParseGetConfigSettingsResponse parses an HTTP response from a GetConfigSettingsWithResponse call
+// ParseGetConfigSettingsResponse parses the HTTP response returned by GetConfigSettings.
 func ParseGetConfigSettingsResponse(rsp *http.Response) (result *GetConfigSettingsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -39227,50 +38863,50 @@ func ParseGetConfigSettingsResponse(rsp *http.Response) (result *GetConfigSettin
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ConfigSettingsView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -39369,15 +39005,14 @@ func ParseGetConfigSettingsResponse(rsp *http.Response) (result *GetConfigSettin
 	return response, nil
 }
 
-// ParsePutConfigSettingsResponse parses an HTTP response from a PutConfigSettingsWithResponse call
+// ParsePutConfigSettingsResponse parses the HTTP response returned by PutConfigSettingsWithBody.
 func ParsePutConfigSettingsResponse(rsp *http.Response) (result *PutConfigSettingsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -39388,71 +39023,71 @@ func ParsePutConfigSettingsResponse(rsp *http.Response) (result *PutConfigSettin
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ConfigSettingsMutationView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -39588,15 +39223,14 @@ func ParsePutConfigSettingsResponse(rsp *http.Response) (result *PutConfigSettin
 	return response, nil
 }
 
-// ParsePostConfigValidateResponse parses an HTTP response from a PostConfigValidateWithResponse call
+// ParsePostConfigValidateResponse parses the HTTP response returned by PostConfigValidateWithBody.
 func ParsePostConfigValidateResponse(rsp *http.Response) (result *PostConfigValidateResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -39607,64 +39241,64 @@ func ParsePostConfigValidateResponse(rsp *http.Response) (result *PostConfigVali
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ConfigValidateView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -39783,15 +39417,14 @@ func ParsePostConfigValidateResponse(rsp *http.Response) (result *PostConfigVali
 	return response, nil
 }
 
-// ParseGetConfigVersionsResponse parses an HTTP response from a GetConfigVersionsWithResponse call
+// ParseGetConfigVersionsResponse parses the HTTP response returned by GetConfigVersions.
 func ParseGetConfigVersionsResponse(rsp *http.Response) (result *GetConfigVersionsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -39802,57 +39435,57 @@ func ParseGetConfigVersionsResponse(rsp *http.Response) (result *GetConfigVersio
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ConfigVersionPageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -39954,15 +39587,14 @@ func ParseGetConfigVersionsResponse(rsp *http.Response) (result *GetConfigVersio
 	return response, nil
 }
 
-// ParseGetConfigVersionsVResponse parses an HTTP response from a GetConfigVersionsVWithResponse call
+// ParseGetConfigVersionsVResponse parses the HTTP response returned by GetConfigVersionsV.
 func ParseGetConfigVersionsVResponse(rsp *http.Response) (result *GetConfigVersionsVResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -39973,64 +39605,64 @@ func ParseGetConfigVersionsVResponse(rsp *http.Response) (result *GetConfigVersi
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ConfigVersionDetailView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -40142,15 +39774,14 @@ func ParseGetConfigVersionsVResponse(rsp *http.Response) (result *GetConfigVersi
 	return response, nil
 }
 
-// ParseGetExportResponse parses an HTTP response from a GetExportWithResponse call
+// ParseGetExportResponse parses the HTTP response returned by GetExport.
 func ParseGetExportResponse(rsp *http.Response) (result *GetExportResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -40161,50 +39792,50 @@ func ParseGetExportResponse(rsp *http.Response) (result *GetExportResponse, err 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PageNamedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -40303,15 +39934,14 @@ func ParseGetExportResponse(rsp *http.Response) (result *GetExportResponse, err 
 	return response, nil
 }
 
-// ParseDeleteExportNameResponse parses an HTTP response from a DeleteExportNameWithResponse call
+// ParseDeleteExportNameResponse parses the HTTP response returned by DeleteExportName.
 func ParseDeleteExportNameResponse(rsp *http.Response) (result *DeleteExportNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -40322,8 +39952,8 @@ func ParseDeleteExportNameResponse(rsp *http.Response) (result *DeleteExportName
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PendingRestartRemovalView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -40333,70 +39963,70 @@ func ParseDeleteExportNameResponse(rsp *http.Response) (result *DeleteExportName
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -40559,15 +40189,14 @@ func ParseDeleteExportNameResponse(rsp *http.Response) (result *DeleteExportName
 	return response, nil
 }
 
-// ParseGetExportNameResponse parses an HTTP response from a GetExportNameWithResponse call
+// ParseGetExportNameResponse parses the HTTP response returned by GetExportName.
 func ParseGetExportNameResponse(rsp *http.Response) (result *GetExportNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -40578,64 +40207,64 @@ func ParseGetExportNameResponse(rsp *http.Response) (result *GetExportNameRespon
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -40754,15 +40383,14 @@ func ParseGetExportNameResponse(rsp *http.Response) (result *GetExportNameRespon
 	return response, nil
 }
 
-// ParsePutExportNameResponse parses an HTTP response from a PutExportNameWithResponse call
+// ParsePutExportNameResponse parses the HTTP response returned by PutExportNameWithBody.
 func ParsePutExportNameResponse(rsp *http.Response) (result *PutExportNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -40773,71 +40401,71 @@ func ParsePutExportNameResponse(rsp *http.Response) (result *PutExportNameRespon
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -40973,15 +40601,14 @@ func ParsePutExportNameResponse(rsp *http.Response) (result *PutExportNameRespon
 	return response, nil
 }
 
-// ParsePatchExportNameSettingsResponse parses an HTTP response from a PatchExportNameSettingsWithResponse call
+// ParsePatchExportNameSettingsResponse parses the HTTP response returned by PatchExportNameSettingsWithBody.
 func ParsePatchExportNameSettingsResponse(rsp *http.Response) (result *PatchExportNameSettingsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -40992,78 +40619,78 @@ func ParsePatchExportNameSettingsResponse(rsp *http.Response) (result *PatchExpo
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -41209,15 +40836,14 @@ func ParsePatchExportNameSettingsResponse(rsp *http.Response) (result *PatchExpo
 	return response, nil
 }
 
-// ParseGetGroupsResponse parses an HTTP response from a GetGroupsWithResponse call
+// ParseGetGroupsResponse parses the HTTP response returned by GetGroups.
 func ParseGetGroupsResponse(rsp *http.Response) (result *GetGroupsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -41228,57 +40854,57 @@ func ParseGetGroupsResponse(rsp *http.Response) (result *GetGroupsResponse, err 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PageGroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -41387,15 +41013,14 @@ func ParseGetGroupsResponse(rsp *http.Response) (result *GetGroupsResponse, err 
 	return response, nil
 }
 
-// ParsePostGroupsResponse parses an HTTP response from a PostGroupsWithResponse call
+// ParsePostGroupsResponse parses the HTTP response returned by PostGroupsWithBody.
 func ParsePostGroupsResponse(rsp *http.Response) (result *PostGroupsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -41406,78 +41031,78 @@ func ParsePostGroupsResponse(rsp *http.Response) (result *PostGroupsResponse, er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+	case isJSON && rsp.StatusCode == 201:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -41630,15 +41255,14 @@ func ParsePostGroupsResponse(rsp *http.Response) (result *PostGroupsResponse, er
 	return response, nil
 }
 
-// ParseDeleteGroupsNameResponse parses an HTTP response from a DeleteGroupsNameWithResponse call
+// ParseDeleteGroupsNameResponse parses the HTTP response returned by DeleteGroupsName.
 func ParseDeleteGroupsNameResponse(rsp *http.Response) (result *DeleteGroupsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -41649,74 +41273,74 @@ func ParseDeleteGroupsNameResponse(rsp *http.Response) (result *DeleteGroupsName
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -41862,15 +41486,14 @@ func ParseDeleteGroupsNameResponse(rsp *http.Response) (result *DeleteGroupsName
 	return response, nil
 }
 
-// ParseGetGroupsNameResponse parses an HTTP response from a GetGroupsNameWithResponse call
+// ParseGetGroupsNameResponse parses the HTTP response returned by GetGroupsName.
 func ParseGetGroupsNameResponse(rsp *http.Response) (result *GetGroupsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -41881,64 +41504,64 @@ func ParseGetGroupsNameResponse(rsp *http.Response) (result *GetGroupsNameRespon
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -42057,15 +41680,14 @@ func ParseGetGroupsNameResponse(rsp *http.Response) (result *GetGroupsNameRespon
 	return response, nil
 }
 
-// ParsePatchGroupsNameResponse parses an HTTP response from a PatchGroupsNameWithResponse call
+// ParsePatchGroupsNameResponse parses the HTTP response returned by PatchGroupsNameWithBody.
 func ParsePatchGroupsNameResponse(rsp *http.Response) (result *PatchGroupsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -42076,78 +41698,78 @@ func ParsePatchGroupsNameResponse(rsp *http.Response) (result *PatchGroupsNameRe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -42293,15 +41915,14 @@ func ParsePatchGroupsNameResponse(rsp *http.Response) (result *PatchGroupsNameRe
 	return response, nil
 }
 
-// ParsePutGroupsNameResponse parses an HTTP response from a PutGroupsNameWithResponse call
+// ParsePutGroupsNameResponse parses the HTTP response returned by PutGroupsNameWithBody.
 func ParsePutGroupsNameResponse(rsp *http.Response) (result *PutGroupsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -42312,78 +41933,78 @@ func ParsePutGroupsNameResponse(rsp *http.Response) (result *PutGroupsNameRespon
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -42529,15 +42150,14 @@ func ParsePutGroupsNameResponse(rsp *http.Response) (result *PutGroupsNameRespon
 	return response, nil
 }
 
-// ParseGetGroupsNameUsageResponse parses an HTTP response from a GetGroupsNameUsageWithResponse call
+// ParseGetGroupsNameUsageResponse parses the HTTP response returned by GetGroupsNameUsage.
 func ParseGetGroupsNameUsageResponse(rsp *http.Response) (result *GetGroupsNameUsageResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -42548,71 +42168,71 @@ func ParseGetGroupsNameUsageResponse(rsp *http.Response) (result *GetGroupsNameU
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest GroupUsageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -42734,15 +42354,14 @@ func ParseGetGroupsNameUsageResponse(rsp *http.Response) (result *GetGroupsNameU
 	return response, nil
 }
 
-// ParseGetHooksResponse parses an HTTP response from a GetHooksWithResponse call
+// ParseGetHooksResponse parses the HTTP response returned by GetHooks.
 func ParseGetHooksResponse(rsp *http.Response) (result *GetHooksResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -42753,50 +42372,50 @@ func ParseGetHooksResponse(rsp *http.Response) (result *GetHooksResponse, err er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PageHookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -42895,15 +42514,14 @@ func ParseGetHooksResponse(rsp *http.Response) (result *GetHooksResponse, err er
 	return response, nil
 }
 
-// ParsePostHooksResponse parses an HTTP response from a PostHooksWithResponse call
+// ParsePostHooksResponse parses the HTTP response returned by PostHooksWithBody.
 func ParsePostHooksResponse(rsp *http.Response) (result *PostHooksResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -42914,78 +42532,78 @@ func ParsePostHooksResponse(rsp *http.Response) (result *PostHooksResponse, err 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+	case isJSON && rsp.StatusCode == 201:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -43138,15 +42756,14 @@ func ParsePostHooksResponse(rsp *http.Response) (result *PostHooksResponse, err 
 	return response, nil
 }
 
-// ParseDeleteHooksNameResponse parses an HTTP response from a DeleteHooksNameWithResponse call
+// ParseDeleteHooksNameResponse parses the HTTP response returned by DeleteHooksName.
 func ParseDeleteHooksNameResponse(rsp *http.Response) (result *DeleteHooksNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -43157,74 +42774,74 @@ func ParseDeleteHooksNameResponse(rsp *http.Response) (result *DeleteHooksNameRe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -43370,15 +42987,14 @@ func ParseDeleteHooksNameResponse(rsp *http.Response) (result *DeleteHooksNameRe
 	return response, nil
 }
 
-// ParseGetHooksNameResponse parses an HTTP response from a GetHooksNameWithResponse call
+// ParseGetHooksNameResponse parses the HTTP response returned by GetHooksName.
 func ParseGetHooksNameResponse(rsp *http.Response) (result *GetHooksNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -43389,64 +43005,64 @@ func ParseGetHooksNameResponse(rsp *http.Response) (result *GetHooksNameResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -43565,15 +43181,14 @@ func ParseGetHooksNameResponse(rsp *http.Response) (result *GetHooksNameResponse
 	return response, nil
 }
 
-// ParsePutHooksNameResponse parses an HTTP response from a PutHooksNameWithResponse call
+// ParsePutHooksNameResponse parses the HTTP response returned by PutHooksNameWithBody.
 func ParsePutHooksNameResponse(rsp *http.Response) (result *PutHooksNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -43584,78 +43199,78 @@ func ParsePutHooksNameResponse(rsp *http.Response) (result *PutHooksNameResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -43801,15 +43416,14 @@ func ParsePutHooksNameResponse(rsp *http.Response) (result *PutHooksNameResponse
 	return response, nil
 }
 
-// ParseGetHooksNameHealthResponse parses an HTTP response from a GetHooksNameHealthWithResponse call
+// ParseGetHooksNameHealthResponse parses the HTTP response returned by GetHooksNameHealth.
 func ParseGetHooksNameHealthResponse(rsp *http.Response) (result *GetHooksNameHealthResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -43820,64 +43434,64 @@ func ParseGetHooksNameHealthResponse(rsp *http.Response) (result *GetHooksNameHe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest HookHealthView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -43989,15 +43603,14 @@ func ParseGetHooksNameHealthResponse(rsp *http.Response) (result *GetHooksNameHe
 	return response, nil
 }
 
-// ParseGetHooksNameSchemaResponse parses an HTTP response from a GetHooksNameSchemaWithResponse call
+// ParseGetHooksNameSchemaResponse parses the HTTP response returned by GetHooksNameSchema.
 func ParseGetHooksNameSchemaResponse(rsp *http.Response) (result *GetHooksNameSchemaResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -44008,64 +43621,64 @@ func ParseGetHooksNameSchemaResponse(rsp *http.Response) (result *GetHooksNameSc
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest HookSchemaView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -44177,15 +43790,14 @@ func ParseGetHooksNameSchemaResponse(rsp *http.Response) (result *GetHooksNameSc
 	return response, nil
 }
 
-// ParsePatchHooksNameSettingsResponse parses an HTTP response from a PatchHooksNameSettingsWithResponse call
+// ParsePatchHooksNameSettingsResponse parses the HTTP response returned by PatchHooksNameSettingsWithBody.
 func ParsePatchHooksNameSettingsResponse(rsp *http.Response) (result *PatchHooksNameSettingsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -44196,78 +43808,78 @@ func ParsePatchHooksNameSettingsResponse(rsp *http.Response) (result *PatchHooks
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -44413,15 +44025,14 @@ func ParsePatchHooksNameSettingsResponse(rsp *http.Response) (result *PatchHooks
 	return response, nil
 }
 
-// ParseGetHooksNameStatusResponse parses an HTTP response from a GetHooksNameStatusWithResponse call
+// ParseGetHooksNameStatusResponse parses the HTTP response returned by GetHooksNameStatus.
 func ParseGetHooksNameStatusResponse(rsp *http.Response) (result *GetHooksNameStatusResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -44432,64 +44043,64 @@ func ParseGetHooksNameStatusResponse(rsp *http.Response) (result *GetHooksNameSt
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest HookStatusView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -44601,15 +44212,14 @@ func ParseGetHooksNameStatusResponse(rsp *http.Response) (result *GetHooksNameSt
 	return response, nil
 }
 
-// ParseGetIdentityProvidersResponse parses an HTTP response from a GetIdentityProvidersWithResponse call
+// ParseGetIdentityProvidersResponse parses the HTTP response returned by GetIdentityProviders.
 func ParseGetIdentityProvidersResponse(rsp *http.Response) (result *GetIdentityProvidersResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -44620,50 +44230,50 @@ func ParseGetIdentityProvidersResponse(rsp *http.Response) (result *GetIdentityP
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PageNamedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -44762,15 +44372,14 @@ func ParseGetIdentityProvidersResponse(rsp *http.Response) (result *GetIdentityP
 	return response, nil
 }
 
-// ParseDeleteIdentityProvidersNameResponse parses an HTTP response from a DeleteIdentityProvidersNameWithResponse call
+// ParseDeleteIdentityProvidersNameResponse parses the HTTP response returned by DeleteIdentityProvidersName.
 func ParseDeleteIdentityProvidersNameResponse(rsp *http.Response) (result *DeleteIdentityProvidersNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -44781,74 +44390,74 @@ func ParseDeleteIdentityProvidersNameResponse(rsp *http.Response) (result *Delet
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -44994,15 +44603,14 @@ func ParseDeleteIdentityProvidersNameResponse(rsp *http.Response) (result *Delet
 	return response, nil
 }
 
-// ParseGetIdentityProvidersNameResponse parses an HTTP response from a GetIdentityProvidersNameWithResponse call
+// ParseGetIdentityProvidersNameResponse parses the HTTP response returned by GetIdentityProvidersName.
 func ParseGetIdentityProvidersNameResponse(rsp *http.Response) (result *GetIdentityProvidersNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -45013,64 +44621,64 @@ func ParseGetIdentityProvidersNameResponse(rsp *http.Response) (result *GetIdent
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45189,15 +44797,14 @@ func ParseGetIdentityProvidersNameResponse(rsp *http.Response) (result *GetIdent
 	return response, nil
 }
 
-// ParsePutIdentityProvidersNameResponse parses an HTTP response from a PutIdentityProvidersNameWithResponse call
+// ParsePutIdentityProvidersNameResponse parses the HTTP response returned by PutIdentityProvidersNameWithBody.
 func ParsePutIdentityProvidersNameResponse(rsp *http.Response) (result *PutIdentityProvidersNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -45208,71 +44815,71 @@ func ParsePutIdentityProvidersNameResponse(rsp *http.Response) (result *PutIdent
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45408,15 +45015,14 @@ func ParsePutIdentityProvidersNameResponse(rsp *http.Response) (result *PutIdent
 	return response, nil
 }
 
-// ParsePatchIdentityProvidersNameSettingsResponse parses an HTTP response from a PatchIdentityProvidersNameSettingsWithResponse call
+// ParsePatchIdentityProvidersNameSettingsResponse parses the HTTP response returned by PatchIdentityProvidersNameSettingsWithBody.
 func ParsePatchIdentityProvidersNameSettingsResponse(rsp *http.Response) (result *PatchIdentityProvidersNameSettingsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -45427,78 +45033,78 @@ func ParsePatchIdentityProvidersNameSettingsResponse(rsp *http.Response) (result
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45644,15 +45250,14 @@ func ParsePatchIdentityProvidersNameSettingsResponse(rsp *http.Response) (result
 	return response, nil
 }
 
-// ParseGetInfoResponse parses an HTTP response from a GetInfoWithResponse call
+// ParseGetInfoResponse parses the HTTP response returned by GetInfo.
 func ParseGetInfoResponse(rsp *http.Response) (result *GetInfoResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -45663,50 +45268,50 @@ func ParseGetInfoResponse(rsp *http.Response) (result *GetInfoResponse, err erro
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest InfoView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45798,15 +45403,14 @@ func ParseGetInfoResponse(rsp *http.Response) (result *GetInfoResponse, err erro
 	return response, nil
 }
 
-// ParseGetKeysResponse parses an HTTP response from a GetKeysWithResponse call
+// ParseGetKeysResponse parses the HTTP response returned by GetKeys.
 func ParseGetKeysResponse(rsp *http.Response) (result *GetKeysResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -45817,57 +45421,57 @@ func ParseGetKeysResponse(rsp *http.Response) (result *GetKeysResponse, err erro
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest KeyPageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45969,15 +45573,14 @@ func ParseGetKeysResponse(rsp *http.Response) (result *GetKeysResponse, err erro
 	return response, nil
 }
 
-// ParsePostKeysResponse parses an HTTP response from a PostKeysWithResponse call
+// ParsePostKeysResponse parses the HTTP response returned by PostKeysWithBody.
 func ParsePostKeysResponse(rsp *http.Response) (result *PostKeysResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -45988,71 +45591,71 @@ func ParsePostKeysResponse(rsp *http.Response) (result *PostKeysResponse, err er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 201:
 		var dest CreatedKeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -46181,15 +45784,14 @@ func ParsePostKeysResponse(rsp *http.Response) (result *PostKeysResponse, err er
 	return response, nil
 }
 
-// ParseDeleteKeysIdResponse parses an HTTP response from a DeleteKeysIdWithResponse call
+// ParseDeleteKeysIdResponse parses the HTTP response returned by DeleteKeysId.
 func ParseDeleteKeysIdResponse(rsp *http.Response) (result *DeleteKeysIdResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -46200,74 +45802,74 @@ func ParseDeleteKeysIdResponse(rsp *http.Response) (result *DeleteKeysIdResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest DeleteKeysId409JSONResponseBody
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -46406,15 +46008,14 @@ func ParseDeleteKeysIdResponse(rsp *http.Response) (result *DeleteKeysIdResponse
 	return response, nil
 }
 
-// ParseGetKeysIdResponse parses an HTTP response from a GetKeysIdWithResponse call
+// ParseGetKeysIdResponse parses the HTTP response returned by GetKeysId.
 func ParseGetKeysIdResponse(rsp *http.Response) (result *GetKeysIdResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -46425,64 +46026,64 @@ func ParseGetKeysIdResponse(rsp *http.Response) (result *GetKeysIdResponse, err 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest KeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -46601,15 +46202,14 @@ func ParseGetKeysIdResponse(rsp *http.Response) (result *GetKeysIdResponse, err 
 	return response, nil
 }
 
-// ParsePatchKeysIdResponse parses an HTTP response from a PatchKeysIdWithResponse call
+// ParsePatchKeysIdResponse parses the HTTP response returned by PatchKeysIdWithBody.
 func ParsePatchKeysIdResponse(rsp *http.Response) (result *PatchKeysIdResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -46620,78 +46220,78 @@ func ParsePatchKeysIdResponse(rsp *http.Response) (result *PatchKeysIdResponse, 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest KeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest PatchKeysId409JSONResponseBody
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -46830,15 +46430,14 @@ func ParsePatchKeysIdResponse(rsp *http.Response) (result *PatchKeysIdResponse, 
 	return response, nil
 }
 
-// ParsePostKeysIdRevokeResponse parses an HTTP response from a PostKeysIdRevokeWithResponse call
+// ParsePostKeysIdRevokeResponse parses the HTTP response returned by PostKeysIdRevoke.
 func ParsePostKeysIdRevokeResponse(rsp *http.Response) (result *PostKeysIdRevokeResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -46849,78 +46448,78 @@ func ParsePostKeysIdRevokeResponse(rsp *http.Response) (result *PostKeysIdRevoke
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest RevokeView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -47059,15 +46658,14 @@ func ParsePostKeysIdRevokeResponse(rsp *http.Response) (result *PostKeysIdRevoke
 	return response, nil
 }
 
-// ParsePostKeysIdRotateResponse parses an HTTP response from a PostKeysIdRotateWithResponse call
+// ParsePostKeysIdRotateResponse parses the HTTP response returned by PostKeysIdRotate.
 func ParsePostKeysIdRotateResponse(rsp *http.Response) (result *PostKeysIdRotateResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -47078,78 +46676,78 @@ func ParsePostKeysIdRotateResponse(rsp *http.Response) (result *PostKeysIdRotate
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest RotatedKeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest PostKeysIdRotate409JSONResponseBody
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -47288,15 +46886,14 @@ func ParsePostKeysIdRotateResponse(rsp *http.Response) (result *PostKeysIdRotate
 	return response, nil
 }
 
-// ParseGetKeysIdUsageResponse parses an HTTP response from a GetKeysIdUsageWithResponse call
+// ParseGetKeysIdUsageResponse parses the HTTP response returned by GetKeysIdUsage.
 func ParseGetKeysIdUsageResponse(rsp *http.Response) (result *GetKeysIdUsageResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -47307,71 +46904,71 @@ func ParseGetKeysIdUsageResponse(rsp *http.Response) (result *GetKeysIdUsageResp
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest KeyMeteringView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -47493,15 +47090,14 @@ func ParseGetKeysIdUsageResponse(rsp *http.Response) (result *GetKeysIdUsageResp
 	return response, nil
 }
 
-// ParsePostLedgerAmendRateHistoryResponse parses an HTTP response from a PostLedgerAmendRateHistoryWithResponse call
+// ParsePostLedgerAmendRateHistoryResponse parses the HTTP response returned by PostLedgerAmendRateHistoryWithBody.
 func ParsePostLedgerAmendRateHistoryResponse(rsp *http.Response) (result *PostLedgerAmendRateHistoryResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -47512,64 +47108,64 @@ func ParsePostLedgerAmendRateHistoryResponse(rsp *http.Response) (result *PostLe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest AmendRateHistoryView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -47688,15 +47284,14 @@ func ParsePostLedgerAmendRateHistoryResponse(rsp *http.Response) (result *PostLe
 	return response, nil
 }
 
-// ParseGetLedgerCheckpointsResponse parses an HTTP response from a GetLedgerCheckpointsWithResponse call
+// ParseGetLedgerCheckpointsResponse parses the HTTP response returned by GetLedgerCheckpoints.
 func ParseGetLedgerCheckpointsResponse(rsp *http.Response) (result *GetLedgerCheckpointsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -47707,36 +47302,36 @@ func ParseGetLedgerCheckpointsResponse(rsp *http.Response) (result *GetLedgerChe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest LedgerCheckpoints
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -47808,15 +47403,14 @@ func ParseGetLedgerCheckpointsResponse(rsp *http.Response) (result *GetLedgerChe
 	return response, nil
 }
 
-// ParseGetLedgerMigrationResponse parses an HTTP response from a GetLedgerMigrationWithResponse call
+// ParseGetLedgerMigrationResponse parses the HTTP response returned by GetLedgerMigration.
 func ParseGetLedgerMigrationResponse(rsp *http.Response) (result *GetLedgerMigrationResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -47827,36 +47421,36 @@ func ParseGetLedgerMigrationResponse(rsp *http.Response) (result *GetLedgerMigra
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest LedgerMigration
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -47928,15 +47522,14 @@ func ParseGetLedgerMigrationResponse(rsp *http.Response) (result *GetLedgerMigra
 	return response, nil
 }
 
-// ParseGetLedgerOpenapiJsonResponse parses an HTTP response from a GetLedgerOpenapiJsonWithResponse call
+// ParseGetLedgerOpenapiJsonResponse parses the HTTP response returned by GetLedgerOpenapiJson.
 func ParseGetLedgerOpenapiJsonResponse(rsp *http.Response) (result *GetLedgerOpenapiJsonResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -47947,36 +47540,36 @@ func ParseGetLedgerOpenapiJsonResponse(rsp *http.Response) (result *GetLedgerOpe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest map[string]interface{}
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -48048,15 +47641,14 @@ func ParseGetLedgerOpenapiJsonResponse(rsp *http.Response) (result *GetLedgerOpe
 	return response, nil
 }
 
-// ParseGetLedgerReconciliationResponse parses an HTTP response from a GetLedgerReconciliationWithResponse call
+// ParseGetLedgerReconciliationResponse parses the HTTP response returned by GetLedgerReconciliation.
 func ParseGetLedgerReconciliationResponse(rsp *http.Response) (result *GetLedgerReconciliationResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -48067,36 +47659,36 @@ func ParseGetLedgerReconciliationResponse(rsp *http.Response) (result *GetLedger
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest LedgerReconciliation
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -48168,15 +47760,14 @@ func ParseGetLedgerReconciliationResponse(rsp *http.Response) (result *GetLedger
 	return response, nil
 }
 
-// ParsePostLedgerRecoveryListResponse parses an HTTP response from a PostLedgerRecoveryListWithResponse call
+// ParsePostLedgerRecoveryListResponse parses the HTTP response returned by PostLedgerRecoveryListWithBody.
 func ParsePostLedgerRecoveryListResponse(rsp *http.Response) (result *PostLedgerRecoveryListResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -48187,57 +47778,57 @@ func ParsePostLedgerRecoveryListResponse(rsp *http.Response) (result *PostLedger
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ListView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -48346,15 +47937,14 @@ func ParsePostLedgerRecoveryListResponse(rsp *http.Response) (result *PostLedger
 	return response, nil
 }
 
-// ParsePostLedgerRecoveryResolveResponse parses an HTTP response from a PostLedgerRecoveryResolveWithResponse call
+// ParsePostLedgerRecoveryResolveResponse parses the HTTP response returned by PostLedgerRecoveryResolveWithBody.
 func ParsePostLedgerRecoveryResolveResponse(rsp *http.Response) (result *PostLedgerRecoveryResolveResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -48365,64 +47955,64 @@ func ParsePostLedgerRecoveryResolveResponse(rsp *http.Response) (result *PostLed
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest ItemView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -48541,15 +48131,14 @@ func ParsePostLedgerRecoveryResolveResponse(rsp *http.Response) (result *PostLed
 	return response, nil
 }
 
-// ParseGetLedgerTotalsResponse parses an HTTP response from a GetLedgerTotalsWithResponse call
+// ParseGetLedgerTotalsResponse parses the HTTP response returned by GetLedgerTotals.
 func ParseGetLedgerTotalsResponse(rsp *http.Response) (result *GetLedgerTotalsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -48560,36 +48149,36 @@ func ParseGetLedgerTotalsResponse(rsp *http.Response) (result *GetLedgerTotalsRe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest LedgerTotals
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -48661,15 +48250,14 @@ func ParseGetLedgerTotalsResponse(rsp *http.Response) (result *GetLedgerTotalsRe
 	return response, nil
 }
 
-// ParseGetModelsResponse parses an HTTP response from a GetModelsWithResponse call
+// ParseGetModelsResponse parses the HTTP response returned by GetModels.
 func ParseGetModelsResponse(rsp *http.Response) (result *GetModelsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -48680,50 +48268,50 @@ func ParseGetModelsResponse(rsp *http.Response) (result *GetModelsResponse, err 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PageModelView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -48815,15 +48403,14 @@ func ParseGetModelsResponse(rsp *http.Response) (result *GetModelsResponse, err 
 	return response, nil
 }
 
-// ParseGetOpenapiJsonResponse parses an HTTP response from a GetOpenapiJsonWithResponse call
+// ParseGetOpenapiJsonResponse parses the HTTP response returned by GetOpenapiJson.
 func ParseGetOpenapiJsonResponse(rsp *http.Response) (result *GetOpenapiJsonResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -48834,50 +48421,50 @@ func ParseGetOpenapiJsonResponse(rsp *http.Response) (result *GetOpenapiJsonResp
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest map[string]interface{}
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -48969,15 +48556,14 @@ func ParseGetOpenapiJsonResponse(rsp *http.Response) (result *GetOpenapiJsonResp
 	return response, nil
 }
 
-// ParseDeleteOverlaySectionResponse parses an HTTP response from a DeleteOverlaySectionWithResponse call
+// ParseDeleteOverlaySectionResponse parses the HTTP response returned by DeleteOverlaySection.
 func ParseDeleteOverlaySectionResponse(rsp *http.Response) (result *DeleteOverlaySectionResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -48988,71 +48574,71 @@ func ParseDeleteOverlaySectionResponse(rsp *http.Response) (result *DeleteOverla
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest OverlayResetView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -49188,15 +48774,14 @@ func ParseDeleteOverlaySectionResponse(rsp *http.Response) (result *DeleteOverla
 	return response, nil
 }
 
-// ParseGetPlaneFactsResponse parses an HTTP response from a GetPlaneFactsWithResponse call
+// ParseGetPlaneFactsResponse parses the HTTP response returned by GetPlaneFacts.
 func ParseGetPlaneFactsResponse(rsp *http.Response) (result *GetPlaneFactsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -49207,50 +48792,50 @@ func ParseGetPlaneFactsResponse(rsp *http.Response) (result *GetPlaneFactsRespon
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PlaneFactsView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -49342,15 +48927,14 @@ func ParseGetPlaneFactsResponse(rsp *http.Response) (result *GetPlaneFactsRespon
 	return response, nil
 }
 
-// ParsePostPlaneRecordWriteResponse parses an HTTP response from a PostPlaneRecordWriteWithResponse call
+// ParsePostPlaneRecordWriteResponse parses the HTTP response returned by PostPlaneRecordWriteWithBody.
 func ParsePostPlaneRecordWriteResponse(rsp *http.Response) (result *PostPlaneRecordWriteResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -49361,71 +48945,71 @@ func ParsePostPlaneRecordWriteResponse(rsp *http.Response) (result *PostPlaneRec
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PlaneRecordWriteView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -49554,15 +49138,14 @@ func ParsePostPlaneRecordWriteResponse(rsp *http.Response) (result *PostPlaneRec
 	return response, nil
 }
 
-// ParseGetPluginsResponse parses an HTTP response from a GetPluginsWithResponse call
+// ParseGetPluginsResponse parses the HTTP response returned by GetPlugins.
 func ParseGetPluginsResponse(rsp *http.Response) (result *GetPluginsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -49573,57 +49156,57 @@ func ParseGetPluginsResponse(rsp *http.Response) (result *GetPluginsResponse, er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PagePluginView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -49725,15 +49308,14 @@ func ParseGetPluginsResponse(rsp *http.Response) (result *GetPluginsResponse, er
 	return response, nil
 }
 
-// ParsePostPluginsResponse parses an HTTP response from a PostPluginsWithResponse call
+// ParsePostPluginsResponse parses the HTTP response returned by PostPluginsWithBody.
 func ParsePostPluginsResponse(rsp *http.Response) (result *PostPluginsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -49744,71 +49326,71 @@ func ParsePostPluginsResponse(rsp *http.Response) (result *PostPluginsResponse, 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 201:
 		var dest PluginInstallView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -49937,15 +49519,14 @@ func ParsePostPluginsResponse(rsp *http.Response) (result *PostPluginsResponse, 
 	return response, nil
 }
 
-// ParsePostPluginsInspectResponse parses an HTTP response from a PostPluginsInspectWithResponse call
+// ParsePostPluginsInspectResponse parses the HTTP response returned by PostPluginsInspectWithBody.
 func ParsePostPluginsInspectResponse(rsp *http.Response) (result *PostPluginsInspectResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -49956,64 +49537,64 @@ func ParsePostPluginsInspectResponse(rsp *http.Response) (result *PostPluginsIns
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PluginSchemaView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -50132,15 +49713,14 @@ func ParsePostPluginsInspectResponse(rsp *http.Response) (result *PostPluginsIns
 	return response, nil
 }
 
-// ParsePostPluginsReloadResponse parses an HTTP response from a PostPluginsReloadWithResponse call
+// ParsePostPluginsReloadResponse parses the HTTP response returned by PostPluginsReload.
 func ParsePostPluginsReloadResponse(rsp *http.Response) (result *PostPluginsReloadResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -50151,64 +49731,64 @@ func ParsePostPluginsReloadResponse(rsp *http.Response) (result *PostPluginsRelo
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PluginReloadView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -50327,15 +49907,14 @@ func ParsePostPluginsReloadResponse(rsp *http.Response) (result *PostPluginsRelo
 	return response, nil
 }
 
-// ParsePostPluginsRollbackResponse parses an HTTP response from a PostPluginsRollbackWithResponse call
+// ParsePostPluginsRollbackResponse parses the HTTP response returned by PostPluginsRollbackWithBody.
 func ParsePostPluginsRollbackResponse(rsp *http.Response) (result *PostPluginsRollbackResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -50346,78 +49925,78 @@ func ParsePostPluginsRollbackResponse(rsp *http.Response) (result *PostPluginsRo
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PluginRollbackView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -50563,15 +50142,14 @@ func ParsePostPluginsRollbackResponse(rsp *http.Response) (result *PostPluginsRo
 	return response, nil
 }
 
-// ParseDeletePluginsFileResponse parses an HTTP response from a DeletePluginsFileWithResponse call
+// ParseDeletePluginsFileResponse parses the HTTP response returned by DeletePluginsFile.
 func ParseDeletePluginsFileResponse(rsp *http.Response) (result *DeletePluginsFileResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -50582,74 +50160,74 @@ func ParseDeletePluginsFileResponse(rsp *http.Response) (result *DeletePluginsFi
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -50788,15 +50366,14 @@ func ParseDeletePluginsFileResponse(rsp *http.Response) (result *DeletePluginsFi
 	return response, nil
 }
 
-// ParseGetPluginsFileSchemaResponse parses an HTTP response from a GetPluginsFileSchemaWithResponse call
+// ParseGetPluginsFileSchemaResponse parses the HTTP response returned by GetPluginsFileSchema.
 func ParseGetPluginsFileSchemaResponse(rsp *http.Response) (result *GetPluginsFileSchemaResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -50807,71 +50384,71 @@ func ParseGetPluginsFileSchemaResponse(rsp *http.Response) (result *GetPluginsFi
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PluginSchemaView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -50993,15 +50570,14 @@ func ParseGetPluginsFileSchemaResponse(rsp *http.Response) (result *GetPluginsFi
 	return response, nil
 }
 
-// ParseGetPoolsResponse parses an HTTP response from a GetPoolsWithResponse call
+// ParseGetPoolsResponse parses the HTTP response returned by GetPools.
 func ParseGetPoolsResponse(rsp *http.Response) (result *GetPoolsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -51012,57 +50588,57 @@ func ParseGetPoolsResponse(rsp *http.Response) (result *GetPoolsResponse, err er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PoolListView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -51164,15 +50740,14 @@ func ParseGetPoolsResponse(rsp *http.Response) (result *GetPoolsResponse, err er
 	return response, nil
 }
 
-// ParseGetPoolsNameResponse parses an HTTP response from a GetPoolsNameWithResponse call
+// ParseGetPoolsNameResponse parses the HTTP response returned by GetPoolsName.
 func ParseGetPoolsNameResponse(rsp *http.Response) (result *GetPoolsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -51183,64 +50758,64 @@ func ParseGetPoolsNameResponse(rsp *http.Response) (result *GetPoolsNameResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PoolDetailView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -51352,15 +50927,14 @@ func ParseGetPoolsNameResponse(rsp *http.Response) (result *GetPoolsNameResponse
 	return response, nil
 }
 
-// ParseGetProvidersResponse parses an HTTP response from a GetProvidersWithResponse call
+// ParseGetProvidersResponse parses the HTTP response returned by GetProviders.
 func ParseGetProvidersResponse(rsp *http.Response) (result *GetProvidersResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -51371,50 +50945,50 @@ func ParseGetProvidersResponse(rsp *http.Response) (result *GetProvidersResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PageProviderView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -51506,15 +51080,14 @@ func ParseGetProvidersResponse(rsp *http.Response) (result *GetProvidersResponse
 	return response, nil
 }
 
-// ParsePostRestartResponse parses an HTTP response from a PostRestartWithResponse call
+// ParsePostRestartResponse parses the HTTP response returned by PostRestartWithBody.
 func ParsePostRestartResponse(rsp *http.Response) (result *PostRestartResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -51525,71 +51098,71 @@ func ParsePostRestartResponse(rsp *http.Response) (result *PostRestartResponse, 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 202:
 		var dest RestartView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON202 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -51718,15 +51291,14 @@ func ParsePostRestartResponse(rsp *http.Response) (result *PostRestartResponse, 
 	return response, nil
 }
 
-// ParsePostSigningKeyRotateResponse parses an HTTP response from a PostSigningKeyRotateWithResponse call
+// ParsePostSigningKeyRotateResponse parses the HTTP response returned by PostSigningKeyRotate.
 func ParsePostSigningKeyRotateResponse(rsp *http.Response) (result *PostSigningKeyRotateResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -51737,64 +51309,64 @@ func ParsePostSigningKeyRotateResponse(rsp *http.Response) (result *PostSigningK
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest SigningKeyRotateView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -51913,15 +51485,14 @@ func ParsePostSigningKeyRotateResponse(rsp *http.Response) (result *PostSigningK
 	return response, nil
 }
 
-// ParsePostStoreRestoreResponse parses an HTTP response from a PostStoreRestoreWithResponse call
+// ParsePostStoreRestoreResponse parses the HTTP response returned by PostStoreRestoreWithBody.
 func ParsePostStoreRestoreResponse(rsp *http.Response) (result *PostStoreRestoreResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -51932,60 +51503,60 @@ func ParsePostStoreRestoreResponse(rsp *http.Response) (result *PostStoreRestore
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -52104,15 +51675,14 @@ func ParsePostStoreRestoreResponse(rsp *http.Response) (result *PostStoreRestore
 	return response, nil
 }
 
-// ParseGetTelemetryResponse parses an HTTP response from a GetTelemetryWithResponse call
+// ParseGetTelemetryResponse parses the HTTP response returned by GetTelemetry.
 func ParseGetTelemetryResponse(rsp *http.Response) (result *GetTelemetryResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -52123,36 +51693,36 @@ func ParseGetTelemetryResponse(rsp *http.Response) (result *GetTelemetryResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest TelemetryView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -52224,15 +51794,14 @@ func ParseGetTelemetryResponse(rsp *http.Response) (result *GetTelemetryResponse
 	return response, nil
 }
 
-// ParseGetToolsResponse parses an HTTP response from a GetToolsWithResponse call
+// ParseGetToolsResponse parses the HTTP response returned by GetTools.
 func ParseGetToolsResponse(rsp *http.Response) (result *GetToolsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -52243,50 +51812,50 @@ func ParseGetToolsResponse(rsp *http.Response) (result *GetToolsResponse, err er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest PageNamedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -52385,15 +51954,14 @@ func ParseGetToolsResponse(rsp *http.Response) (result *GetToolsResponse, err er
 	return response, nil
 }
 
-// ParseDeleteToolsNameResponse parses an HTTP response from a DeleteToolsNameWithResponse call
+// ParseDeleteToolsNameResponse parses the HTTP response returned by DeleteToolsName.
 func ParseDeleteToolsNameResponse(rsp *http.Response) (result *DeleteToolsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -52404,74 +51972,74 @@ func ParseDeleteToolsNameResponse(rsp *http.Response) (result *DeleteToolsNameRe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -52617,15 +52185,14 @@ func ParseDeleteToolsNameResponse(rsp *http.Response) (result *DeleteToolsNameRe
 	return response, nil
 }
 
-// ParseGetToolsNameResponse parses an HTTP response from a GetToolsNameWithResponse call
+// ParseGetToolsNameResponse parses the HTTP response returned by GetToolsName.
 func ParseGetToolsNameResponse(rsp *http.Response) (result *GetToolsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -52636,64 +52203,64 @@ func ParseGetToolsNameResponse(rsp *http.Response) (result *GetToolsNameResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -52812,15 +52379,14 @@ func ParseGetToolsNameResponse(rsp *http.Response) (result *GetToolsNameResponse
 	return response, nil
 }
 
-// ParsePutToolsNameResponse parses an HTTP response from a PutToolsNameWithResponse call
+// ParsePutToolsNameResponse parses the HTTP response returned by PutToolsNameWithBody.
 func ParsePutToolsNameResponse(rsp *http.Response) (result *PutToolsNameResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -52831,71 +52397,71 @@ func ParsePutToolsNameResponse(rsp *http.Response) (result *PutToolsNameResponse
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -53031,15 +52597,14 @@ func ParsePutToolsNameResponse(rsp *http.Response) (result *PutToolsNameResponse
 	return response, nil
 }
 
-// ParseGetToolsNameChangesResponse parses an HTTP response from a GetToolsNameChangesWithResponse call
+// ParseGetToolsNameChangesResponse parses the HTTP response returned by GetToolsNameChanges.
 func ParseGetToolsNameChangesResponse(rsp *http.Response) (result *GetToolsNameChangesResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -53050,64 +52615,64 @@ func ParseGetToolsNameChangesResponse(rsp *http.Response) (result *GetToolsNameC
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest McpTrustView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -53219,15 +52784,14 @@ func ParseGetToolsNameChangesResponse(rsp *http.Response) (result *GetToolsNameC
 	return response, nil
 }
 
-// ParsePostToolsNameConnectResponse parses an HTTP response from a PostToolsNameConnectWithResponse call
+// ParsePostToolsNameConnectResponse parses the HTTP response returned by PostToolsNameConnect.
 func ParsePostToolsNameConnectResponse(rsp *http.Response) (result *PostToolsNameConnectResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -53238,71 +52802,71 @@ func ParsePostToolsNameConnectResponse(rsp *http.Response) (result *PostToolsNam
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest McpTrustView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -53431,15 +52995,14 @@ func ParsePostToolsNameConnectResponse(rsp *http.Response) (result *PostToolsNam
 	return response, nil
 }
 
-// ParseGetToolsNameHealthResponse parses an HTTP response from a GetToolsNameHealthWithResponse call
+// ParseGetToolsNameHealthResponse parses the HTTP response returned by GetToolsNameHealth.
 func ParseGetToolsNameHealthResponse(rsp *http.Response) (result *GetToolsNameHealthResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -53450,64 +53013,64 @@ func ParseGetToolsNameHealthResponse(rsp *http.Response) (result *GetToolsNameHe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest McpHealthView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -53619,15 +53182,14 @@ func ParseGetToolsNameHealthResponse(rsp *http.Response) (result *GetToolsNameHe
 	return response, nil
 }
 
-// ParsePatchToolsNameSettingsResponse parses an HTTP response from a PatchToolsNameSettingsWithResponse call
+// ParsePatchToolsNameSettingsResponse parses the HTTP response returned by PatchToolsNameSettingsWithBody.
 func ParsePatchToolsNameSettingsResponse(rsp *http.Response) (result *PatchToolsNameSettingsResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -53638,78 +53200,78 @@ func ParsePatchToolsNameSettingsResponse(rsp *http.Response) (result *PatchTools
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest MutatedDefView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -53855,15 +53417,14 @@ func ParsePatchToolsNameSettingsResponse(rsp *http.Response) (result *PatchTools
 	return response, nil
 }
 
-// ParseGetTrustResponse parses an HTTP response from a GetTrustWithResponse call
+// ParseGetTrustResponse parses the HTTP response returned by GetTrust.
 func ParseGetTrustResponse(rsp *http.Response) (result *GetTrustResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -53874,36 +53435,36 @@ func ParseGetTrustResponse(rsp *http.Response) (result *GetTrustResponse, err er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest TrustListView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -53975,15 +53536,14 @@ func ParseGetTrustResponse(rsp *http.Response) (result *GetTrustResponse, err er
 	return response, nil
 }
 
-// ParsePostTrustApproveResponse parses an HTTP response from a PostTrustApproveWithResponse call
+// ParsePostTrustApproveResponse parses the HTTP response returned by PostTrustApproveWithBody.
 func ParsePostTrustApproveResponse(rsp *http.Response) (result *PostTrustApproveResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -53994,71 +53554,71 @@ func ParsePostTrustApproveResponse(rsp *http.Response) (result *PostTrustApprove
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest TrustKeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -54187,15 +53747,14 @@ func ParsePostTrustApproveResponse(rsp *http.Response) (result *PostTrustApprove
 	return response, nil
 }
 
-// ParsePostTrustRevokeResponse parses an HTTP response from a PostTrustRevokeWithResponse call
+// ParsePostTrustRevokeResponse parses the HTTP response returned by PostTrustRevokeWithBody.
 func ParsePostTrustRevokeResponse(rsp *http.Response) (result *PostTrustRevokeResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -54206,71 +53765,71 @@ func ParsePostTrustRevokeResponse(rsp *http.Response) (result *PostTrustRevokeRe
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest TrustKeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+	case isJSON && rsp.StatusCode == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+	case isJSON && rsp.StatusCode == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -54399,15 +53958,14 @@ func ParsePostTrustRevokeResponse(rsp *http.Response) (result *PostTrustRevokeRe
 	return response, nil
 }
 
-// ParseGetUsageResponse parses an HTTP response from a GetUsageWithResponse call
+// ParseGetUsageResponse parses the HTTP response returned by GetUsage.
 func ParseGetUsageResponse(rsp *http.Response) (result *GetUsageResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -54418,64 +53976,64 @@ func ParseGetUsageResponse(rsp *http.Response) (result *GetUsageResponse, err er
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest UsageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+	case isJSON && rsp.StatusCode == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+	case isJSON && rsp.StatusCode == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+	case isJSON && rsp.StatusCode == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+	case isJSON && rsp.StatusCode == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -54587,15 +54145,14 @@ func ParseGetUsageResponse(rsp *http.Response) (result *GetUsageResponse, err er
 	return response, nil
 }
 
-// ParseGetVerifyResponse parses an HTTP response from a GetVerifyWithResponse call
+// ParseGetVerifyResponse parses the HTTP response returned by GetVerify.
 func ParseGetVerifyResponse(rsp *http.Response) (result *GetVerifyResponse, err error) {
 	defer func(original *http.Response) {
 		if err != nil {
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, err := readResponseBody(rsp.Body, rsp.ContentLength)
-	defer func() { _ = rsp.Body.Close() }()
+	bodyBytes, err := readAndCloseResponseBody(rsp)
 	if err != nil {
 		return nil, err
 	}
@@ -54606,36 +54163,36 @@ func ParseGetVerifyResponse(rsp *http.Response) (result *GetVerifyResponse, err 
 	}
 	rsp = responseForJSONParsing(rsp)
 
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	switch isJSON := strings.Contains(rsp.Header.Get("Content-Type"), "json"); {
+	case isJSON && rsp.StatusCode == 200:
 		var dest VerifyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case isJSON && rsp.StatusCode == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+	case isJSON && rsp.StatusCode == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+	case isJSON && rsp.StatusCode == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+	case isJSON && true:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err

@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	busbar "github.com/GetBusbar/busbar-go"
 )
@@ -29,17 +30,19 @@ func main() {
 		log.Fatal(err)
 	}
 
-	resp, err := client.GetInfoWithResponse(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	resp, err := client.GetInfoWithResponse(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
 	if resp.JSON200 == nil {
-		log.Fatalf("unexpected status %d: %s", resp.StatusCode(), resp.Body)
+		log.Fatalf("unexpected status %d", resp.StatusCode())
 	}
 
 	// resp.JSON200 is *InfoView — TYPED. .Version is a string, .Topology is a struct.
 	info := resp.JSON200
-	fmt.Println("busbar version:", info.Version) // -> "1.5.0"
+	fmt.Println("busbar version:", info.Version) // -> "1.6.0"
 	fmt.Println("pools:", info.Topology.Pools)
 	fmt.Println("config version:", info.ConfigVersion)
 }

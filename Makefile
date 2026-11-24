@@ -2,7 +2,7 @@
 #
 # client.gen.go is generated from openapi.json and committed so consumers
 # `go get` without regenerating. `make generate` re-derives it via the
-# oapi-codegen version pinned in go.mod (tools.go).
+# oapi-codegen tool version pinned in go.mod.
 
 .PHONY: generate build vet verify
 

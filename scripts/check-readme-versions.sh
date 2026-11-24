@@ -10,24 +10,16 @@ set -eu
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
-spec_version=$(awk '
-	/^  "info": \{/ { in_info = 1; next }
-	in_info && /^    "version": "/ {
-		v = $0
-		sub(/^    "version": "/, "", v)
-		sub(/".*/, "", v)
-		print v
-		exit
-	}
-' "$root/openapi.json")
-if [ -z "$spec_version" ]; then
+if ! spec_version=$(jq -ers '
+	select(length == 1) | .[0].info.version | strings | select(length > 0)
+' "$root/openapi.json" 2>/dev/null); then
 	echo "::error::cannot read info.version from openapi.json" >&2
 	exit 1
 fi
 
 status=0
 marker="- **Generated from:** busbar OpenAPI \`info.version\` \`$spec_version\`"
-if ! grep -qF -- "$marker" "$root/README.md"; then
+if ! awk -v marker="$marker" 'index($0, marker) == 1 { found = 1 } END { exit !found }' "$root/README.md"; then
 	echo "::error::spec version: README.md is missing the exact line: $marker" >&2
 	status=1
 fi

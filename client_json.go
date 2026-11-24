@@ -4,13 +4,69 @@ import (
 	"bytes"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"sync"
+
+	"github.com/oapi-codegen/runtime"
 )
+
+// marshalOwnedRawJSON returns an encoding that callers can modify independently.
+func marshalOwnedRawJSON(raw json.RawMessage) ([]byte, error) {
+	return slices.Clone(raw).MarshalJSON()
+}
+
+func setUnionJSON(dst *json.RawMessage, value any, stamp string) error {
+	encoded, err := marshalUnionJSON(value, stamp)
+	if err == nil {
+		*dst = encoded
+	}
+	return err
+}
+
+func mergeUnionJSON(dst *json.RawMessage, value any, stamp string) error {
+	patch, err := marshalUnionJSON(value, stamp)
+	if err != nil {
+		return err
+	}
+	merged, err := mergeUnionDocuments(*dst, patch)
+	if err == nil {
+		*dst = merged
+	}
+	return err
+}
+
+func marshalUnionJSON(value any, stamp string) (json.RawMessage, error) {
+	encoded, err := json.Marshal(value)
+	if err != nil || stamp == "" {
+		return encoded, err
+	}
+	return runtime.JSONMerge(encoded, json.RawMessage(stamp))
+}
+
+// mergeUnionDocuments takes a patch produced by json.Marshal or JSONMerge.
+// JSONMerge handles object pairs and object overlays on arrays. Other changes
+// of root JSON value use the complete patch, with its original number tokens.
+func mergeUnionDocuments(base, patch json.RawMessage) (json.RawMessage, error) {
+	trimmed := bytes.TrimLeft(base, " \t\n\r")
+	objectOrArray := len(trimmed) > 0 && (trimmed[0] == '{' || trimmed[0] == '[')
+	if bytes.HasPrefix(patch, []byte("{")) && (base == nil || objectOrArray) {
+		return runtime.JSONMerge(base, patch)
+	}
+	// Direct calls to generated UnmarshalJSON methods can store invalid raw
+	// data. Preserve the merge error before discarding an existing value.
+	if base != nil && !json.Valid(base) {
+		return runtime.JSONMerge(base, patch)
+	}
+	return patch, nil
+}
 
 // unmarshalJSONExact preserves number tokens in generic JSON values. Check
 // syntax first to retain json.Unmarshal's single-document and invalid-input
 // errors, including for union types with their own UnmarshalJSON methods.
 func unmarshalJSONExact(input []byte, output any) error {
+	if page, ok := output.(*AuditPageView); ok && page != nil {
+		return unmarshalAuditPage(input, page)
+	}
 	// encoding/json accepts quoted decimals and null into json.Number. A union
 	// accessor must distinguish those tokens from its numeric arm.
 	if _, numeric := output.(*json.Number); numeric {

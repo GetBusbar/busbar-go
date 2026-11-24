@@ -19,7 +19,10 @@ func (a *{{.TypeName}}) Set(fieldName string, value {{$addType}}) {
 
 {{if eq 0 (len .Schema.UnionElements) -}}
 // Override default JSON handling for {{.TypeName}} to handle AdditionalProperties
-func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
+{{- $record := eq .TypeName "AuditChainRecordView"}}
+func ({{if $record}}target{{else}}a{{end}} *{{.TypeName}}) UnmarshalJSON(b []byte) error { {{- if $record}}
+    var a {{.TypeName}}
+    {{- end}}
     object := make(map[string]json.RawMessage)
 	err := json.Unmarshal(b, &object)
 	if err != nil {
@@ -35,7 +38,9 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
     }
 {{end}}
     if len(object) != 0 {
-        a.AdditionalProperties = make(map[string]{{$addType}}, len(object))
+        if a.AdditionalProperties == nil {
+            a.AdditionalProperties = make(map[string]{{$addType}}, len(object))
+        }
         for fieldName, fieldBuf := range object {
             {{- if and (eq .TypeName "AuditChainRecordView") (eq $addType "AuditRecipeValue")}}
             // RawMessage already owns a copy of the value. The audit union
@@ -51,6 +56,9 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
             {{- end}}
         }
     }
+    {{- if $record}}
+    *target = a
+    {{- end}}
 	return nil
 }
 
@@ -66,7 +74,12 @@ func (a {{.TypeName}}) MarshalJSON() ([]byte, error) {
     }
 {{if .RequiresNilCheck}} }{{end}}
 {{end}}
-    for fieldName, field := range a.AdditionalProperties {
+    for fieldName, field := range a.AdditionalProperties { {{- if .Schema.Properties}}
+        switch fieldName {
+        case {{range $i, $prop := .Schema.Properties}}{{if $i}}, {{end}}{{.JsonFieldName | toGoString}}{{end}}:
+            return nil, fmt.Errorf("additional property %q conflicts with a declared field", fieldName)
+        }
+        {{- end}}
 		object[fieldName], err = json.Marshal(field)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)

@@ -24,13 +24,13 @@ import busbar "github.com/GetBusbar/busbar-go"
 - **Generated from:** busbar OpenAPI `info.version` `1.6.0`, the bundled
   [`openapi.json`](./openapi.json).
 
-It targets the frozen, additive-only `/api/v1/admin` surface. `dev` is kept
-continuously synced with busbarAI's `dev` branch spec (see
-[RELEASING.md](./RELEASING.md)).
+It targets the frozen, additive-only `/api/v1/admin` surface. SDK updates on
+`dev` record the qualified Busbar source revision that supplied the spec.
+Release promotion and tagging require an explicit request through the internal
+pipeline. See [RELEASING.md](./RELEASING.md).
 
-The spec version above is not maintained by hand alone: CI runs
-`scripts/check-readme-versions.sh`, which fails the build if it stops matching
-`openapi.json`. It went stale silently once, so now it cannot.
+`scripts/check-readme-versions.sh` checks the documented spec version against
+`openapi.json`. Running this maintenance check requires `jq`.
 
 Go modules publish via git tags — there is no registry token. `go get` fetches
 straight from this repo:
@@ -57,6 +57,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"time"
 
 	busbar "github.com/GetBusbar/busbar-go"
 )
@@ -73,12 +74,14 @@ func main() {
 		log.Fatal(err)
 	}
 
-	resp, err := client.GetInfoWithResponse(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	resp, err := client.GetInfoWithResponse(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
 	if resp.JSON200 == nil {
-		log.Fatalf("status %d: %s", resp.StatusCode(), resp.Body)
+		log.Fatalf("unexpected status %d", resp.StatusCode())
 	}
 
 	// resp.JSON200 is *InfoView — TYPED. .Version is string, .Topology is a struct.
@@ -99,11 +102,13 @@ The default HTTP client follows redirects only within the original origin
 A client supplied with `WithHTTPClient` owns its own redirect and timeout policy.
 Use a context deadline for each operation.
 
-Typed `WithResponse` calls and standalone response parsers buffer at most
-`MaxResponseBodyBytes` (64 MiB) and return an error above that limit. For larger
-responses, use the raw client methods and stream and close the response body.
+Typed `WithResponse` calls and standalone response parsers accept bodies up to
+`MaxResponseBodyBytes` (64 MiB) and may read one extra byte to detect an oversized
+body. For larger responses, use the raw client methods and stream and close the
+response body.
 `ResponseParseError` retains the HTTP response metadata on read or decode
-failures and unwraps the original error for `errors.Is` and `errors.As`.
+failures. Its message reports the HTTP status code when available. Use
+`errors.Is` and `errors.As` to inspect the original error.
 
 To unbind a key's group, pass `UpdateKeyReq{GroupNull: true}`. Leaving both
 `Group` and `GroupNull` unset preserves the existing binding; a non-nil `Group`
@@ -139,11 +144,11 @@ re-derive it:
 make generate     # adapts Count fields, then runs the pinned oapi-codegen
 ```
 
-The generator version is pinned in `go.mod` (via `tools.go`). Local templates in
+The generator is a Go tool dependency pinned in `go.mod`. Local templates in
 `templates/`, based on that pinned generator, preserve the SDK safeguards and
 the three-state key-group patch and config request union JSON methods when
-regenerating. CI regenerates on
-every PR/push and fails if the committed client drifts (`git diff --exit-code`).
+regenerating. To check for drift after regeneration, run
+`git diff --exit-code -- client.gen.go`.
 
 `internal/generate` reads the canonical `openapi.json` without modifying it.
 Generation follows `x-busbar-count-scale: 6` and the declared
@@ -152,16 +157,15 @@ values use `json.Number`, including the legacy numeric arm of exact adjustments;
 the decimal-string arm remains a string. Annotated 64-bit integers use `uint64`
 or `int64`, including unsigned settings limits. Existing numeric wire forms
 remain numeric, and unannotated numeric fields retain their declared types.
-The committed `openapi.json` is never rewritten by generation.
+The generator stages and rewrites the Go source before replacing
+`client.gen.go`. Set `BUSBAR_GO_DERIVED_SCHEMA` to export the adapted schema
+for inspection. The export rejects aliases of `openapi.json` and
+`client.gen.go`. It replaces the destination entry with a private file,
+including when the destination is a symlink to another file.
 Generated union accessors and response parsers also decode generic JSON values
 as `json.Number`, so settings can be decoded, edited and re-encoded without
 rounding large integers or exact decimals. Concrete typed numeric fields keep
 their declared types.
-
-`dev` is additionally kept auto-synced with busbarAI's `dev` branch spec by
-`.github/workflows/regen-from-upstream.yml`, which deliberately never touches
-`main` (the released-SDK branch) — see [RELEASING.md](./RELEASING.md) for how
-that works and how version tags get cut (separately, by hand).
 
 ## License
 

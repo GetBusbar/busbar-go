@@ -23,11 +23,28 @@ func newDefaultHTTPClient() *http.Client {
 			return nil
 		}
 		original := via[0].URL
-		if !strings.EqualFold(req.URL.Scheme, original.Scheme) || !strings.EqualFold(req.URL.Hostname(), original.Hostname()) || effectivePort(req.URL) != effectivePort(original) {
+		if !strings.EqualFold(req.URL.Scheme, original.Scheme) || !sameRedirectHostname(req.URL.Hostname(), original.Hostname()) || effectivePort(req.URL) != effectivePort(original) {
 			return http.ErrUseLastResponse
 		}
 		return nil
 	}}
+}
+
+// Only fold ASCII hostnames without an IPv6 zone. The transport uses IDNA
+// for Unicode names, and interface names in IPv6 zones can be case-sensitive.
+func sameRedirectHostname(a, b string) bool {
+	if a == b {
+		return true
+	}
+	if len(a) != len(b) {
+		return false
+	}
+	for i := 0; i < len(a); i++ {
+		if a[i] >= 0x80 || b[i] >= 0x80 || a[i] == '%' || b[i] == '%' {
+			return false
+		}
+	}
+	return strings.EqualFold(a, b)
 }
 
 // MaxResponseBodyBytes bounds buffered response parsing. Use the raw Client
@@ -40,6 +57,29 @@ const responseBodyReadLimit = MaxResponseBodyBytes + 1
 // responseBodyPresizeLimit caps how much of a declared Content-Length is
 // allocated before the bytes arrive. Larger bodies grow as they are read.
 const responseBodyPresizeLimit int64 = 8 << 20
+
+// readAndCloseResponseBody handles bodyless responses from custom HTTP doers
+// and standalone parser callers before reading a supplied body.
+func readAndCloseResponseBody(response *http.Response) ([]byte, error) {
+	if response == nil {
+		return nil, fmt.Errorf("missing HTTP response")
+	}
+	if body := response.Body; body != nil && body != http.NoBody {
+		defer func() { _ = body.Close() }()
+		return readResponseBody(body, response.ContentLength)
+	}
+	if response.ContentLength <= 0 || responseMustBeBodyless(response) {
+		return []byte{}, nil
+	}
+	return nil, io.ErrUnexpectedEOF
+}
+
+func responseMustBeBodyless(response *http.Response) bool {
+	status := response.StatusCode
+	return (response.Request != nil && response.Request.Method == http.MethodHead) ||
+		(status >= 100 && status < 200) ||
+		status == http.StatusNoContent || status == http.StatusNotModified
+}
 
 // readResponseBody reads at most MaxResponseBodyBytes+1 bytes and refuses a
 // body above MaxResponseBodyBytes. contentLength is the response's declared
@@ -98,17 +138,20 @@ func escapeDotPathParameter(value string) string {
 }
 
 // Normalize media types for the generator's JSON dispatch without mutating the
-// caller's original HTTP response or exposing a normalized header to callers.
+// caller's original HTTP response. A bodyless response may describe a JSON
+// representation in its Content-Type without carrying that representation.
 func responseForJSONParsing(response *http.Response) *http.Response {
 	contentType := response.Header.Get("Content-Type")
-	// mime.ParseMediaType accepts both common spellings unchanged.
-	if contentType == "application/json" || contentType == "application/json; charset=utf-8" {
-		return response
-	}
-	mediaType, _, err := mime.ParseMediaType(contentType)
 	normalized := ""
-	if err == nil && (mediaType == "application/json" || strings.HasSuffix(mediaType, "+json")) {
-		normalized = "application/json"
+	if !responseMustBeBodyless(response) {
+		// mime.ParseMediaType accepts both common spellings unchanged.
+		if contentType == "application/json" || contentType == "application/json; charset=utf-8" {
+			return response
+		}
+		mediaType, _, err := mime.ParseMediaType(contentType)
+		if err == nil && (mediaType == "application/json" || strings.HasSuffix(mediaType, "+json")) {
+			normalized = "application/json"
+		}
 	}
 	// Avoid copying headers when the generated dispatch already agrees.
 	if (normalized != "") == strings.Contains(contentType, "json") {
@@ -118,6 +161,19 @@ func responseForJSONParsing(response *http.Response) *http.Response {
 	clone.Header = response.Header.Clone()
 	clone.Header.Set("Content-Type", normalized)
 	return &clone
+}
+
+// normalizeClientServer terminates the base path before any query or fragment
+// so that relative operation paths are appended to it.
+func normalizeClientServer(server string) string {
+	pathEnd := strings.IndexAny(server, "?#")
+	if pathEnd == -1 {
+		pathEnd = len(server)
+	}
+	if strings.HasSuffix(server[:pathEnd], "/") {
+		return server
+	}
+	return server[:pathEnd] + "/" + server[pathEnd:]
 }
 
 // parsedServer is one parsed Client.Server value. Request builders only read
@@ -158,18 +214,18 @@ func effectivePort(endpoint *url.URL) string {
 }
 
 // ResponseParseError preserves HTTP metadata when reading or decoding a response
-// fails. Its message contains the status and cause, never the response body or
-// headers. HTTPResponse.Body has been closed by the parser.
+// fails. Its message reports the status code when available. Err and Unwrap
+// expose the original cause. The parser closes a supplied response body.
 type ResponseParseError struct {
 	HTTPResponse *http.Response
 	Err          error
 }
 
 func (e *ResponseParseError) Error() string {
-	if e.HTTPResponse == nil {
-		return fmt.Sprintf("parse HTTP response: %v", e.Err)
+	if e.HTTPResponse == nil || e.HTTPResponse.StatusCode == 0 {
+		return "parse HTTP response"
 	}
-	return fmt.Sprintf("parse HTTP response (status %d): %v", e.HTTPResponse.StatusCode, e.Err)
+	return fmt.Sprintf("parse HTTP response (status %d)", e.HTTPResponse.StatusCode)
 }
 
 // Unwrap preserves errors.Is and errors.As access to the original cause.

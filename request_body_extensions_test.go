@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -96,14 +97,26 @@ func TestAuditRecordReplacesPreviousEvidence(t *testing.T) {
 	}
 }
 
-func TestAuditEntryReadsLegacyScheme(t *testing.T) {
-	var entry AuditEntry
+func TestAuditPageReadsLegacyScheme(t *testing.T) {
+	parse := func(item string) (*GetAuditResponse, error) {
+		return ParseGetAuditResponse(&http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": {"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"items":[` + item + `]}`)),
+		})
+	}
 	for _, tc := range []struct {
 		body string
 		want uint8
 	}{{`{"scheme":2}`, 2}, {`{"action":"historical"}`, 1}, {`{"scheme":0}`, 0}} {
-		if err := json.Unmarshal([]byte(tc.body), &entry); err != nil || entry.Scheme != tc.want {
-			t.Fatalf("decode %s: scheme=%d, error=%v", tc.body, entry.Scheme, err)
+		reply, err := parse(tc.body)
+		if err != nil || reply.JSON200 == nil || len(reply.JSON200.Items) != 1 || reply.JSON200.Items[0].Scheme != tc.want {
+			t.Fatalf("decode %s: reply=%+v, error=%v", tc.body, reply, err)
+		}
+	}
+	for _, input := range []string{"null", `{"scheme":null}`, `{"scheme":null,"scheme":1}`} {
+		if _, err := parse(input); err == nil {
+			t.Fatalf("accepted invalid audit scheme in %s", input)
 		}
 	}
 }

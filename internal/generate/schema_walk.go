@@ -31,14 +31,24 @@ func walkOpenAPI(value any, path, kind string) error {
 	if !ok {
 		return nil
 	}
-	single := func(key, target string) error { return walkOpenAPI(node[key], pointer(path, key), target) }
+	single := func(key, target string) error {
+		child, exists := node[key]
+		if !exists {
+			return nil
+		}
+		return walkOpenAPI(child, pointer(path, key), target)
+	}
 	mapping := func(key, target string) error {
 		values, _ := node[key].(map[string]any)
+		if len(values) == 0 {
+			return nil
+		}
+		mapPath := pointer(path, key)
 		for name, child := range values {
-			if (key == "paths" || key == "responses") && strings.HasPrefix(name, "x-") {
+			if (kind == "document" && key == "paths" || kind == "operation" && key == "responses") && strings.HasPrefix(name, "x-") {
 				continue
 			}
-			if err := walkOpenAPI(child, pointer(pointer(path, key), name), target); err != nil {
+			if err := walkOpenAPI(child, pointer(mapPath, name), target); err != nil {
 				return err
 			}
 		}
@@ -46,8 +56,12 @@ func walkOpenAPI(value any, path, kind string) error {
 	}
 	list := func(key, target string) error {
 		values, _ := node[key].([]any)
+		if len(values) == 0 {
+			return nil
+		}
+		listPath := pointer(path, key)
 		for i, child := range values {
-			if err := walkOpenAPI(child, pointer(pointer(path, key), strconv.Itoa(i)), target); err != nil {
+			if err := walkOpenAPI(child, pointer(listPath, strconv.Itoa(i)), target); err != nil {
 				return err
 			}
 		}
@@ -106,14 +120,14 @@ func walkOpenAPI(value any, path, kind string) error {
 		}
 		return mapping("content", "media")
 	case "parameter":
-		if err := walkSchema(node["schema"], pointer(path, "schema")); err != nil {
+		if err := single("schema", "schema"); err != nil {
 			return err
 		}
 		return mapping("content", "media")
 	case "body":
 		return mapping("content", "media")
 	case "media":
-		if err := walkSchema(node["schema"], pointer(path, "schema")); err != nil {
+		if err := single("schema", "schema"); err != nil {
 			return err
 		}
 		return mapping("encoding", "encoding")
@@ -161,35 +175,55 @@ func walkSchema(value any, path string) error {
 	}
 	for _, key := range []string{"properties", "patternProperties", "$defs", "definitions", "dependentSchemas"} {
 		children, _ := node[key].(map[string]any)
+		if len(children) == 0 {
+			continue
+		}
+		mapPath := pointer(path, key)
 		for name, child := range children {
-			if err := walkSchema(child, pointer(pointer(path, key), name)); err != nil {
+			if err := walkSchema(child, pointer(mapPath, name)); err != nil {
 				return err
 			}
 		}
 	}
 	for _, key := range []string{"allOf", "anyOf", "oneOf", "prefixItems"} {
 		children, _ := node[key].([]any)
+		if len(children) == 0 {
+			continue
+		}
+		listPath := pointer(path, key)
 		for i, child := range children {
-			if err := walkSchema(child, pointer(pointer(path, key), strconv.Itoa(i))); err != nil {
+			if err := walkSchema(child, pointer(listPath, strconv.Itoa(i))); err != nil {
 				return err
 			}
 		}
 	}
 	for _, key := range []string{"items", "additionalItems", "additionalProperties", "unevaluatedItems", "unevaluatedProperties", "contains", "propertyNames", "not", "if", "then", "else", "contentSchema"} {
-		if children, ok := node[key].([]any); ok && key == "items" {
+		child, exists := node[key]
+		if !exists {
+			continue
+		}
+		if children, ok := child.([]any); ok && key == "items" {
+			if len(children) == 0 {
+				continue
+			}
+			listPath := pointer(path, key)
 			for i, child := range children {
-				if err := walkSchema(child, pointer(pointer(path, key), strconv.Itoa(i))); err != nil {
+				if err := walkSchema(child, pointer(listPath, strconv.Itoa(i))); err != nil {
 					return err
 				}
 			}
-		} else if err := walkSchema(node[key], pointer(path, key)); err != nil {
+		} else if err := walkSchema(child, pointer(path, key)); err != nil {
 			return err
 		}
 	}
 	// Draft-07 dependencies may contain either schemas or literal name arrays.
 	children, _ := node["dependencies"].(map[string]any)
+	if len(children) == 0 {
+		return nil
+	}
+	mapPath := pointer(path, "dependencies")
 	for name, child := range children {
-		if err := walkSchema(child, pointer(pointer(path, "dependencies"), name)); err != nil {
+		if err := walkSchema(child, pointer(mapPath, name)); err != nil {
 			return err
 		}
 	}

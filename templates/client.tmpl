@@ -38,14 +38,19 @@ func NewClient(server string, opts ...ClientOption) (*{{ $clientTypeName }}, err
     }
     // mutate client and add all optional params
     for _, o := range opts {
+        if o == nil {
+            return nil, fmt.Errorf("client option is nil")
+        }
         if err := o(&client); err != nil {
             return nil, err
         }
     }
-    // ensure the server URL always has a trailing slash
-    if !strings.HasSuffix(client.Server, "/") {
-        client.Server += "/"
+    for i, editor := range client.RequestEditors {
+        if editor == nil {
+            return nil, fmt.Errorf("request editor at index %d is nil", i)
+        }
     }
+    client.Server = normalizeClientServer(client.Server)
     // create httpClient, if not already present
     if client.Client == nil {
         client.Client = newDefaultHTTPClient()
@@ -66,6 +71,9 @@ func WithHTTPClient(doer HttpRequestDoer) ClientOption {
 // called right before sending the request. This can be used to mutate the request.
 func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 	return func(c *{{ $clientTypeName }}) error {
+		if fn == nil {
+			return fmt.Errorf("request editor is nil")
+		}
 		c.RequestEditors = append(c.RequestEditors, fn)
 		return nil
 	}
@@ -113,7 +121,7 @@ type ClientInterface interface {
 {{ end -}}
 {{with .DeprecationComment}}{{.}}
 {{end -}}func (c *{{ $clientTypeName }}) {{$opid}}{{if .HasBody}}WithBody{{end}}(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}, reqEditors... RequestEditorFn) (*http.Response, error) {
-    req, err := new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx, c.Server{{genParamNames .PathParams}}{{if $hasParams}}, params{{end}}{{if .HasBody}}, contentType, body{{end}})
+    req, err := new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx, normalizeClientServer(c.Server){{genParamNames .PathParams}}{{if $hasParams}}, params{{end}}{{if .HasBody}}, contentType, body{{end}})
     if err != nil {
         return nil, err
     }
@@ -130,7 +138,7 @@ type ClientInterface interface {
 {{ .GenerateFunctionComment $opid $parent .Suffix false }}
 {{with $deprecationComment}}{{.}}
 {{end -}}func (c *{{ $clientTypeName }}) {{$opid}}{{.Suffix}}(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody, reqEditors... RequestEditorFn) (*http.Response, error) {
-    req, err := new{{$opid}}Request{{.Suffix}}(ctx, c.Server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, body)
+    req, err := new{{$opid}}Request{{.Suffix}}(ctx, normalizeClientServer(c.Server){{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, body)
     if err != nil {
         return nil, err
     }
@@ -158,6 +166,11 @@ func New{{$opid}}Request{{.Suffix}}(server string{{genParamArgs $pathParams}}{{i
 }
 
 func new{{$opid}}Request{{.Suffix}}(ctx context.Context, server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody) (*http.Request, error) {
+    if ctx != nil {
+        if err := ctx.Err(); err != nil {
+            return nil, err
+        }
+    }
     var bodyReader io.Reader
     {{if .IsJSON -}}
         buf, err := json.Marshal(body)
@@ -193,6 +206,15 @@ func New{{$opid}}Request{{if .HasBody}}WithBody{{end}}(server string{{genParamAr
 }
 
 func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}) (*http.Request, error) {
+{{- $hasRequiredQueryParams := false}}
+{{- range .QueryParams}}
+    {{- if .Required}}{{$hasRequiredQueryParams = true}}{{end}}
+{{- end}}
+{{- if $hasRequiredQueryParams}}
+    if params == nil {
+        return nil, fmt.Errorf("{{$opid}}: missing required query parameters")
+    }
+{{end}}
     var err error
 {{range $paramIdx, $param := .PathParams}}
     var pathParam{{$paramIdx}} string
@@ -350,14 +372,21 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, serv
 {{end}}{{/* Range */}}
 
 func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
-    for _, r := range c.RequestEditors {
-        if err := r(ctx, req); err != nil {
-            return err
-        }
-    }
-    for _, r := range additionalEditors {
-        if err := r(ctx, req); err != nil {
-            return err
+    for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
+        for i, edit := range editors {
+            var err error
+            if edit == nil {
+                err = fmt.Errorf("request editor at index %d is nil", i)
+            } else {
+                err = edit(ctx, req)
+            }
+            if err != nil {
+                // No doer will receive the request and close its body.
+                if body := req.Body; body != nil {
+                    _ = body.Close()
+                }
+                return err
+            }
         }
     }
     return nil
