@@ -2353,12 +2353,11 @@ type KeyUsageView struct {
 	Name     *string `json:"name"`
 	Requests uint64  `json:"requests"`
 
-	// SpendMicros Busbar's derived cost estimate in MICRO-units of the ABSTRACT cost unit (1e-6 unit -
-	// integer math, sub-cent precise, no float drift), recomputed at read time from the raw token
-	// split x the operator's CURRENT per-model rate card. Busbar attaches no currency - the rate
-	// card's numbers are whatever unit the operator priced in; display/denomination is entirely
-	// the consumer's concern. A consumer with its own per-model catalog recomputes from the raw
-	// token split instead.
+	// SpendMicros Busbar's derived cost estimate in MICRO-units (1e-6 unit; integer math, sub-cent precise,
+	// no float drift), recomputed at read time from the raw token split and the operator's
+	// per-model rate card. The enclosing UsageView.currency field gives the denomination of every
+	// spend_micros value in the response. A consumer with its own per-model catalog recomputes
+	// from the raw token split instead.
 	SpendMicros         int64       `json:"spend_micros"`
 	TokensCacheCreation json.Number `json:"tokens_cache_creation"`
 	TokensCacheRead     json.Number `json:"tokens_cache_read"`
@@ -2771,12 +2770,11 @@ type ModelUsageView struct {
 	Provider string                 `json:"provider"`
 	Requests uint64                 `json:"requests"`
 
-	// SpendMicros Busbar's derived cost estimate in MICRO-units of the ABSTRACT cost unit (1e-6 unit -
-	// integer math, sub-cent precise, no float drift), recomputed at read time from the raw token
-	// split x the operator's CURRENT per-model rate card. Busbar attaches no currency - the rate
-	// card's numbers are whatever unit the operator priced in; display/denomination is entirely
-	// the consumer's concern. A consumer with its own per-model catalog recomputes from the raw
-	// token split instead.
+	// SpendMicros Busbar's derived cost estimate in MICRO-units (1e-6 unit; integer math, sub-cent precise,
+	// no float drift), recomputed at read time from the raw token split and the operator's
+	// per-model rate card. The enclosing UsageView.currency field gives the denomination of every
+	// spend_micros value in the response. A consumer with its own per-model catalog recomputes
+	// from the raw token split instead.
 	SpendMicros         int64       `json:"spend_micros"`
 	TokensCacheCreation json.Number `json:"tokens_cache_creation"`
 	TokensCacheRead     json.Number `json:"tokens_cache_read"`
@@ -3713,12 +3711,11 @@ type UsageBreakdown struct {
 	Classes  *map[string]ClassUsage `json:"classes,omitempty"`
 	Requests uint64                 `json:"requests"`
 
-	// SpendMicros Busbar's derived cost estimate in MICRO-units of the ABSTRACT cost unit (1e-6 unit -
-	// integer math, sub-cent precise, no float drift), recomputed at read time from the raw token
-	// split x the operator's CURRENT per-model rate card. Busbar attaches no currency - the rate
-	// card's numbers are whatever unit the operator priced in; display/denomination is entirely
-	// the consumer's concern. A consumer with its own per-model catalog recomputes from the raw
-	// token split instead.
+	// SpendMicros Busbar's derived cost estimate in MICRO-units (1e-6 unit; integer math, sub-cent precise,
+	// no float drift), recomputed at read time from the raw token split and the operator's
+	// per-model rate card. The enclosing UsageView.currency field gives the denomination of every
+	// spend_micros value in the response. A consumer with its own per-model catalog recomputes
+	// from the raw token split instead.
 	SpendMicros         int64       `json:"spend_micros"`
 	TokensCacheCreation json.Number `json:"tokens_cache_creation"`
 	TokensCacheRead     json.Number `json:"tokens_cache_read"`
@@ -7385,14 +7382,14 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/admin/plugins (the `GetPlugins` operationId).
 	GetPlugins(ctx context.Context, params *GetPluginsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PostPluginsWithBody Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
+	// PostPluginsWithBody Install a signed plugin tarball: upload the archive as tarball_b64 with its file name; the engine re-verifies the contained signed manifest against the running trust posture before installation
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /api/v1/admin/plugins (the `PostPlugins` operationId).
 	PostPluginsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PostPlugins Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
+	// PostPlugins Install a signed plugin tarball: upload the archive as tarball_b64 with its file name; the engine re-verifies the contained signed manifest against the running trust posture before installation
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -9327,7 +9324,7 @@ func (c *Client) GetPlugins(ctx context.Context, params *GetPluginsParams, reqEd
 	return c.Client.Do(req)
 }
 
-// PostPluginsWithBody Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
+// PostPluginsWithBody Install a signed plugin tarball: upload the archive as tarball_b64 with its file name; the engine re-verifies the contained signed manifest against the running trust posture before installation
 //
 // Takes any type of body and a specified content type.
 //
@@ -9344,7 +9341,7 @@ func (c *Client) PostPluginsWithBody(ctx context.Context, contentType string, bo
 	return c.Client.Do(req)
 }
 
-// PostPlugins Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
+// PostPlugins Install a signed plugin tarball: upload the archive as tarball_b64 with its file name; the engine re-verifies the contained signed manifest against the running trust posture before installation
 //
 // Takes a body of the `application/json` content type.
 //
@@ -15765,14 +15762,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/admin/plugins (the `GetPlugins` operationId).
 	GetPluginsWithResponse(ctx context.Context, params *GetPluginsParams, reqEditors ...RequestEditorFn) (*GetPluginsResponse, error)
 
-	// PostPluginsWithBodyWithResponse Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
+	// PostPluginsWithBodyWithResponse Install a signed plugin tarball: upload the archive as tarball_b64 with its file name; the engine re-verifies the contained signed manifest against the running trust posture before installation
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/admin/plugins (the `PostPlugins` operationId).
 	PostPluginsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostPluginsResponse, error)
 
-	// PostPluginsWithResponse Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
+	// PostPluginsWithResponse Install a signed plugin tarball: upload the archive as tarball_b64 with its file name; the engine re-verifies the contained signed manifest against the running trust posture before installation
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -33932,7 +33929,7 @@ func (c *ClientWithResponses) GetPluginsWithResponse(ctx context.Context, params
 	return ParseGetPluginsResponse(rsp)
 }
 
-// PostPluginsWithBodyWithResponse Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
+// PostPluginsWithBodyWithResponse Install a signed plugin tarball: upload the archive as tarball_b64 with its file name; the engine re-verifies the contained signed manifest against the running trust posture before installation
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -33945,7 +33942,7 @@ func (c *ClientWithResponses) PostPluginsWithBodyWithResponse(ctx context.Contex
 	return ParsePostPluginsResponse(rsp)
 }
 
-// PostPluginsWithResponse Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
+// PostPluginsWithResponse Install a signed plugin tarball: upload the archive as tarball_b64 with its file name; the engine re-verifies the contained signed manifest against the running trust posture before installation
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
