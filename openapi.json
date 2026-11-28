@@ -9007,7 +9007,7 @@
           "spend_micros": {
             "type": "integer",
             "format": "int64",
-            "description": "Busbar's derived cost estimate in MICRO-units of the ABSTRACT cost unit (1e-6 unit -\ninteger math, sub-cent precise, no float drift), recomputed at read time from the raw token\nsplit x the operator's CURRENT per-model rate card. Busbar attaches no currency - the rate\ncard's numbers are whatever unit the operator priced in; display/denomination is entirely\nthe consumer's concern. A consumer with its own per-model catalog recomputes from the raw\ntoken split instead.",
+            "description": "Busbar's derived cost estimate in MICRO-units (1e-6 unit; integer math, sub-cent precise,\nno float drift), recomputed at read time from the raw token split and the operator's\nper-model rate card. The enclosing UsageView.currency field gives the denomination of every\nspend_micros value in the response. A consumer with its own per-model catalog recomputes\nfrom the raw token split instead.",
             "x-busbar-exact-number": {
               "representation": "json-integer-token",
               "integer_format": "int64",
@@ -9146,7 +9146,7 @@
           "spend_micros": {
             "type": "integer",
             "format": "int64",
-            "description": "Busbar's derived cost estimate in MICRO-units of the ABSTRACT cost unit (1e-6 unit -\ninteger math, sub-cent precise, no float drift), recomputed at read time from the raw token\nsplit x the operator's CURRENT per-model rate card. Busbar attaches no currency - the rate\ncard's numbers are whatever unit the operator priced in; display/denomination is entirely\nthe consumer's concern. A consumer with its own per-model catalog recomputes from the raw\ntoken split instead.",
+            "description": "Busbar's derived cost estimate in MICRO-units (1e-6 unit; integer math, sub-cent precise,\nno float drift), recomputed at read time from the raw token split and the operator's\nper-model rate card. The enclosing UsageView.currency field gives the denomination of every\nspend_micros value in the response. A consumer with its own per-model catalog recomputes\nfrom the raw token split instead.",
             "x-busbar-exact-number": {
               "representation": "json-integer-token",
               "integer_format": "int64",
@@ -9256,7 +9256,7 @@
           "spend_micros": {
             "type": "integer",
             "format": "int64",
-            "description": "Busbar's derived cost estimate in MICRO-units of the ABSTRACT cost unit (1e-6 unit -\ninteger math, sub-cent precise, no float drift), recomputed at read time from the raw token\nsplit x the operator's CURRENT per-model rate card. Busbar attaches no currency - the rate\ncard's numbers are whatever unit the operator priced in; display/denomination is entirely\nthe consumer's concern. A consumer with its own per-model catalog recomputes from the raw\ntoken split instead.",
+            "description": "Busbar's derived cost estimate in MICRO-units (1e-6 unit; integer math, sub-cent precise,\nno float drift), recomputed at read time from the raw token split and the operator's\nper-model rate card. The enclosing UsageView.currency field gives the denomination of every\nspend_micros value in the response. A consumer with its own per-model catalog recomputes\nfrom the raw token split instead.",
             "x-busbar-exact-number": {
               "representation": "json-integer-token",
               "integer_format": "int64",
@@ -15826,7 +15826,7 @@
         "operationId": "GetPlugins"
       },
       "post": {
-        "summary": "Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load",
+        "summary": "Install a signed plugin tarball: upload the archive as tarball_b64 with its file name; the engine re-verifies the contained signed manifest against the running trust posture before installation",
         "security": [
           {
             "adminToken": []
