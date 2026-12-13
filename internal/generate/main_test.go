@@ -262,3 +262,46 @@ func TestOperationPathTemplateToRequestURL(t *testing.T) {
 		t.Fatalf("path %q, want %q", got, want)
 	}
 }
+
+func TestDeriveSchemaMapsOnlyAuditRangeBounds(t *testing.T) {
+	const input = `{"paths":{
+		"/api/v1/admin/audit/range":{"get":{"parameters":[
+			{"in":"query","name":"from","schema":{"type":"integer","minimum":0}},
+			{"in":"query","name":"to","schema":{"type":"integer","minimum":0}},
+			{"in":"query","name":"limit","schema":{"type":"integer"}}
+		]}},
+		"/other":{"get":{"parameters":[{"in":"query","name":"from","schema":{"type":"integer"}}]}}
+	}}`
+	data, err := deriveSchema([]byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type schema struct {
+		Format string `json:"format"`
+		GoType string `json:"x-go-type"`
+	}
+	var derived struct {
+		Paths map[string]struct {
+			Get struct {
+				Parameters []struct {
+					Name   string `json:"name"`
+					Schema schema `json:"schema"`
+				} `json:"parameters"`
+			} `json:"get"`
+		} `json:"paths"`
+	}
+	if err := json.Unmarshal(data, &derived); err != nil {
+		t.Fatal(err)
+	}
+	for path, operation := range derived.Paths {
+		for _, param := range operation.Get.Parameters {
+			want := schema{}
+			if path == "/api/v1/admin/audit/range" && (param.Name == "from" || param.Name == "to") {
+				want = schema{Format: "uint64", GoType: "uint64"}
+			}
+			if param.Schema != want {
+				t.Fatalf("%s %s: got %+v, want %+v", path, param.Name, param.Schema, want)
+			}
+		}
+	}
+}

@@ -2,8 +2,8 @@ package busbar
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
-	"strings"
 )
 
 // MarshalJSON encodes the current settings patch and extensions.
@@ -71,8 +71,8 @@ func (t PatchHooksNameSettingsJSONBody) decodePatch(output any) error {
 		return unmarshalJSONExact(t.union, output)
 	}
 	fields := make(map[string]any, 2)
-	for key, field := range t.AdditionalProperties {
-		if strings.EqualFold(key, "settings") || strings.EqualFold(key, "edit") {
+	for _, key := range []string{"settings", "edit"} {
+		if field, ok := t.AdditionalProperties[key]; ok {
 			fields[key] = field
 		}
 	}
@@ -83,8 +83,29 @@ func (t PatchHooksNameSettingsJSONBody) decodePatch(output any) error {
 	return unmarshalJSONExact(b, output)
 }
 
+func decodeSettingsUnion(raw json.RawMessage, output any) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return err
+	}
+	if fields == nil {
+		return unmarshalJSONExact(raw, output)
+	}
+	projected := make(map[string]json.RawMessage, 2)
+	for _, key := range []string{"settings", "edit"} {
+		if value, ok := fields[key]; ok {
+			projected[key] = value
+		}
+	}
+	data, err := json.Marshal(projected)
+	if err != nil {
+		return err
+	}
+	return unmarshalJSONExact(data, output)
+}
+
 func (t *PatchHooksNameSettingsJSONBody) replacePatchArm(value any) error {
-	fields, err := hookPatchFields(value)
+	fields, err := encodeSettingsFields(value)
 	if err != nil {
 		return err
 	}
@@ -98,7 +119,7 @@ func (t *PatchHooksNameSettingsJSONBody) replacePatchArm(value any) error {
 	return nil
 }
 
-func hookPatchFields(value any) (map[string]any, error) {
+func encodeSettingsFields(value any) (map[string]any, error) {
 	b, err := json.Marshal(value)
 	if err != nil {
 		return nil, err
@@ -109,33 +130,95 @@ func hookPatchFields(value any) (map[string]any, error) {
 }
 
 func (t *PatchHooksNameSettingsJSONBody) mergePatch(value any) error {
-	patch, err := hookPatchFields(value)
+	patch, err := encodeSettingsFields(value)
 	if err != nil {
 		return err
 	}
-	fields, err := hookPatchFields(t)
-	if err != nil {
-		return err
-	}
-	if fields == nil {
-		fields = make(map[string]any)
-	}
-	// An edit changes only the named settings. Each value in set is a
-	// complete JSON value, including objects, arrays and null.
-	currentEdit, _ := fields["edit"].(map[string]any)
-	patchEdit, _ := patch["edit"].(map[string]any)
-	if currentEdit != nil && patchEdit != nil {
-		currentSet, _ := currentEdit["set"].(map[string]any)
-		patchSet, _ := patchEdit["set"].(map[string]any)
-		if currentSet != nil && patchSet != nil {
-			maps.Copy(currentSet, patchSet)
-			patchEdit["set"] = currentSet
+	var fields map[string]any
+	if t.AdditionalProperties != nil {
+		fields = t.AdditionalProperties
+	} else if t.union != nil {
+		if err := unmarshalJSONExact(t.union, &fields); err != nil {
+			return err
 		}
-		maps.Copy(currentEdit, patchEdit)
-		patch["edit"] = currentEdit
 	}
-	maps.Copy(fields, patch)
+	fields, err = mergeSettingsFields(fields, patch)
+	if err != nil {
+		return err
+	}
 	t.AdditionalProperties = fields
 	t.union = nil
 	return nil
+}
+
+// mergeSettingsUnion updates the raw representation used by module settings.
+func mergeSettingsUnion(dst *json.RawMessage, value any) error {
+	patch, err := encodeSettingsFields(value)
+	if err != nil {
+		return err
+	}
+	var fields map[string]any
+	if *dst != nil {
+		if err := unmarshalJSONExact(*dst, &fields); err != nil {
+			return err
+		}
+	}
+	fields, err = mergeSettingsFields(fields, patch)
+	if err != nil {
+		return err
+	}
+	return setUnionJSON(dst, fields, "")
+}
+
+func mergeSettingsFields(fields, patch map[string]any) (map[string]any, error) {
+	_, hasSettings := fields["settings"]
+	_, hasEdit := fields["edit"]
+	_, addsSettings := patch["settings"]
+	_, addsEdit := patch["edit"]
+	if (hasSettings || addsSettings) && (hasEdit || addsEdit) {
+		return nil, fmt.Errorf("cannot merge settings replacement and edit modes")
+	}
+
+	// Copy the maps we update so copies of a union keep their previous values.
+	merged := make(map[string]any, len(fields))
+	maps.Copy(merged, fields)
+	maps.Copy(merged, patch)
+	if !hasEdit || !addsEdit {
+		return merged, nil
+	}
+	currentEdit, err := settingsObject(fields["edit"])
+	if err != nil {
+		return nil, err
+	}
+	patchEdit, _ := patch["edit"].(map[string]any)
+	if currentEdit == nil || patchEdit == nil {
+		return merged, nil
+	}
+	edit := maps.Clone(currentEdit)
+	maps.Copy(edit, patchEdit)
+	if patchSet, ok := patchEdit["set"].(map[string]any); ok {
+		currentSet, err := settingsObject(currentEdit["set"])
+		if err != nil {
+			return nil, err
+		}
+		if currentSet != nil {
+			set := maps.Clone(currentSet)
+			maps.Copy(set, patchSet)
+			edit["set"] = set
+		}
+	}
+	merged["edit"] = edit
+	return merged, nil
+}
+
+// The public hook map can also hold typed values or custom JSON marshalers.
+func settingsObject(value any) (map[string]any, error) {
+	switch value := value.(type) {
+	case nil:
+		return nil, nil
+	case map[string]any:
+		return value, nil
+	default:
+		return encodeSettingsFields(value)
+	}
 }

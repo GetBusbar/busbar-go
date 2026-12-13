@@ -25,6 +25,8 @@ type {{ $clientTypeName }} struct {
 	// A list of callbacks for modifying requests which are generated before sending over
 	// the network.
 	RequestEditors []RequestEditorFn
+
+	serverURLs serverURLCache
 }
 
 // ClientOption allows setting custom parameters during construction
@@ -54,6 +56,8 @@ func NewClient(server string, opts ...ClientOption) (*{{ $clientTypeName }}, err
     // create httpClient, if not already present
     if client.Client == nil {
         client.Client = newDefaultHTTPClient()
+    } else if isTypedNilDoer(client.Client) {
+        return nil, fmt.Errorf("HTTP request doer is a typed nil")
     }
     return &client, nil
 }
@@ -121,7 +125,7 @@ type ClientInterface interface {
 {{ end -}}
 {{with .DeprecationComment}}{{.}}
 {{end -}}func (c *{{ $clientTypeName }}) {{$opid}}{{if .HasBody}}WithBody{{end}}(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}, reqEditors... RequestEditorFn) (*http.Response, error) {
-    req, err := new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx, normalizeClientServer(c.Server){{genParamNames .PathParams}}{{if $hasParams}}, params{{end}}{{if .HasBody}}, contentType, body{{end}})
+    req, err := new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx, &c.serverURLs, c.Server{{genParamNames .PathParams}}{{if $hasParams}}, params{{end}}{{if .HasBody}}, contentType, body{{end}})
     if err != nil {
         return nil, err
     }
@@ -138,7 +142,7 @@ type ClientInterface interface {
 {{ .GenerateFunctionComment $opid $parent .Suffix false }}
 {{with $deprecationComment}}{{.}}
 {{end -}}func (c *{{ $clientTypeName }}) {{$opid}}{{.Suffix}}(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody, reqEditors... RequestEditorFn) (*http.Response, error) {
-    req, err := new{{$opid}}Request{{.Suffix}}(ctx, normalizeClientServer(c.Server){{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, body)
+    req, err := new{{$opid}}Request{{.Suffix}}(ctx, &c.serverURLs, c.Server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, body)
     if err != nil {
         return nil, err
     }
@@ -162,10 +166,10 @@ type ClientInterface interface {
 {{if .IsSupportedByClient -}}
 // New{{$opid}}Request{{.Suffix}} calls the generic {{$opid}} builder with {{.ContentType}} body
 func New{{$opid}}Request{{.Suffix}}(server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody) (*http.Request, error) {
-    return new{{$opid}}Request{{.Suffix}}(context.Background(), server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, body)
+    return new{{$opid}}Request{{.Suffix}}(context.Background(), nil, server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, body)
 }
 
-func new{{$opid}}Request{{.Suffix}}(ctx context.Context, server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody) (*http.Request, error) {
+func new{{$opid}}Request{{.Suffix}}(ctx context.Context, cache *serverURLCache, server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody) (*http.Request, error) {
     if ctx != nil {
         if err := ctx.Err(); err != nil {
             return nil, err
@@ -199,17 +203,17 @@ func new{{$opid}}Request{{.Suffix}}(ctx context.Context, server string{{genParam
         {{end -}}
         }
     {{end -}}
-    return new{{$opid}}RequestWithBody(ctx, server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, {{.ContentType | toGoString}}, bodyReader)
+    return new{{$opid}}RequestWithBody(ctx, cache, server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, {{.ContentType | toGoString}}, bodyReader)
 }
 {{end -}}
 {{end}}
 
 // New{{$opid}}Request{{if .HasBody}}WithBody{{end}} constructs an http.Request for the {{$opid}} method{{if .HasBody}}, with any body, and a specified content type{{end}}
 func New{{$opid}}Request{{if .HasBody}}WithBody{{end}}(server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}) (*http.Request, error) {
-    return new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(context.Background(), server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}{{if .HasBody}}, contentType, body{{end}})
+    return new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(context.Background(), nil, server{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}{{if .HasBody}}, contentType, body{{end}})
 }
 
-func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}) (*http.Request, error) {
+func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, cache *serverURLCache, server string{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}) (*http.Request, error) {
 {{- $hasRequiredQueryParams := false}}
 {{- range .QueryParams}}
     {{- if .Required}}{{$hasRequiredQueryParams = true}}{{end}}
@@ -241,7 +245,7 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, serv
     {{end}}
     pathParam{{$paramIdx}} = escapeDotPathParameter(pathParam{{$paramIdx}})
 {{end}}
-    serverURL, err := parseServerURL(server)
+    serverURL, err := cache.parse(server)
     if err != nil {
         return nil, err
     }

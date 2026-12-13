@@ -112,3 +112,24 @@ func TestClientAppendsOperationsToCurrentServerPath(t *testing.T) {
 		}
 	})
 }
+
+func TestStandaloneRequestKeepsBasePath(t *testing.T) {
+	req, err := NewGetInfoRequest("https://gateway.example/a%2fb/ops?next=/elsewhere/#details/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := req.URL.String(), "https://gateway.example/a%2fb/ops/api/v1/admin/info"; got != want {
+		t.Fatalf("URL = %q, want %q", got, want)
+	}
+}
+
+func TestAuditRangeRequestUsesUint64Bounds(t *testing.T) {
+	from, to := uint64(1)<<63, ^uint64(0)
+	req, err := NewGetAuditRangeRequest("https://gateway.example", &GetAuditRangeParams{From: from, To: to})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := req.URL.Query(); got.Get("from") != "9223372036854775808" || got.Get("to") != "18446744073709551615" {
+		t.Fatalf("incorrect audit bounds: %v", got)
+	}
+}

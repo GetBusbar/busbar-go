@@ -1,52 +1,138 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 )
 
-// Uses the original entrypoint so this regression compiles before the fix.
-func TestGenerateRefusesCanonicalDiagnosticAlias(t *testing.T) {
-	for _, kind := range []string{"direct", "symlink", "hardlink"} {
-		t.Run(kind, func(t *testing.T) {
-			dir := t.TempDir()
-			t.Chdir(dir)
-			original := []byte(`{"openapi":"3.0.0","info":{"title":"test","version":"1"},"paths":{}}`)
-			if err := os.WriteFile("openapi.json", original, 0600); err != nil {
-				t.Fatal(err)
-			}
-			// A failed fake generator avoids downloading or executing a real compiler.
-			bin := filepath.Join(dir, "bin")
-			if err := os.Mkdir(bin, 0700); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(filepath.Join(bin, "go"), []byte("#!/bin/sh\nexit 1\n"), 0700); err != nil {
-				t.Fatal(err)
-			}
-			t.Setenv("PATH", bin)
-			output := "openapi.json"
-			if kind != "direct" {
-				output = "diagnostic.json"
-				var err error
-				if kind == "symlink" {
-					err = os.Symlink("openapi.json", output)
-				} else {
-					err = os.Link("openapi.json", output)
+const diagnosticSchemaFixture = `{"openapi":"3.0.0","info":{"title":"test","version":"1"},"paths":{}}`
+
+func TestGenerateRefusesProtectedDiagnosticAliases(t *testing.T) {
+	for _, protected := range []string{"openapi.json", "custom-template.tmpl"} {
+		for _, kind := range []string{"direct", "symlink", "hardlink"} {
+			t.Run(protected+"/"+kind, func(t *testing.T) {
+				t.Chdir(t.TempDir())
+				writeDiagnosticFixtures(t)
+				installFakeGo(t, "#!/bin/sh\nprintf called > runner-called\nexit 1\n")
+
+				original, err := os.ReadFile(protected)
+				if err != nil {
+					t.Fatal(err)
 				}
-				requireAvailableLink(t, kind, err)
-			}
-			t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", output)
-			if err := generate(); err == nil {
-				t.Fatal("expected protected output rejection")
-			}
-			got, err := os.ReadFile("openapi.json")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if string(got) != string(original) {
-				t.Fatal("diagnostic export overwrote canonical schema")
-			}
-		})
+				output := protected
+				if kind != "direct" {
+					output = "diagnostic.json"
+					if kind == "symlink" {
+						err = os.Symlink(protected, output)
+					} else {
+						err = os.Link(protected, output)
+					}
+					requireAvailableLink(t, kind, err)
+				}
+				t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", output)
+				if err := generate(); err == nil || !strings.Contains(err.Error(), "derived schema output aliases protected file "+protected) {
+					t.Fatalf("expected alias rejection, got %v", err)
+				}
+				if _, err := os.Stat("runner-called"); !os.IsNotExist(err) {
+					t.Fatalf("generator ran: %v", err)
+				}
+				got, err := os.ReadFile(protected)
+				if err != nil || !bytes.Equal(got, original) {
+					t.Fatalf("protected input changed: %q (%v)", got, err)
+				}
+			})
+		}
 	}
 }
+
+func TestGenerateExportsDerivedSchemaAndRunsStagedTool(t *testing.T) {
+	t.Chdir(t.TempDir())
+	writeDiagnosticFixtures(t)
+	installFakeGo(t, stagedToolFixture)
+	t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", "diagnostic.json")
+	if err := generate(); err != nil {
+		t.Fatal(err)
+	}
+	want, err := deriveSchema([]byte(diagnosticSchemaFixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile("diagnostic.json")
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("diagnostic = %q, want %q (%v)", got, want, err)
+	}
+	if _, err := os.Stat("client.gen.go"); err != nil {
+		t.Fatal(err)
+	}
+	assertNoGenerationTemps(t, ".")
+}
+
+func installFakeGo(t *testing.T, script string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("fake executable requires a Unix shell")
+	}
+	dir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(dir, "bin")
+	if err := os.Mkdir(bin, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+}
+
+func writeDiagnosticFixtures(t *testing.T) {
+	t.Helper()
+	for name, content := range map[string]string{
+		"openapi.json":         diagnosticSchemaFixture,
+		"oapi-codegen.yaml":    "output-options:\n  user-templates:\n    client.tmpl: custom-template.tmpl\n",
+		"custom-template.tmpl": "template fixture",
+	} {
+		if err := os.WriteFile(name, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+const stagedToolFixture = `#!/bin/sh
+set -eu
+case "$1" in
+env)
+	printf '%s\n' linux amd64
+	;;
+build)
+	[ "$2" = "-o" ]
+	[ "$4" = "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen" ]
+	[ "$GOOS" = linux ]
+	[ "$GOARCH" = amd64 ]
+	[ "$GOTMPDIR" = "${3%/*}/gotmp" ]
+	[ "$TMPDIR" = "$GOTMPDIR" ]
+	[ -d "$GOTMPDIR" ]
+	/bin/cat > "$3" <<'TOOL'
+#!/bin/sh
+set -eu
+[ "$1" = "--config=oapi-codegen.yaml" ]
+[ "$2" = "-o" ]
+[ "${0%/*}" = "${3%/*}" ]
+[ -f "$4" ]
+[ -f diagnostic.json ]
+/bin/cat > "$3" <<'CLIENT'
+` + generatedClientFixture + `
+CLIENT
+TOOL
+	/bin/chmod +x "$3"
+	;;
+*)
+	exit 1
+	;;
+esac
+`

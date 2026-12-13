@@ -1,5 +1,6 @@
 {{range .Types}}
     {{$typeName := .TypeName -}}
+    {{$settingsPatch := or (eq $typeName "PatchAgentsNameSettingsJSONBody") (eq $typeName "PatchExportNameSettingsJSONBody") (eq $typeName "PatchIdentityProvidersNameSettingsJSONBody") (eq $typeName "PatchToolsNameSettingsJSONBody") -}}
     {{/* hook_settings_json.go projects and updates the public map directly. */ -}}
     {{if eq $typeName "PatchHooksNameSettingsJSONBody"}}{{continue}}{{end -}}
     {{$discriminator := .Schema.Discriminator}}
@@ -14,7 +15,16 @@
                 return body, fmt.Errorf("expected a decimal string, got null")
             }
             {{end -}}
+            {{if or (eq $typeName "AuditRecipeValue") (eq $typeName "AuditRecipeElement") -}}
+            if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
+                return body, fmt.Errorf("expected an audit recipe value, got null")
+            }
+            {{end -}}
+            {{if $settingsPatch -}}
+            err := decodeSettingsUnion(t.union, &body)
+            {{else -}}
             err := json.Unmarshal(t.union, &body)
+            {{end -}}
             return body, err
         }
 
@@ -49,6 +59,8 @@
                     t.{{$stamp.Property.GoFieldName}} = "{{$stamp.Value}}"
                 {{end -}}
                 return nil
+            {{else if $settingsPatch -}}
+                return mergeSettingsUnion(&t.union, v)
             {{else -}}
                 return mergeUnionJSON(&t.union, v, {{if $stamp}}`{{$stamp.JSONPatch}}`{{else}}""{{end}})
             {{end -}}

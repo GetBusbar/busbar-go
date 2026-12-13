@@ -4,6 +4,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"go/ast"
@@ -13,8 +14,11 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"slices"
+	"strings"
 	"syscall"
 
+	"go.yaml.in/yaml/v3"
 	"golang.org/x/tools/go/ast/astutil"
 )
 
@@ -50,11 +54,15 @@ func generateContext(ctx context.Context) error {
 		return err
 	}
 	if output := os.Getenv("BUSBAR_GO_DERIVED_SCHEMA"); output != "" {
-		if err := exportDerived(output, derived, "openapi.json", "client.gen.go", "oapi-codegen.yaml"); err != nil {
+		protected, err := protectedGeneratorInputs()
+		if err != nil {
+			return err
+		}
+		if err := exportDerived(output, derived, protected...); err != nil {
 			return err
 		}
 	}
-	return generateOutput(ctx, ".", derived, runGenerator)
+	return generateOutput(ctx, ".", sha256.Sum256(input), derived, runGenerator)
 }
 
 func deriveSchema(input []byte) ([]byte, error) {
@@ -72,10 +80,53 @@ func deriveSchema(input []byte) ([]byte, error) {
 	default:
 		return nil, fmt.Errorf("expected one OpenAPI JSON document: %w", err)
 	}
+	annotateAuditRangeBounds(schema)
 	if err := adaptCounts(schema); err != nil {
 		return nil, err
 	}
 	return json.Marshal(schema)
+}
+
+func protectedGeneratorInputs() ([]string, error) {
+	const config = "oapi-codegen.yaml"
+	data, err := os.ReadFile(config)
+	if err != nil {
+		return nil, err
+	}
+	var options struct {
+		Output struct {
+			Templates map[string]string `yaml:"user-templates"`
+		} `yaml:"output-options"`
+	}
+	if err := yaml.Unmarshal(data, &options); err != nil {
+		return nil, fmt.Errorf("read generator configuration: %w", err)
+	}
+	templates := make([]string, 0, len(options.Output.Templates))
+	for _, path := range options.Output.Templates {
+		if !strings.Contains(path, "\n") {
+			templates = append(templates, path)
+		}
+	}
+	slices.Sort(templates)
+	return append([]string{"openapi.json", "client.gen.go", config, publicationLockName}, templates...), nil
+}
+
+func annotateAuditRangeBounds(document any) {
+	root, _ := document.(map[string]any)
+	paths, _ := root["paths"].(map[string]any)
+	path, _ := paths["/api/v1/admin/audit/range"].(map[string]any)
+	get, _ := path["get"].(map[string]any)
+	parameters, _ := get["parameters"].([]any)
+	for _, value := range parameters {
+		parameter, _ := value.(map[string]any)
+		if parameter["in"] != "query" || (parameter["name"] != "from" && parameter["name"] != "to") {
+			continue
+		}
+		schema, _ := parameter["schema"].(map[string]any)
+		if schemaHasType(schema, "integer") {
+			setGoType(schema, "uint64")
+		}
+	}
 }
 
 func adaptCounts(value any) error {
