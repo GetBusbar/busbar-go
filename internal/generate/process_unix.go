@@ -5,19 +5,43 @@ package main
 import (
 	"context"
 	"errors"
-	"os"
 	"os/exec"
 	"syscall"
 )
 
-func runSubprocess(_ context.Context, cmd *exec.Cmd) error {
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error {
-		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			return os.ErrProcessDone
-		}
+func runSubprocess(ctx context.Context, cmd *exec.Cmd) error {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return cmd.Run()
+	var attrs syscall.SysProcAttr
+	if cmd.SysProcAttr != nil {
+		attrs = *cmd.SysProcAttr
+	}
+	attrs.Setpgid = true
+	attrs.Pgid = 0
+	cmd.SysProcAttr = &attrs
+	cmd.Cancel = nil
+	cmd.WaitDelay = 0
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+
+	pid := cmd.Process.Pid
+	finished := make(chan struct{})
+	groupDone := make(chan error, 1)
+	go func() {
+		select {
+		case <-ctx.Done():
+		case <-finished:
+		}
+		err := syscall.Kill(-pid, syscall.SIGKILL)
+		if errors.Is(err, syscall.ESRCH) {
+			err = nil
+		}
+		groupDone <- err
+	}()
+
+	waitErr := cmd.Wait()
+	close(finished)
+	return errors.Join(waitErr, <-groupDone, ctx.Err())
 }
