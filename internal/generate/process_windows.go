@@ -50,6 +50,7 @@ type jobBasicLimits struct {
 
 type jobExtendedLimits struct {
 	basic                 jobBasicLimits
+	_                     [8 - unsafe.Sizeof(uintptr(0))]byte
 	ioCounters            [6]uint64
 	processMemoryLimit    uintptr
 	jobMemoryLimit        uintptr
@@ -105,6 +106,10 @@ func runSubprocess(ctx context.Context, cmd *exec.Cmd) error {
 	attrs.CreationFlags |= createSuspended
 	cmd.SysProcAttr = &attrs
 	cmd.Cancel = nil // The job owns cancellation, including descendant processes.
+	// Bound exec's pipe drain when a caller supplies a non-file writer.
+	if cmd.WaitDelay <= 0 {
+		cmd.WaitDelay = time.Second
+	}
 	if err := cmd.Start(); err != nil {
 		return err
 	}

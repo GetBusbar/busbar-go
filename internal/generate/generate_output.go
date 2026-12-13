@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -23,16 +22,26 @@ func runGenerator(ctx context.Context, input, output string) error {
 	}
 	tempEnv := []string{"GOTMPDIR=" + work, "TMPDIR=" + work}
 
-	host := exec.CommandContext(ctx, "go", "env", "GOHOSTOS", "GOHOSTARCH")
-	host.Env = append(host.Environ(), tempEnv...)
-	var target bytes.Buffer
-	host.Stdout, host.Stderr = &target, os.Stderr
-	if err := runSubprocess(ctx, host); err != nil {
+	target, err := os.CreateTemp(staging, "go-host-*")
+	if err != nil {
 		return err
 	}
-	platform := strings.Fields(target.String())
+	host := exec.CommandContext(ctx, "go", "env", "GOHOSTOS", "GOHOSTARCH")
+	host.Env = append(host.Environ(), tempEnv...)
+	// A file lets Wait return when the parent exits even if a descendant
+	// inherited stdout.
+	host.Stdout, host.Stderr = target, os.Stderr
+	runErr := runSubprocess(ctx, host)
+	if err := errors.Join(runErr, target.Close()); err != nil {
+		return err
+	}
+	hostOutput, err := os.ReadFile(target.Name())
+	if err != nil {
+		return err
+	}
+	platform := strings.Fields(string(hostOutput))
 	if len(platform) != 2 {
-		return fmt.Errorf("invalid Go host platform %q", target.String())
+		return fmt.Errorf("invalid Go host platform %q", hostOutput)
 	}
 
 	executable := filepath.Join(staging, "oapi-codegen")
