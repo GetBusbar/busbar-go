@@ -88,9 +88,20 @@ func TestAuditPageItemLimit(t *testing.T) {
 }
 
 func TestAuditEntryDirectJSONDefaultsScheme(t *testing.T) {
+	var direct AuditEntry
+	if err := json.Unmarshal([]byte(`{"action":"legacy","seq":7}`), &direct); err != nil {
+		t.Fatalf("direct unmarshal legacy entry: %v", err)
+	}
+	if direct.Scheme != 0 || direct.EffectiveScheme() != 1 {
+		t.Fatalf("unexpected direct scheme: raw=%d effective=%d", direct.Scheme, direct.EffectiveScheme())
+	}
+	if got := (AuditEntry{Scheme: 2}).EffectiveScheme(); got != 2 {
+		t.Fatalf("EffectiveScheme() = %d, want 2", got)
+	}
+
 	entry := AuditEntry{Action: "stale", Principal: "stale-operator", Scheme: 2}
-	if err := json.Unmarshal([]byte(`{"action":"legacy","seq":7}`), &entry); err != nil {
-		t.Fatalf("unmarshal legacy entry: %v", err)
+	if err := UnmarshalAuditEntry([]byte(`{"action":"legacy","seq":7}`), &entry); err != nil {
+		t.Fatalf("UnmarshalAuditEntry legacy entry: %v", err)
 	}
 	want := AuditEntry{Action: "legacy", Seq: 7, Scheme: 1}
 	if entry != want {
@@ -98,21 +109,27 @@ func TestAuditEntryDirectJSONDefaultsScheme(t *testing.T) {
 	}
 
 	var page AuditPageView
-	if err := json.Unmarshal([]byte(`{"items":[{"action":"old"},{"action":"new","scheme":2},{"action":"zero","scheme":0}]}`), &page); err != nil {
-		t.Fatalf("unmarshal page directly: %v", err)
+	if err := UnmarshalAuditPage([]byte(`{"items":[{"action":"old"},{"action":"new","scheme":2}]}`), &page); err != nil {
+		t.Fatalf("UnmarshalAuditPage: %v", err)
 	}
-	if len(page.Items) != 3 || page.Items[0].Scheme != 1 || page.Items[1].Scheme != 2 || page.Items[2].Scheme != 0 {
-		t.Fatalf("unexpected direct page schemes: %+v", page.Items)
+	if len(page.Items) != 2 || page.Items[0].Scheme != 1 || page.Items[1].Scheme != 2 {
+		t.Fatalf("unexpected page schemes: %+v", page.Items)
 	}
 
 	preserved := AuditEntry{Action: "keep", Scheme: 2}
 	for _, bad := range []string{`null`, `{"scheme":null}`, `"invalid"`} {
 		got := preserved
-		if err := json.Unmarshal([]byte(bad), &got); err == nil {
+		if err := UnmarshalAuditEntry([]byte(bad), &got); err == nil {
 			t.Fatalf("expected error for %s, got %+v", bad, got)
 		}
 		if got != preserved {
-			t.Fatalf("failed unmarshal of %s mutated entry: %+v", bad, got)
+			t.Fatalf("failed UnmarshalAuditEntry of %s mutated entry: %+v", bad, got)
 		}
+	}
+	if err := UnmarshalAuditEntry([]byte(`{}`), nil); err == nil {
+		t.Fatal("expected error for nil entry target")
+	}
+	if err := UnmarshalAuditPage([]byte(`{}`), nil); err == nil {
+		t.Fatal("expected error for nil page target")
 	}
 }
