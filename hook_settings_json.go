@@ -179,32 +179,79 @@ func mergeSettingsFields(fields, patch map[string]any) (map[string]any, error) {
 		return nil, fmt.Errorf("cannot merge settings replacement and edit modes")
 	}
 
+	patchEdit, _ := patch["edit"].(map[string]any)
+	patchSet, _ := patchEdit["set"].(map[string]any)
+	patchRemove, _ := patchEdit["remove"].([]any)
+	removeNames := make([]string, 0, len(patchRemove))
+	for _, key := range patchRemove {
+		name := key.(string) // The generated edit arms encode remove as []string.
+		if _, overlaps := patchSet[name]; overlaps {
+			return nil, fmt.Errorf("settings edit cannot both set and remove %q", name)
+		}
+		removeNames = append(removeNames, name)
+	}
+
 	// Copy the maps we update so copies of a union keep their previous values.
 	merged := make(map[string]any, len(fields))
 	maps.Copy(merged, fields)
 	maps.Copy(merged, patch)
-	if !hasEdit || !addsEdit {
+	if patchEdit == nil {
 		return merged, nil
 	}
 	currentEdit, err := settingsObject(fields["edit"])
 	if err != nil {
 		return nil, err
 	}
-	patchEdit, _ := patch["edit"].(map[string]any)
-	if currentEdit == nil || patchEdit == nil {
-		return merged, nil
-	}
-	edit := maps.Clone(currentEdit)
+	edit := make(map[string]any, len(currentEdit))
+	maps.Copy(edit, currentEdit)
 	maps.Copy(edit, patchEdit)
-	if patchSet, ok := patchEdit["set"].(map[string]any); ok {
-		currentSet, err := settingsObject(currentEdit["set"])
+	if patchSet != nil || len(patchRemove) > 0 {
+		setValue := edit["set"]
+		if patchSet != nil {
+			setValue = currentEdit["set"]
+		}
+		currentSet, err := settingsObject(setValue)
 		if err != nil {
 			return nil, err
 		}
-		if currentSet != nil {
-			set := maps.Clone(currentSet)
-			maps.Copy(set, patchSet)
+		set := make(map[string]any, len(currentSet)+len(patchSet))
+		maps.Copy(set, currentSet)
+		maps.Copy(set, patchSet)
+		for _, name := range removeNames {
+			delete(set, name)
+		}
+		if len(set) > 0 || patchSet != nil {
 			edit["set"] = set
+		} else {
+			delete(edit, "set")
+		}
+	}
+	if patchSet != nil || patchRemove != nil {
+		var currentRemove []string
+		if value := currentEdit["remove"]; value != nil {
+			data, err := json.Marshal(value)
+			if err != nil {
+				return nil, err
+			}
+			if err := json.Unmarshal(data, &currentRemove); err != nil {
+				return nil, err
+			}
+		}
+		remove := make([]string, 0, len(currentRemove)+len(patchRemove))
+		seen := make(map[string]bool, cap(remove))
+		for name := range patchSet {
+			seen[name] = true
+		}
+		for _, name := range append(currentRemove, removeNames...) {
+			if !seen[name] {
+				remove = append(remove, name)
+				seen[name] = true
+			}
+		}
+		if len(remove) > 0 || (patchRemove != nil && len(currentRemove) == 0) {
+			edit["remove"] = remove
+		} else if len(currentRemove) > 0 {
+			delete(edit, "remove")
 		}
 	}
 	merged["edit"] = edit

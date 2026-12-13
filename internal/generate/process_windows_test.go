@@ -37,6 +37,9 @@ func TestWindowsSubprocessCancellation(t *testing.T) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, executable, "-test.run=^TestWindowsSubprocessHelper$")
 	cmd.Env = append(os.Environ(), "BUSBAR_WINDOWS_SUBPROCESS_HELPER=parent")
+	// A pipe-drain timeout can be masked by the killed parent's ExitError.
+	// Require completion before exec can close the pipe itself.
+	cmd.WaitDelay = 10 * time.Second
 	reader, writer := io.Pipe()
 	defer reader.Close()
 	cmd.Stdout, cmd.Stderr = writer, os.Stderr
