@@ -10,10 +10,29 @@ import (
 type auditScheme uint8
 
 func (scheme *auditScheme) UnmarshalJSON(data []byte) error {
-	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+	if bytes.Equal(bytes.Trim(data, " \t\r\n"), []byte("null")) {
 		return errors.New("audit scheme must be an integer")
 	}
 	return json.Unmarshal(data, (*uint8)(scheme))
+}
+
+// UnmarshalJSON decodes an AuditEntry, defaulting an omitted scheme to 1 per the
+// OpenAPI contract while rejecting null entries and null schemes.
+func (entry *AuditEntry) UnmarshalJSON(data []byte) error {
+	if bytes.Equal(bytes.Trim(data, " \t\r\n"), []byte("null")) {
+		return errors.New("audit entry must be an object")
+	}
+	type plain AuditEntry
+	staged := struct {
+		plain
+		Scheme auditScheme `json:"scheme"`
+	}{Scheme: 1}
+	if err := json.Unmarshal(data, &staged); err != nil {
+		return err
+	}
+	staged.plain.Scheme = uint8(staged.Scheme)
+	*entry = AuditEntry(staged.plain)
+	return nil
 }
 
 // MaxAuditPageItems bounds the records decoded from one audit page.
@@ -34,16 +53,12 @@ func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 	if start != json.Delim('[') {
 		return errors.New("audit page items must be an array")
 	}
-	type plain AuditEntry
 	entries := make([]AuditEntry, 0)
 	for decoder.More() {
 		if len(entries) == MaxAuditPageItems {
 			return fmt.Errorf("audit page exceeds %d items", MaxAuditPageItems)
 		}
-		entry := struct {
-			plain
-			Scheme auditScheme `json:"scheme"`
-		}{Scheme: 1}
+		var entry AuditEntry
 		value := &entry
 		if err := decoder.Decode(&value); err != nil {
 			return err
@@ -51,8 +66,7 @@ func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 		if value == nil {
 			return errors.New("audit entry must be an object")
 		}
-		entry.plain.Scheme = uint8(entry.Scheme)
-		entries = append(entries, AuditEntry(entry.plain))
+		entries = append(entries, entry)
 	}
 	if _, err := decoder.Token(); err != nil {
 		return err
