@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -24,15 +25,14 @@ func runGenerator(ctx context.Context, input, output string) error {
 
 	host := exec.CommandContext(ctx, "go", "env", "GOHOSTOS", "GOHOSTARCH")
 	host.Env = append(host.Environ(), tempEnv...)
-	configureProcessGroup(host)
-	host.Stderr = os.Stderr
-	target, err := host.Output()
-	if err != nil {
+	var target bytes.Buffer
+	host.Stdout, host.Stderr = &target, os.Stderr
+	if err := runSubprocess(ctx, host); err != nil {
 		return err
 	}
-	platform := strings.Fields(string(target))
+	platform := strings.Fields(target.String())
 	if len(platform) != 2 {
-		return fmt.Errorf("invalid Go host platform %q", target)
+		return fmt.Errorf("invalid Go host platform %q", target.String())
 	}
 
 	executable := filepath.Join(staging, "oapi-codegen")
@@ -43,16 +43,14 @@ func runGenerator(ctx context.Context, input, output string) error {
 	build.Env = append(build.Environ(), tempEnv...)
 	build.Env = append(build.Env, "GOOS="+platform[0], "GOARCH="+platform[1])
 	build.Stdout, build.Stderr = os.Stdout, os.Stderr
-	configureProcessGroup(build)
-	if err := build.Run(); err != nil {
+	if err := runSubprocess(ctx, build); err != nil {
 		return err
 	}
 
 	cmd := exec.CommandContext(ctx, executable, "--config=oapi-codegen.yaml", "-o", output, input)
 	cmd.Env = append(cmd.Environ(), tempEnv...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	configureProcessGroup(cmd)
-	return cmd.Run()
+	return runSubprocess(ctx, cmd)
 }
 
 // Stage every invocation beside the destination so publishing is one atomic

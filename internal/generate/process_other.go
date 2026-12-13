@@ -1,7 +1,12 @@
-//go:build !unix
+//go:build !unix && !windows
 
 package main
 
-import "os/exec"
+import (
+	"context"
+	"os/exec"
+)
 
-func configureProcessGroup(_ *exec.Cmd) {}
+func runSubprocess(_ context.Context, cmd *exec.Cmd) error {
+	return cmd.Run()
+}

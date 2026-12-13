@@ -18,7 +18,6 @@ func TestCanceledToolCommandStopsChildProcess(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", "sleep 10 & printf 'started\\n'; wait")
-	configureProcessGroup(cmd)
 
 	// A child that survives cancellation would keep the output pipe open and
 	// Run would still be waiting for the goroutine that copies its output.
@@ -27,7 +26,7 @@ func TestCanceledToolCommandStopsChildProcess(t *testing.T) {
 	cmd.Stdout = writer
 	done := make(chan error, 1)
 	go func() {
-		err := cmd.Run()
+		err := runSubprocess(ctx, cmd)
 		_ = writer.Close()
 		done <- err
 	}()
