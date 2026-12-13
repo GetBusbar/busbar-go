@@ -78,10 +78,12 @@ func readResponseForParsing(response *http.Response) ([]byte, string, bool, erro
 	bodyBytes := []byte{}
 	if body := response.Body; body != nil && body != http.NoBody {
 		defer func() { _ = body.Close() }()
-		var err error
-		bodyBytes, err = readResponseBody(body, response.ContentLength)
-		if err != nil {
-			return nil, "", false, err
+		if response.StatusCode != http.StatusSwitchingProtocols {
+			var err error
+			bodyBytes, err = readResponseBody(body, response.ContentLength)
+			if err != nil {
+				return nil, "", false, err
+			}
 		}
 	} else if !bodyless && response.ContentLength > 0 {
 		return nil, "", false, io.ErrUnexpectedEOF

@@ -438,3 +438,41 @@ func (d unexpectedRequestDoer) Do(*http.Request) (*http.Response, error) {
 	d.t.Fatal("doer received a request rejected by an editor")
 	return nil, nil
 }
+
+type blockingUpgradedBody struct {
+	reads  int
+	closes int
+}
+
+func (b *blockingUpgradedBody) Read([]byte) (int, error) {
+	b.reads++
+	return 0, errors.New("unexpected read on 101 Switching Protocols upgraded stream")
+}
+
+func (b *blockingUpgradedBody) Close() error {
+	b.closes++
+	return nil
+}
+
+func TestParseSwitchingProtocolsDoesNotReadUpgradedBody(t *testing.T) {
+	body := &blockingUpgradedBody{}
+	original := &http.Response{
+		StatusCode: http.StatusSwitchingProtocols,
+		Request:    &http.Request{Method: http.MethodGet},
+		Header:     http.Header{"Upgrade": {"websocket"}, "Connection": {"Upgrade"}},
+		Body:       body,
+	}
+	response, err := ParseGetInfoResponse(original)
+	if err != nil {
+		t.Fatalf("unexpected error parsing 101 response: %v", err)
+	}
+	if body.reads != 0 {
+		t.Fatalf("101 upgraded body was read %d times, want 0", body.reads)
+	}
+	if body.closes != 1 {
+		t.Fatalf("101 upgraded body was closed %d times, want 1", body.closes)
+	}
+	if response.Body == nil || len(response.Body) != 0 {
+		t.Fatalf("expected empty body for 101 response, got %q", response.Body)
+	}
+}

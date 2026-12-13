@@ -50,7 +50,7 @@ func generateContext(ctx context.Context) error {
 		return err
 	}
 	if output := os.Getenv("BUSBAR_GO_DERIVED_SCHEMA"); output != "" {
-		if err := exportDerived(output, derived, "openapi.json", "client.gen.go"); err != nil {
+		if err := exportDerived(output, derived, "openapi.json", "client.gen.go", "oapi-codegen.yaml"); err != nil {
 			return err
 		}
 	}
