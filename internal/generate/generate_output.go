@@ -2,19 +2,29 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 type generatorRunner func(context.Context, string, string) error
 
 func runGenerator(ctx context.Context, input, output string) error {
-	// Resolve the pinned tool for the Go host. A target-specific runner printed
-	// by go tool -n would otherwise be indistinguishable from a path with spaces.
+	staging := filepath.Dir(input)
+	work := filepath.Join(staging, "gotmp")
+	if err := os.Mkdir(work, 0700); err != nil {
+		return err
+	}
+	tempEnv := []string{"GOTMPDIR=" + work, "TMPDIR=" + work}
+
 	host := exec.CommandContext(ctx, "go", "env", "GOHOSTOS", "GOHOSTARCH")
+	host.Env = append(host.Environ(), tempEnv...)
+	configureProcessGroup(host)
 	host.Stderr = os.Stderr
 	target, err := host.Output()
 	if err != nil {
@@ -24,23 +34,34 @@ func runGenerator(ctx context.Context, input, output string) error {
 	if len(platform) != 2 {
 		return fmt.Errorf("invalid Go host platform %q", target)
 	}
-	resolve := exec.CommandContext(ctx, "go", "tool", "-n", "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen")
-	resolve.Env = append(resolve.Environ(), "GOOS="+platform[0], "GOARCH="+platform[1])
-	resolve.Stderr = os.Stderr
-	executable, err := resolve.Output()
-	if err != nil {
+
+	executable := filepath.Join(staging, "oapi-codegen")
+	if platform[0] == "windows" {
+		executable += ".exe"
+	}
+	build := exec.CommandContext(ctx, "go", "build", "-o", executable, "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen")
+	build.Env = append(build.Environ(), tempEnv...)
+	build.Env = append(build.Env, "GOOS="+platform[0], "GOARCH="+platform[1])
+	build.Stdout, build.Stderr = os.Stdout, os.Stderr
+	configureProcessGroup(build)
+	if err := build.Run(); err != nil {
 		return err
 	}
-	// Start the actual writer as our child so cancellation joins it before
-	// generateOutput removes its staging directory.
-	cmd := exec.CommandContext(ctx, strings.TrimSpace(string(executable)), "--config=oapi-codegen.yaml", "-o", output, input)
+
+	cmd := exec.CommandContext(ctx, executable, "--config=oapi-codegen.yaml", "-o", output, input)
+	cmd.Env = append(cmd.Environ(), tempEnv...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	configureProcessGroup(cmd)
 	return cmd.Run()
 }
 
 // Stage every invocation beside the destination so publishing is one atomic
 // rename. Failed generation, rewriting and cancellation leave the client intact.
-func generateOutput(ctx context.Context, dir string, derived []byte, run generatorRunner) error {
+func generateOutput(ctx context.Context, dir string, schemaDigest [sha256.Size]byte, derived []byte, run generatorRunner) error {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
 	staging, err := os.MkdirTemp(dir, ".busbar-go-generate-")
 	if err != nil {
 		return err
@@ -51,7 +72,7 @@ func generateOutput(ctx context.Context, dir string, derived []byte, run generat
 		return err
 	}
 	if err := run(ctx, input, output); err != nil {
-		return err
+		return errors.Join(ctx.Err(), err)
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -62,7 +83,50 @@ func generateOutput(ctx context.Context, dir string, derived []byte, run generat
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	unlock, err := lockPublication(ctx, dir)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	current, err := os.ReadFile(filepath.Join(dir, "openapi.json"))
+	if err != nil {
+		return err
+	}
+	if sha256.Sum256(current) != schemaDigest {
+		return fmt.Errorf("openapi.json changed during generation")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	return os.Rename(output, filepath.Join(dir, "client.gen.go"))
+}
+
+const publicationLockName = ".busbar-go-publication.lock"
+
+// Hold this lock across the schema check and client rename. A schema refresh
+// that replaces openapi.json concurrently must use the same lock.
+func lockPublication(ctx context.Context, dir string) (func(), error) {
+	path := filepath.Join(dir, publicationLockName)
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err == nil {
+			return func() {
+				_ = file.Close()
+				_ = os.Remove(path)
+			}, nil
+		}
+		if !errors.Is(err, os.ErrExist) {
+			return nil, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
 }
 
 // Stage the diagnostic beside its destination so publishing it replaces one

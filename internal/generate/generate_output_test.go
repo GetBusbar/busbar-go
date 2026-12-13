@@ -1,12 +1,16 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestDiagnosticProtectsInputsAndClientAliases(t *testing.T) {
@@ -43,9 +47,10 @@ func TestDiagnosticProtectsInputsAndClientAliases(t *testing.T) {
 
 func TestGenerationFailurePreservesClient(t *testing.T) {
 	dir := t.TempDir()
+	digest := writeGenerationSchema(t, dir, `{}`)
 	client := filepath.Join(dir, "client.gen.go")
 	os.WriteFile(client, []byte("original"), 0600)
-	err := generateOutput(context.Background(), dir, []byte(`{}`), func(_ context.Context, _, output string) error {
+	err := generateOutput(context.Background(), dir, digest, []byte(`{}`), func(_ context.Context, _, output string) error {
 		return os.WriteFile(output, []byte("invalid Go"), 0600)
 	})
 	if err == nil {
@@ -67,6 +72,11 @@ func request() {
 
 func TestConcurrentGenerationIsIsolated(t *testing.T) {
 	dir := t.TempDir()
+	digest := writeGenerationSchema(t, dir, `{}`)
+	client := filepath.Join(dir, "client.gen.go")
+	if err := os.WriteFile(client, []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	const workers = 2
 	var wg sync.WaitGroup
 	defer wg.Wait()
@@ -77,7 +87,7 @@ func TestConcurrentGenerationIsIsolated(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			errs <- generateOutput(context.Background(), dir, []byte(`{}`), func(_ context.Context, input, output string) error {
+			errs <- generateOutput(context.Background(), dir, digest, []byte(`{}`), func(_ context.Context, input, output string) error {
 				ready <- filepath.Dir(input)
 				<-release
 				return os.WriteFile(output, []byte(generatedClientFixture), 0600)
@@ -102,18 +112,27 @@ func TestConcurrentGenerationIsIsolated(t *testing.T) {
 	if staging[0] == staging[1] {
 		t.Fatal("shared generation directory")
 	}
+	got, err := os.ReadFile(client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "package busbar\n\nfunc request() {\n\toperationPath := \"./status\"\n\t_ = operationPath\n\t_ = unmarshalJSONExact(nil, nil)\n}\n"
+	if !bytes.Equal(got, []byte(want)) {
+		t.Fatalf("published client = %q, want %q", got, want)
+	}
 	assertNoGenerationTemps(t, dir)
 }
 
 func TestCanceledGenerationPreservesClient(t *testing.T) {
 	dir := t.TempDir()
+	digest := writeGenerationSchema(t, dir, `{}`)
 	client := filepath.Join(dir, "client.gen.go")
 	if err := os.WriteFile(client, []byte("original"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	err := generateOutput(ctx, dir, []byte(`{}`), func(_ context.Context, _, output string) error {
+	err := generateOutput(ctx, dir, digest, []byte(`{}`), func(_ context.Context, _, output string) error {
 		if err := os.WriteFile(output, []byte(generatedClientFixture), 0600); err != nil {
 			return err
 		}
@@ -154,5 +173,54 @@ func TestCanceledGenerationDoesNotExportDiagnostic(t *testing.T) {
 	}
 	if _, err := os.Stat("derived.json"); !os.IsNotExist(err) {
 		t.Fatalf("unexpected diagnostic file: %v", err)
+	}
+}
+
+func writeGenerationSchema(t *testing.T, dir, schema string) [sha256.Size]byte {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, "openapi.json"), []byte(schema), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return sha256.Sum256([]byte(schema))
+}
+
+func TestStaleGenerationCannotReplaceNewClient(t *testing.T) {
+	dir := t.TempDir()
+	oldDigest := writeGenerationSchema(t, dir, `{"description":"old"}`)
+	newFixture := strings.ReplaceAll(generatedClientFixture, "status", "updated")
+	err := generateOutput(t.Context(), dir, oldDigest, []byte(`{}`), func(ctx context.Context, _, output string) error {
+		newDigest := writeGenerationSchema(t, dir, `{"description":"new"}`)
+		err := generateOutput(ctx, dir, newDigest, []byte(`{}`), func(_ context.Context, _, output string) error {
+			return os.WriteFile(output, []byte(newFixture), 0600)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return os.WriteFile(output, []byte(generatedClientFixture), 0600)
+	})
+	if err == nil || !strings.Contains(err.Error(), "openapi.json changed") {
+		t.Fatalf("stale generation error = %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "client.gen.go"))
+	if err != nil || !strings.Contains(string(got), `operationPath := "./updated"`) {
+		t.Fatalf("new client was not kept: %s (%v)", got, err)
+	}
+	assertNoGenerationTemps(t, dir)
+}
+
+func TestCanceledPublicationLeavesExistingLock(t *testing.T) {
+	dir := t.TempDir()
+	unlock, err := lockPublication(t.Context(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	ctx, cancel := context.WithTimeout(t.Context(), 25*time.Millisecond)
+	defer cancel()
+	if _, err := lockPublication(ctx, dir); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("publication lock ignored cancellation: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, publicationLockName)); err != nil {
+		t.Fatalf("publication lock removed while held: %v", err)
 	}
 }

@@ -476,3 +476,62 @@ func TestParseSwitchingProtocolsDoesNotReadUpgradedBody(t *testing.T) {
 		t.Fatalf("expected empty body for 101 response, got %q", response.Body)
 	}
 }
+
+func TestNewClientRejectsTypedNilDoer(t *testing.T) {
+	for _, doer := range []HttpRequestDoer{(*http.Client)(nil), requestDoerFunc(nil)} {
+		if client, err := NewClient("https://example.test", WithHTTPClient(doer)); client != nil || err == nil || !strings.Contains(err.Error(), "typed nil") {
+			t.Fatalf("typed nil %T: client = %v, error = %v", doer, client, err)
+		}
+	}
+	if client, err := NewClient("https://example.test", WithHTTPClient(nil)); err != nil || client.Client == nil {
+		t.Fatalf("nil interface did not select the default doer: %v", err)
+	}
+}
+
+func TestParseResponseRejectsShortJSONBody(t *testing.T) {
+	original := &http.Response{
+		StatusCode:    http.StatusOK,
+		ContentLength: 100,
+		Header:        http.Header{"Content-Type": {"application/json"}},
+		Body:          io.NopCloser(strings.NewReader(`{}`)),
+	}
+	got, err := ParseGetInfoResponse(original)
+	var parse *ResponseParseError
+	if got != nil || !errors.Is(err, io.ErrUnexpectedEOF) || !errors.As(err, &parse) || parse.HTTPResponse != original {
+		t.Fatalf("short body: got %+v, %v", got, err)
+	}
+}
+
+func TestResponseParserAbortsBeforeClosingOversizedBody(t *testing.T) {
+	for _, standalone := range []bool{false, true} {
+		t.Run(fmt.Sprint(standalone), func(t *testing.T) {
+			reader := &countingBody{remaining: MaxResponseBodyBytes + 100}
+			var transportCtx context.Context
+			aborted := false
+			body := &requestReuseBody{Reader: reader, onClose: func() {
+				if standalone && !aborted || !standalone && (transportCtx == nil || transportCtx.Err() != context.Canceled) {
+					t.Error("body was closed before aborting the stream")
+				}
+			}}
+			rsp := &http.Response{StatusCode: http.StatusOK, ContentLength: -1, Body: body}
+			var err error
+			if standalone {
+				rsp.Body = WithResponseAbort(body, func() { aborted = true })
+				_, err = ParseGetInfoResponse(rsp)
+			} else {
+				doer := requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+					transportCtx = req.Context()
+					return rsp, nil
+				})
+				client, clientErr := NewClientWithResponses("https://example.test", WithHTTPClient(doer))
+				if clientErr != nil {
+					t.Fatal(clientErr)
+				}
+				_, err = client.GetInfoWithResponse(t.Context())
+			}
+			if !errors.Is(err, errResponseBodyTooLarge) || body.closes != 1 || reader.remaining != 99 {
+				t.Fatalf("oversized body: error %v, closes %d, remaining %d", err, body.closes, reader.remaining)
+			}
+		})
+	}
+}

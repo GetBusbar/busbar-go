@@ -4,7 +4,6 @@ import (
 	"go/ast"
 	"go/token"
 	"strconv"
-	"strings"
 
 	"github.com/oapi-codegen/oapi-codegen/v2/pkg/util"
 )
@@ -12,7 +11,7 @@ import (
 // Only rewrite media predicates in parsers that use our response template.
 // The captured content type is empty for bodyless responses.
 func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, source []byte) {
-	if function.Recv != nil || function.Body == nil || !strings.HasPrefix(function.Name.Name, "Parse") {
+	if function.Recv != nil || function.Body == nil {
 		return
 	}
 
@@ -23,10 +22,11 @@ func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, s
 	}
 	const header = `rsp.Header.Get("Content-Type")`
 	for _, statement := range function.Body.List {
-		if assign, ok := statement.(*ast.AssignStmt); ok && len(assign.Lhs) == 4 && len(assign.Rhs) == 1 &&
-			sourceOf(assign.Rhs[0]) == "readResponseForParsing(rsp)" {
-			contentType, _ = assign.Lhs[1].(*ast.Ident)
-			isJSON, _ = assign.Lhs[2].(*ast.Ident)
+		if assign, ok := statement.(*ast.AssignStmt); ok && len(assign.Lhs) == 4 && len(assign.Rhs) == 1 {
+			if call, ok := assign.Rhs[0].(*ast.CallExpr); ok && sourceOf(call.Fun) == "readResponseForParsing" {
+				contentType, _ = assign.Lhs[1].(*ast.Ident)
+				isJSON, _ = assign.Lhs[2].(*ast.Ident)
+			}
 		}
 		dispatch, ok := statement.(*ast.SwitchStmt)
 		if !ok || contentType == nil || isJSON == nil || dispatch.Init != nil || dispatch.Tag != nil {

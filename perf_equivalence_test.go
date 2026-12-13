@@ -2,6 +2,7 @@ package busbar
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 // decoderUnmarshalJSONExact is the previous unmarshalJSONExact, kept as the
@@ -218,24 +220,30 @@ func TestReadResponseBodySizedAllocatesOnce(t *testing.T) {
 	}
 }
 
-func TestParseServerURLReusesOnlyIdenticalServer(t *testing.T) {
-	first, err := parseServerURL("http://one.test/base/")
+func TestParsedServerCacheIsPerClient(t *testing.T) {
+	firstClient := &Client{Server: "http://one.test/base"}
+	secondClient := &Client{Server: "http://two.test/"}
+	first, err := firstClient.serverURLs.parse(firstClient.Server)
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := parseServerURL("http://one.test/base/")
-	if err != nil || again != first {
-		t.Fatalf("identical server reparsed: %v", err)
-	}
-	other, err := parseServerURL("http://two.test/")
+	other, err := secondClient.serverURLs.parse(secondClient.Server)
 	if err != nil || other == first || other.Host != "two.test" {
-		t.Fatalf("different server reused: %v %v", other, err)
+		t.Fatalf("incorrect second server: %v, %v", other, err)
 	}
-	if _, err := parseServerURL("http://bad host/"); err == nil {
+	again, err := firstClient.serverURLs.parse(firstClient.Server)
+	if err != nil || again != first || again.Path != "/base/" {
+		t.Fatalf("first server reparsed or unnormalized: %v, %v", again, err)
+	}
+	if _, err := firstClient.serverURLs.parse("http://bad host/"); err == nil {
 		t.Fatal("invalid server accepted")
 	}
-	if last, err := parseServerURL("http://two.test/"); err != nil || last != other {
-		t.Fatalf("failed parse replaced the cached server: %v", err)
+	if again, err := firstClient.serverURLs.parse(firstClient.Server); err != nil || again != first {
+		t.Fatalf("failed parse evicted the cached server: %v", err)
+	}
+	firstClient.Server = "http://one.test/updated"
+	if updated, err := firstClient.serverURLs.parse(firstClient.Server); err != nil || updated == first || updated.Path != "/updated/" {
+		t.Fatalf("server update ignored: %v, %v", updated, err)
 	}
 }
 
@@ -246,7 +254,7 @@ func TestRequestBuildersKeepURLsAndContext(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want, err := oldResolve(server, "/api/v1/admin/keys/"+escapeDotPathParameter(url.PathEscape(id)))
+			want, err := oldResolve(normalizeClientServer(server), "/api/v1/admin/keys/"+escapeDotPathParameter(url.PathEscape(id)))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -293,4 +301,57 @@ func oldResolve(server, path string) (string, error) {
 		return "", err
 	}
 	return request.URL.String(), nil
+}
+
+func TestReadResponseBodyAtLimit(t *testing.T) {
+	for _, declared := range []int64{responseBodyPresizeLimit, MaxResponseBodyBytes, -1} {
+		body := &countingBody{remaining: MaxResponseBodyBytes}
+		data, err := readResponseBody(body, declared)
+		if err != nil || int64(len(data)) != MaxResponseBodyBytes || body.remaining != 0 {
+			t.Fatalf("declared %d: read %d bytes, %d remaining, %v", declared, len(data), body.remaining, err)
+		}
+	}
+	body := &countingBody{remaining: MaxResponseBodyBytes + 100}
+	if _, err := readResponseBody(body, -1); !errors.Is(err, errResponseBodyTooLarge) || body.remaining != 99 {
+		t.Fatalf("unknown-length oversized body: %d bytes remaining, %v", body.remaining, err)
+	}
+}
+
+type requestDoerFunc func(*http.Request) (*http.Response, error)
+
+func (do requestDoerFunc) Do(req *http.Request) (*http.Response, error) { return do(req) }
+
+func TestTypedRequestsPropagateDeadlineAndCancellation(t *testing.T) {
+	for _, withBody := range []bool{false, true} {
+		t.Run(fmt.Sprint(withBody), func(t *testing.T) {
+			deadline := time.Now().Add(time.Minute)
+			ctx, cancel := context.WithDeadline(t.Context(), deadline)
+			defer cancel()
+			doer := requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+				if got, ok := req.Context().Deadline(); !ok || !got.Equal(deadline) {
+					t.Fatalf("transport deadline = %v, want %v", got, deadline)
+				}
+				cancel()
+				select {
+				case <-req.Context().Done():
+					return nil, req.Context().Err()
+				default:
+					t.Fatal("transport context did not cancel")
+					return nil, nil
+				}
+			})
+			client, err := NewClientWithResponses("https://example.test", WithHTTPClient(doer))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if withBody {
+				_, err = client.PostAuthCacheFlushWithResponse(ctx, PostAuthCacheFlushJSONRequestBody{})
+			} else {
+				_, err = client.GetInfoWithResponse(ctx)
+			}
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("request error = %v, want cancellation", err)
+			}
+		})
+	}
 }

@@ -2,12 +2,14 @@ package busbar
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
 	"net/http"
 	"net/netip"
 	"net/url"
+	"reflect"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -67,10 +69,28 @@ const responseBodyReadLimit = MaxResponseBodyBytes + 1
 // allocated before the bytes arrive. Larger bodies grow as they are read.
 const responseBodyPresizeLimit int64 = 8 << 20
 
+var errResponseBodyTooLarge = fmt.Errorf("response body exceeds %d bytes", MaxResponseBodyBytes)
+
+type abortableResponseBody struct {
+	io.ReadCloser
+	abort func()
+}
+
+// WithResponseAbort wraps a standalone parser's response body with an abort
+// callback. On an oversized response the parser calls abort before Close.
+// For a response from http.ReadResponse, abort should close the connection.
+// A body passed directly to a parser must have a non-draining Close.
+func WithResponseAbort(body io.ReadCloser, abort func()) io.ReadCloser {
+	if body == nil || body == http.NoBody || abort == nil {
+		return body
+	}
+	return abortableResponseBody{ReadCloser: body, abort: abort}
+}
+
 // readResponseForParsing captures the media type used for dispatch before the
 // body closes and the transport releases the request. A bodyless response has
 // no dispatchable media type even when its headers describe a representation.
-func readResponseForParsing(response *http.Response) ([]byte, string, bool, error) {
+func readResponseForParsing(response *http.Response, abort context.CancelFunc) ([]byte, string, bool, error) {
 	if response == nil {
 		return nil, "", false, fmt.Errorf("missing HTTP response")
 	}
@@ -82,10 +102,19 @@ func readResponseForParsing(response *http.Response) ([]byte, string, bool, erro
 			var err error
 			bodyBytes, err = readResponseBody(body, response.ContentLength)
 			if err != nil {
+				if errors.Is(err, errResponseBodyTooLarge) {
+					if abort != nil {
+						abort()
+					}
+					if body, ok := body.(abortableResponseBody); ok {
+						body.abort()
+					}
+				}
 				return nil, "", false, err
 			}
 		}
-	} else if !bodyless && response.ContentLength > 0 {
+	}
+	if !bodyless && int64(len(bodyBytes)) < response.ContentLength {
 		return nil, "", false, io.ErrUnexpectedEOF
 	}
 	if bodyless {
@@ -113,11 +142,11 @@ func readResponseBody(body io.Reader, contentLength int64) ([]byte, error) {
 	} else {
 		data, err = io.ReadAll(io.LimitReader(body, responseBodyReadLimit))
 	}
+	if int64(len(data)) > MaxResponseBodyBytes {
+		return nil, errResponseBodyTooLarge
+	}
 	if err != nil {
 		return nil, err
-	}
-	if int64(len(data)) > MaxResponseBodyBytes {
-		return nil, fmt.Errorf("response body exceeds %d bytes", MaxResponseBodyBytes)
 	}
 	return data, nil
 }
@@ -139,7 +168,7 @@ func readSizedResponseBody(body io.Reader, contentLength int64) ([]byte, error) 
 			break
 		}
 		if err != nil {
-			return nil, err
+			return data, err
 		}
 	}
 	return data, nil
@@ -189,20 +218,32 @@ type parsedServer struct {
 	url *url.URL
 }
 
-var lastParsedServer atomic.Pointer[parsedServer]
+type serverURLCache struct {
+	last atomic.Pointer[parsedServer]
+}
 
-// parseServerURL returns url.Parse(server), reusing the previous result when the
-// server string is unchanged. Callers must not modify the returned URL.
-func parseServerURL(server string) (*url.URL, error) {
-	if last := lastParsedServer.Load(); last != nil && last.raw == server {
+func (cache *serverURLCache) parse(server string) (*url.URL, error) {
+	if cache == nil {
+		return url.Parse(normalizeClientServer(server))
+	}
+	if last := cache.last.Load(); last != nil && last.raw == server {
 		return last.url, nil
 	}
-	parsed, err := url.Parse(server)
+	parsed, err := url.Parse(normalizeClientServer(server))
 	if err != nil {
 		return nil, err
 	}
-	lastParsedServer.Store(&parsedServer{raw: server, url: parsed})
+	cache.last.Store(&parsedServer{raw: server, url: parsed})
 	return parsed, nil
+}
+
+func isTypedNilDoer(doer HttpRequestDoer) bool {
+	value := reflect.ValueOf(doer)
+	switch value.Kind() {
+	case reflect.Pointer, reflect.Interface, reflect.Func, reflect.Map, reflect.Slice, reflect.Chan:
+		return value.IsNil()
+	}
+	return false
 }
 
 func effectivePort(endpoint *url.URL) string {

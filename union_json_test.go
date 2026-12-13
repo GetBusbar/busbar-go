@@ -126,16 +126,23 @@ func TestHookSettingsPatchMergeUsesCurrentObject(t *testing.T) {
 	patch.Set("x-extension", true)
 	var edit PatchHooksNameSettingsJSONBody1
 	edit.Edit.Set = &map[string]any{"usable": true}
-	if err := patch.MergePatchHooksNameSettingsJSONBody1(edit); err != nil {
-		t.Fatal(err)
+	if err := patch.MergePatchHooksNameSettingsJSONBody1(edit); err == nil {
+		t.Fatal("merged an edit into a settings replacement")
 	}
-	requireUnionJSON(t, patch, `{"edit":{"set":{"usable":true}},"settings":{"direct":true,"n":9007199254740993},"x-extension":true}`)
+	requireUnionJSON(t, patch, `{"settings":{"direct":true,"n":9007199254740993},"x-extension":true}`)
 
 	settings.Settings = map[string]any{"n": nil}
 	if err := patch.MergePatchHooksNameSettingsJSONBody0(settings); err != nil {
 		t.Fatal(err)
 	}
-	requireUnionJSON(t, patch, `{"edit":{"set":{"usable":true}},"settings":{"n":null},"x-extension":true}`)
+	requireUnionJSON(t, patch, `{"settings":{"n":null},"x-extension":true}`)
+	if err := patch.FromPatchHooksNameSettingsJSONBody1(edit); err != nil {
+		t.Fatal(err)
+	}
+	if err := patch.MergePatchHooksNameSettingsJSONBody0(settings); err == nil {
+		t.Fatal("merged a settings replacement into an edit")
+	}
+	requireUnionJSON(t, patch, `{"edit":{"set":{"usable":true}},"x-extension":true}`)
 }
 
 func TestHookSettingsPatchMergeReplacesSetValues(t *testing.T) {
@@ -322,4 +329,94 @@ func requireUnionJSON(t *testing.T, value any, expected string) {
 	if string(b) != expected {
 		t.Fatalf("encoded JSON = %s, want %s", b, expected)
 	}
+}
+
+func TestAuditRecipeAccessorsRejectNull(t *testing.T) {
+	var value AuditRecipeValue
+	if err := json.Unmarshal([]byte("null"), &value); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := value.AsAuditRecipeScalar(); err == nil {
+		t.Fatal("decoded null as a scalar")
+	}
+	if _, err := value.AsAuditRecipeValue1(); err == nil {
+		t.Fatal("decoded null as an array")
+	}
+	var element AuditRecipeElement
+	if err := json.Unmarshal([]byte("null"), &element); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := element.AsAuditRecipeScalar(); err == nil {
+		t.Fatal("decoded a null element as a scalar")
+	}
+	if _, err := element.AsAuditRecipeElement1(); err == nil {
+		t.Fatal("decoded a null element as an object")
+	}
+}
+
+func TestModuleSettingsMergeUsesWireModes(t *testing.T) {
+	t.Run("Agents", func(t *testing.T) {
+		var patch PatchAgentsNameSettingsJSONBody
+		checkModuleSettingsMerge(t, &patch, patch.MergePatchAgentsNameSettingsJSONBody0, patch.MergePatchAgentsNameSettingsJSONBody1)
+	})
+	t.Run("Export", func(t *testing.T) {
+		var patch PatchExportNameSettingsJSONBody
+		checkModuleSettingsMerge(t, &patch, patch.MergePatchExportNameSettingsJSONBody0, patch.MergePatchExportNameSettingsJSONBody1)
+	})
+	t.Run("IdentityProviders", func(t *testing.T) {
+		var patch PatchIdentityProvidersNameSettingsJSONBody
+		checkModuleSettingsMerge(t, &patch, patch.MergePatchIdentityProvidersNameSettingsJSONBody0, patch.MergePatchIdentityProvidersNameSettingsJSONBody1)
+	})
+	t.Run("Tools", func(t *testing.T) {
+		var patch PatchToolsNameSettingsJSONBody
+		checkModuleSettingsMerge(t, &patch, patch.MergePatchToolsNameSettingsJSONBody0, patch.MergePatchToolsNameSettingsJSONBody1)
+	})
+}
+
+func checkModuleSettingsMerge[Replacement, Edit any](t *testing.T, patch json.Unmarshaler, replace func(Replacement) error, edit func(Edit) error) {
+	t.Helper()
+	var replacement Replacement
+	if err := json.Unmarshal([]byte(`{"settings":{"other":true}}`), &replacement); err != nil {
+		t.Fatal(err)
+	}
+	var edits Edit
+	if err := json.Unmarshal([]byte(`{"edit":{"set":{"array":[1],"object":{"fresh":true},"options":null,"scalar":false}}}`), &edits); err != nil {
+		t.Fatal(err)
+	}
+
+	const initial = `{"Settings":"extension","edit":{"remove":["obsolete"],"set":{"array":{},"keep":9007199254740993,"object":{"stale":true},"options":{"a":1},"scalar":{}}}}`
+	if err := json.Unmarshal([]byte(initial), patch); err != nil {
+		t.Fatal(err)
+	}
+	if err := replace(replacement); err == nil {
+		t.Fatal("merged a replacement into an edit")
+	}
+	requireUnionJSON(t, patch, initial)
+	if err := edit(edits); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, patch, `{"Settings":"extension","edit":{"remove":["obsolete"],"set":{"array":[1],"keep":9007199254740993,"object":{"fresh":true},"options":null,"scalar":false}}}`)
+
+	const settings = `{"Edit":"extension","settings":{"existing":true}}`
+	if err := json.Unmarshal([]byte(settings), patch); err != nil {
+		t.Fatal(err)
+	}
+	if err := edit(edits); err == nil {
+		t.Fatal("merged an edit into a replacement")
+	}
+	requireUnionJSON(t, patch, settings)
+}
+
+func TestModuleSettingsProjectionIgnoresCaseDistinctKeys(t *testing.T) {
+	var patch PatchAgentsNameSettingsJSONBody
+	const input = `{"Edit":"metadata","Settings":"extension","settings":{"threshold":9007199254740993}}`
+	if err := json.Unmarshal([]byte(input), &patch); err != nil {
+		t.Fatal(err)
+	}
+	arm, err := patch.AsPatchAgentsNameSettingsJSONBody0()
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireExactGenericNumber(t, arm.Settings["threshold"], "9007199254740993")
+	requireUnionJSON(t, patch, input)
 }

@@ -164,6 +164,12 @@ server release. This SDK now stops cross-origin redirects and bounds buffered
 responses to protect credentials and memory. Explicit null group patches are
 preserved; ordinary valid API requests retain their behavior.
 
+When calling a standalone `Parse*Response` function, supply a response body
+whose `Close` returns without draining. If you obtained the response with
+`http.ReadResponse`, wrap `resp.Body` with `WithResponseAbort`, passing a
+callback that closes the underlying connection. The parser invokes the
+callback before closing an oversized body.
+
 ## Regenerating the client
 
 The committed client (`client.gen.go`) is generated from `openapi.json`. To
@@ -184,7 +190,8 @@ Generation follows `x-busbar-count-scale: 6` and the declared
 `x-busbar-exact-number` profile in a temporary derived schema. Numeric Count
 values use `json.Number`, including the legacy numeric arm of exact adjustments;
 the decimal-string arm remains a string. Annotated 64-bit integers use `uint64`
-or `int64`, including unsigned settings limits. Existing numeric wire forms
+or `int64`, including unsigned settings limits. The derived schema also maps
+the required audit range bounds to `uint64`. Existing numeric wire forms
 remain numeric, and unannotated numeric fields retain their declared types.
 The generator stages and rewrites the Go source before replacing
 `client.gen.go`. Set `BUSBAR_GO_DERIVED_SCHEMA` to export the adapted schema

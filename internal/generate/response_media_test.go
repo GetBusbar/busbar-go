@@ -22,8 +22,8 @@ func request() {
 	_ = json.Unmarshal(nil, nil)
 }
 
-func ParseFixtureResponse(rsp *http.Response) {
-	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
+func parseFixtureResponse(rsp *http.Response, abort context.CancelFunc) {
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	_, _ = bodyBytes, err
 	switch {
 	case rsp.StatusCode == 204:
@@ -45,8 +45,8 @@ func ParseFixtureResponse(rsp *http.Response) {
 	}
 }
 
-func ParseSingleResponse(rsp *http.Response) {
-	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
+func parseSingleResponse(rsp *http.Response, abort context.CancelFunc) {
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	_, _ = bodyBytes, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
@@ -54,8 +54,8 @@ func ParseSingleResponse(rsp *http.Response) {
 	}
 }
 
-func ParseXMLResponse(rsp *http.Response) {
-	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
+func parseXMLResponse(rsp *http.Response, abort context.CancelFunc) {
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	_, _ = bodyBytes, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "xml") && true:
@@ -74,8 +74,8 @@ func ParseXMLResponse(rsp *http.Response) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `func ParseFixtureResponse(rsp *http.Response) {
-	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
+	want := `func parseFixtureResponse(rsp *http.Response, abort context.CancelFunc) {
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	_, _ = bodyBytes, err
 	switch {
 	case rsp.StatusCode == 204:
@@ -97,8 +97,8 @@ func ParseXMLResponse(rsp *http.Response) {
 	}
 }
 
-func ParseSingleResponse(rsp *http.Response) {
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp)
+func parseSingleResponse(rsp *http.Response, abort context.CancelFunc) {
+	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
 	_, _ = bodyBytes, err
 	switch {
 	case isJSON && true:
@@ -106,8 +106,8 @@ func ParseSingleResponse(rsp *http.Response) {
 	}
 }
 
-func ParseXMLResponse(rsp *http.Response) {
-	bodyBytes, contentType, _, err := readResponseForParsing(rsp)
+func parseXMLResponse(rsp *http.Response, abort context.CancelFunc) {
+	bodyBytes, contentType, _, err := readResponseForParsing(rsp, abort)
 	_, _ = bodyBytes, err
 	switch {
 	case strings.Contains(contentType, "xml") && true:
@@ -137,8 +137,8 @@ func operationPath() {
 	_ = operationPath
 }
 
-func ParseStatusResponse(rsp *http.Response) {
-	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp)
+func parseStatusResponse(rsp *http.Response, abort context.CancelFunc) {
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	_ = err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:

@@ -3,6 +3,7 @@ package busbar
 import (
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -31,12 +32,12 @@ func TestAuditPagePreservesItemsArrayShape(t *testing.T) {
 }
 
 func TestAuditPageDropsSupersededItems(t *testing.T) {
-	const body = `{"items":[{"action":"one"},{"action":"removed"}],"items":[{"action":"new"}]}`
+	const body = `{"items":[{"action":"one","principal":"old-operator","hash":"old-hash","scheme":2},{"action":"removed"}],"items":[{"action":"new"}]}`
 	var page AuditPageView
 	if err := unmarshalAuditPage([]byte(body), &page); err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Items) != 1 || page.Items[0].Action != "new" {
+	if len(page.Items) != 1 || page.Items[0] != (AuditEntry{Action: "new", Scheme: 1}) {
 		t.Fatalf("unexpected entries: %+v", page.Items)
 	}
 	// Keep the original backing store observable, even if the decoder clips
@@ -53,5 +54,21 @@ func TestAuditPageDropsSupersededItems(t *testing.T) {
 		if &items[0] == &original[i] {
 			t.Fatal("shorter array retained the superseded backing storage")
 		}
+	}
+}
+
+func TestAuditPageItemLimit(t *testing.T) {
+	var page AuditPageView
+	atLimit := `{"items":[` + strings.Repeat(`{},`, MaxAuditPageItems-1) + `{}]}`
+	if err := unmarshalAuditPage([]byte(atLimit), &page); err != nil || len(page.Items) != MaxAuditPageItems {
+		t.Fatalf("at limit: %d entries, %v", len(page.Items), err)
+	}
+	// An invalid extra element must be rejected for its position before decoding it.
+	overLimit := `{"items":[` + strings.Repeat(`{},`, MaxAuditPageItems) + `null]}`
+	if err := unmarshalAuditPage([]byte(overLimit), &page); err == nil || !strings.Contains(err.Error(), strconv.Itoa(MaxAuditPageItems)) {
+		t.Fatalf("over limit: %v", err)
+	}
+	if len(page.Items) != MaxAuditPageItems {
+		t.Fatal("failed decode changed the previously decoded page")
 	}
 }
