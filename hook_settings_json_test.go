@@ -43,3 +43,8 @@ func TestHookSettingsMergeCopiesUpdatedMaps(t *testing.T) {
 	}
 	requireUnionJSON(t, patch, `{"edit":{"set":{"keep":true,"replace":null}}}`)
 }
+
+func TestHookSettingsMergeReconcilesSetAndRemove(t *testing.T) {
+	var patch PatchHooksNameSettingsJSONBody
+	checkSettingsEditMerge(t, &patch, patch.MergePatchHooksNameSettingsJSONBody1)
+}

@@ -2,6 +2,7 @@ package busbar
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -405,6 +406,68 @@ func checkModuleSettingsMerge[Replacement, Edit any](t *testing.T, patch json.Un
 		t.Fatal("merged an edit into a replacement")
 	}
 	requireUnionJSON(t, patch, settings)
+
+	checkSettingsEditMerge(t, patch, edit)
+}
+
+func checkSettingsEditMerge[Edit any](t *testing.T, patch json.Unmarshaler, merge func(Edit) error) {
+	t.Helper()
+	for _, tc := range []struct {
+		name, initial, update, want string
+		wantError                   bool
+	}{
+		{
+			name:    "set cancels removal",
+			initial: `{"edit":{"remove":["timeout"]}}`,
+			update:  `{"edit":{"set":{"timeout":30}}}`,
+			want:    `{"edit":{"set":{"timeout":30}}}`,
+		},
+		{
+			name:    "remove cancels set",
+			initial: `{"edit":{"set":{"timeout":30}}}`,
+			update:  `{"edit":{"remove":["timeout"]}}`,
+			want:    `{"edit":{"remove":["timeout"]}}`,
+		},
+		{
+			name:    "removals stay ordered and unique",
+			initial: `{"edit":{"remove":["first","timeout","second","first"],"set":{"keep":true,"drop":false}}}`,
+			update:  `{"edit":{"set":{"timeout":30},"remove":["second","drop","last","drop"]}}`,
+			want:    `{"edit":{"remove":["first","second","drop","last"],"set":{"keep":true,"timeout":30}}}`,
+		},
+		{
+			name:      "overlap leaves prior edit unchanged",
+			initial:   `{"edit":{"set":{"keep":true}}}`,
+			update:    `{"edit":{"set":{"timeout":30},"remove":["timeout"]}}`,
+			want:      `{"edit":{"set":{"keep":true}}}`,
+			wantError: true,
+		},
+		{
+			name:      "overlap rejected without prior edit",
+			initial:   `{"extension":true}`,
+			update:    `{"edit":{"set":{"timeout":30},"remove":["timeout"]}}`,
+			want:      `{"extension":true}`,
+			wantError: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := json.Unmarshal([]byte(tc.initial), patch); err != nil {
+				t.Fatal(err)
+			}
+			var update Edit
+			if err := json.Unmarshal([]byte(tc.update), &update); err != nil {
+				t.Fatal(err)
+			}
+			err := merge(update)
+			if tc.wantError {
+				if err == nil || !strings.Contains(err.Error(), `cannot both set and remove "timeout"`) {
+					t.Fatalf("expected settings overlap error, got %v", err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			requireUnionJSON(t, patch, tc.want)
+		})
+	}
 }
 
 func TestModuleSettingsProjectionIgnoresCaseDistinctKeys(t *testing.T) {

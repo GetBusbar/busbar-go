@@ -2,11 +2,13 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 const diagnosticSchemaFixture = `{"openapi":"3.0.0","info":{"title":"test","version":"1"},"paths":{}}`
@@ -54,7 +56,10 @@ func TestGenerateExportsDerivedSchemaAndRunsStagedTool(t *testing.T) {
 	writeDiagnosticFixtures(t)
 	installFakeGo(t, stagedToolFixture)
 	t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", "diagnostic.json")
-	if err := generate(); err != nil {
+	// The fake host query leaves stdout open in a descendant for 30 seconds.
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	if err := generateContext(ctx); err != nil {
 		t.Fatal(err)
 	}
 	want, err := deriveSchema([]byte(diagnosticSchemaFixture))
@@ -107,6 +112,7 @@ const stagedToolFixture = `#!/bin/sh
 set -eu
 case "$1" in
 env)
+	/bin/sleep 30 &
 	printf '%s\n' linux amd64
 	;;
 build)
