@@ -157,3 +157,44 @@ func TestDiagnosticWithDanglingClientChain(t *testing.T) {
 		t.Fatalf("unexpected client target: %v", err)
 	}
 }
+
+func TestDiagnosticRejectsModuleFiles(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	for name, contents := range map[string]string{
+		"openapi.json":      `{"openapi":"3.1.0","info":{"title":"test","version":"0.1.0"},"paths":{}}`,
+		"oapi-codegen.yaml": "package: busbar\n",
+	} {
+		if err := os.WriteFile(name, []byte(contents), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"go.mod", "go.sum"} {
+		t.Run(name, func(t *testing.T) {
+			original := "original " + name
+			if err := os.WriteFile(name, []byte(original), 0600); err != nil {
+				t.Fatal(err)
+			}
+			check := func(t *testing.T, destination string) {
+				t.Helper()
+				t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", destination)
+				wantError := "derived schema output aliases protected file " + name
+				if err := generate(); err == nil || err.Error() != wantError {
+					t.Fatalf("generate with destination %q: got %v, want %q", destination, err, wantError)
+				}
+				got, err := os.ReadFile(destination)
+				if err != nil || string(got) != original {
+					t.Fatalf("read %q = %q, %v", destination, got, err)
+				}
+			}
+			t.Run("direct", func(t *testing.T) {
+				check(t, name)
+			})
+			t.Run("hardlink", func(t *testing.T) {
+				alias := filepath.Join(dir, name+".alias")
+				requireAvailableLink(t, "hardlink", os.Link(name, alias))
+				check(t, alias)
+			})
+		})
+	}
+}

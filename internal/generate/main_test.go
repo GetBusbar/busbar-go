@@ -293,15 +293,31 @@ func TestDeriveSchemaMapsOnlyAuditRangeBounds(t *testing.T) {
 	if err := json.Unmarshal(data, &derived); err != nil {
 		t.Fatal(err)
 	}
-	for path, operation := range derived.Paths {
+	uint64Schema := schema{Format: "uint64", GoType: "uint64"}
+	expected := map[string]map[string]schema{
+		"/api/v1/admin/audit/range": {"from": uint64Schema, "to": uint64Schema, "limit": {}},
+		"/other":                    {"from": {}},
+	}
+	if len(derived.Paths) != len(expected) {
+		t.Fatalf("derived paths: got %d, want %d", len(derived.Paths), len(expected))
+	}
+	for path, parameters := range expected {
+		operation, ok := derived.Paths[path]
+		if !ok {
+			t.Fatalf("missing derived path %s", path)
+		}
 		for _, param := range operation.Get.Parameters {
-			want := schema{}
-			if path == "/api/v1/admin/audit/range" && (param.Name == "from" || param.Name == "to") {
-				want = schema{Format: "uint64", GoType: "uint64"}
+			want, ok := parameters[param.Name]
+			if !ok {
+				t.Fatalf("%s: unexpected or duplicate parameter %q", path, param.Name)
 			}
 			if param.Schema != want {
 				t.Fatalf("%s %s: got %+v, want %+v", path, param.Name, param.Schema, want)
 			}
+			delete(parameters, param.Name)
+		}
+		if len(parameters) != 0 {
+			t.Fatalf("%s: missing parameters %v", path, parameters)
 		}
 	}
 }

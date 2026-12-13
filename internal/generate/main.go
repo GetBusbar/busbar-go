@@ -108,7 +108,7 @@ func protectedGeneratorInputs() ([]string, error) {
 		}
 	}
 	slices.Sort(templates)
-	return append([]string{"openapi.json", "client.gen.go", config, publicationLockName}, templates...), nil
+	return append([]string{"openapi.json", "client.gen.go", config, "go.mod", "go.sum", publicationLockName}, templates...), nil
 }
 
 func annotateAuditRangeBounds(document any) {

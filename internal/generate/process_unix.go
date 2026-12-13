@@ -3,13 +3,14 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
 	"syscall"
 )
 
-func configureProcessGroup(cmd *exec.Cmd) {
+func runSubprocess(_ context.Context, cmd *exec.Cmd) error {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {
 		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
@@ -18,4 +19,5 @@ func configureProcessGroup(cmd *exec.Cmd) {
 		}
 		return err
 	}
+	return cmd.Run()
 }

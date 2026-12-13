@@ -3,6 +3,8 @@ package busbar
 import (
 	"io"
 	"net/http"
+	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -63,12 +65,23 @@ func TestAuditPageItemLimit(t *testing.T) {
 	if err := unmarshalAuditPage([]byte(atLimit), &page); err != nil || len(page.Items) != MaxAuditPageItems {
 		t.Fatalf("at limit: %d entries, %v", len(page.Items), err)
 	}
+	page.Items[0] = AuditEntry{Action: "first", Principal: "operator", Hash: "first-hash", Scheme: 2}
+	page.Items[1] = AuditEntry{Action: "second", Principal: "worker", Hash: "second-hash", Scheme: 1}
+	cursor := "original-cursor"
+	page.NextCursor = &cursor
+	page.Semantics = "live_offset"
+	page.Truncated = true
+	want := page
+	want.Items = slices.Clone(page.Items)
+	wantCursor := *page.NextCursor
+	want.NextCursor = &wantCursor
+
 	// An invalid extra element must be rejected for its position before decoding it.
-	overLimit := `{"items":[` + strings.Repeat(`{},`, MaxAuditPageItems) + `null]}`
+	overLimit := `{"next_cursor":"replacement","semantics":"replacement","truncated":false,"items":[` + strings.Repeat(`{},`, MaxAuditPageItems) + `null]}`
 	if err := unmarshalAuditPage([]byte(overLimit), &page); err == nil || !strings.Contains(err.Error(), strconv.Itoa(MaxAuditPageItems)) {
 		t.Fatalf("over limit: %v", err)
 	}
-	if len(page.Items) != MaxAuditPageItems {
+	if !reflect.DeepEqual(page, want) {
 		t.Fatal("failed decode changed the previously decoded page")
 	}
 }
