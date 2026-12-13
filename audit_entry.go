@@ -10,10 +10,47 @@ import (
 type auditScheme uint8
 
 func (scheme *auditScheme) UnmarshalJSON(data []byte) error {
-	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+	if bytes.Equal(bytes.Trim(data, " \t\r\n"), []byte("null")) {
 		return errors.New("audit scheme must be an integer")
 	}
 	return json.Unmarshal(data, (*uint8)(scheme))
+}
+
+// EffectiveScheme returns the hash recipe selector for an AuditEntry, defaulting
+// an unset zero value (from direct encoding/json decoding of a legacy record
+// without a "scheme" field) to 1 per the OpenAPI contract.
+//
+// AuditEntry intentionally does not implement json.Unmarshaler so callers using
+// json.Decoder.DisallowUnknownFields retain strict unknown-field checking; use
+// UnmarshalAuditEntry / UnmarshalAuditPage or EffectiveScheme when decoding
+// legacy records directly.
+func (entry AuditEntry) EffectiveScheme() uint8 {
+	if entry.Scheme == 0 {
+		return 1
+	}
+	return entry.Scheme
+}
+
+// UnmarshalAuditEntry decodes a single AuditEntry from JSON, defaulting an
+// omitted "scheme" field to 1 and rejecting null entries or null schemes.
+func UnmarshalAuditEntry(data []byte, entry *AuditEntry) error {
+	if entry == nil {
+		return errors.New("audit entry target must be non-nil")
+	}
+	if bytes.Equal(bytes.Trim(data, " \t\r\n"), []byte("null")) {
+		return errors.New("audit entry must be an object")
+	}
+	type plain AuditEntry
+	staged := struct {
+		plain
+		Scheme auditScheme `json:"scheme"`
+	}{Scheme: 1}
+	if err := json.Unmarshal(data, &staged); err != nil {
+		return err
+	}
+	staged.plain.Scheme = uint8(staged.Scheme)
+	*entry = AuditEntry(staged.plain)
+	return nil
 }
 
 // MaxAuditPageItems bounds the records decoded from one audit page.
@@ -34,25 +71,20 @@ func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 	if start != json.Delim('[') {
 		return errors.New("audit page items must be an array")
 	}
-	type plain AuditEntry
 	entries := make([]AuditEntry, 0)
 	for decoder.More() {
 		if len(entries) == MaxAuditPageItems {
 			return fmt.Errorf("audit page exceeds %d items", MaxAuditPageItems)
 		}
-		entry := struct {
-			plain
-			Scheme auditScheme `json:"scheme"`
-		}{Scheme: 1}
-		value := &entry
-		if err := decoder.Decode(&value); err != nil {
+		var raw json.RawMessage
+		if err := decoder.Decode(&raw); err != nil {
 			return err
 		}
-		if value == nil {
-			return errors.New("audit entry must be an object")
+		var entry AuditEntry
+		if err := UnmarshalAuditEntry(raw, &entry); err != nil {
+			return err
 		}
-		entry.plain.Scheme = uint8(entry.Scheme)
-		entries = append(entries, AuditEntry(entry.plain))
+		entries = append(entries, entry)
 	}
 	if _, err := decoder.Token(); err != nil {
 		return err
@@ -62,6 +94,15 @@ func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 	}
 	*items = entries
 	return nil
+}
+
+// UnmarshalAuditPage decodes an AuditPageView from JSON, applying the
+// MaxAuditPageItems bound and legacy scheme=1 default to each item.
+func UnmarshalAuditPage(data []byte, page *AuditPageView) error {
+	if page == nil {
+		return errors.New("audit page target must be non-nil")
+	}
+	return unmarshalAuditPage(data, page)
 }
 
 func unmarshalAuditPage(data []byte, page *AuditPageView) error {
