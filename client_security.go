@@ -108,6 +108,12 @@ func WithResponseAbort(body io.ReadCloser, abort func()) io.ReadCloser {
 
 func readStreamResponseForParsing(response *http.Response, abort context.CancelFunc, streaming bool) ([]byte, string, bool, error) {
 	if streaming {
+		if response == nil {
+			return nil, "", false, fmt.Errorf("missing HTTP response")
+		}
+		if response.Body == nil || response.Body == http.NoBody {
+			return nil, response.Header.Get("Content-Type"), false, io.ErrUnexpectedEOF
+		}
 		return nil, response.Header.Get("Content-Type"), false, nil
 	}
 	return readResponseForParsing(response, abort)

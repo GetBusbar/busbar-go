@@ -2,6 +2,7 @@ package busbar
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -148,6 +149,46 @@ func TestStreamParsersDecodeJSONErrors(t *testing.T) {
 				t.Errorf("unexpected error response: %+v", parsed)
 			}
 		})
+	}
+}
+
+func TestStreamParsersRejectMissingBody(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		parse func(*http.Response) error
+	}{
+		{"audit", func(rsp *http.Response) error {
+			_, err := ParseGetAuditStreamResponse(rsp)
+			return err
+		}},
+		{"records", func(rsp *http.Response) error {
+			_, err := ParseGetRecordsStreamResponse(rsp)
+			return err
+		}},
+	} {
+		for _, bodyCase := range []struct {
+			name string
+			body io.ReadCloser
+		}{
+			{"nil", nil},
+			{"http.NoBody", http.NoBody},
+		} {
+			t.Run(tt.name+"/"+bodyCase.name, func(t *testing.T) {
+				rsp := &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"text/event-stream"}},
+					Body:       bodyCase.body,
+				}
+				err := tt.parse(rsp)
+				if !errors.Is(err, io.ErrUnexpectedEOF) {
+					t.Fatalf("got err=%v, want io.ErrUnexpectedEOF", err)
+				}
+				var parseErr *ResponseParseError
+				if !errors.As(err, &parseErr) || parseErr.StatusCode() != http.StatusOK {
+					t.Fatalf("expected ResponseParseError with status 200, got %v", err)
+				}
+			})
+		}
 	}
 }
 
