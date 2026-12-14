@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os/exec"
+	"sync"
 	"syscall"
 )
 
@@ -27,29 +28,57 @@ func runSubprocess(ctx context.Context, cmd *exec.Cmd) error {
 	}
 
 	pid := cmd.Process.Pid
-	finished := make(chan struct{})
+	killGroup := func() error {
+		err := syscall.Kill(-pid, syscall.SIGKILL)
+		if errors.Is(err, syscall.ESRCH) {
+			return nil
+		}
+		return err
+	}
+
+	var (
+		mu             sync.Mutex
+		finished       bool
+		watcherClaimed bool
+		cancelErr      error
+	)
+	doneCh := make(chan struct{})
 	groupDone := make(chan error, 1)
 	go func() {
 		select {
-		case <-finished:
+		case <-doneCh:
 			groupDone <- nil
 			return
 		case <-ctx.Done():
 		}
-		select {
-		case <-finished:
+		mu.Lock()
+		if finished {
+			mu.Unlock()
 			groupDone <- nil
 			return
-		default:
 		}
-		err := syscall.Kill(-pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			err = nil
-		}
-		groupDone <- err
+		watcherClaimed = true
+		cancelErr = ctx.Err()
+		mu.Unlock()
+		groupDone <- killGroup()
 	}()
 
 	waitErr := cmd.Wait()
-	close(finished)
-	return errors.Join(waitErr, <-groupDone, ctx.Err())
+	mu.Lock()
+	var needKill bool
+	if !watcherClaimed {
+		finished = true
+		if err := ctx.Err(); err != nil {
+			cancelErr = err
+			needKill = true
+		}
+	}
+	finalCancelErr := cancelErr
+	mu.Unlock()
+	close(doneCh)
+	killErr := <-groupDone
+	if needKill {
+		killErr = errors.Join(killErr, killGroup())
+	}
+	return errors.Join(waitErr, killErr, finalCancelErr)
 }
