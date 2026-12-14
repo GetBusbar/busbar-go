@@ -483,3 +483,78 @@ func TestModuleSettingsProjectionIgnoresCaseDistinctKeys(t *testing.T) {
 	requireExactGenericNumber(t, arm.Settings["threshold"], "9007199254740993")
 	requireUnionJSON(t, patch, input)
 }
+
+func TestConfigSettingsMergeReplacesNestedObjectWithNull(t *testing.T) {
+	var body PutConfigSettingsJSONBody
+	const initial = `{"document_patch":{"set":{"a":{"enabled":true},"keep":18446744073709551615,"decimal":0.1234567890123456789,"nested":{"old":true}}}}`
+	if err := json.Unmarshal([]byte(initial), &body); err != nil {
+		t.Fatal(err)
+	}
+	var patch PutConfigSettingsJSONBody1
+	patch.DocumentPatch.Set = &map[string]any{"a": nil, "nested": map[string]any{"new": false}}
+	if err := body.MergePutConfigSettingsJSONBody1(patch); err != nil {
+		t.Fatal(err)
+	}
+	const merged = `{"document_patch":{"set":{"a":null,"decimal":0.1234567890123456789,"keep":18446744073709551615,"nested":{"new":false,"old":true}}}}`
+	requireUnionJSON(t, body, merged)
+
+	patch.DocumentPatch.Set = &map[string]any{"a": true, "bad": json.Number("invalid")}
+	if err := body.MergePutConfigSettingsJSONBody1(patch); err == nil {
+		t.Fatal("merged a patch with an invalid number")
+	}
+	if string(body.union) != merged {
+		t.Fatalf("failed merge changed the union to %s", body.union)
+	}
+}
+
+func TestConfigSettingsMergeRejectsCrossMode(t *testing.T) {
+	var body PutConfigSettingsJSONBody
+	for _, tc := range []struct {
+		initial string
+		merge   func() error
+	}{
+		{` { "document_patch": {} } `, func() error {
+			return body.MergePutConfigSettingsJSONBody0(PutConfigSettingsJSONBody0{})
+		}},
+		{` { "listen": "127.0.0.1:8080" } `, func() error {
+			return body.MergePutConfigSettingsJSONBody1(PutConfigSettingsJSONBody1{})
+		}},
+		{`{"document_patch":{},"listen":"127.0.0.1:8080"}`, func() error {
+			return body.MergePutConfigSettingsJSONBody1(PutConfigSettingsJSONBody1{})
+		}},
+		{`null`, func() error {
+			return body.MergePutConfigSettingsJSONBody1(PutConfigSettingsJSONBody1{})
+		}},
+	} {
+		if err := body.UnmarshalJSON([]byte(tc.initial)); err != nil {
+			t.Fatal(err)
+		}
+		if err := tc.merge(); err == nil {
+			t.Errorf("merge unexpectedly accepted %s", tc.initial)
+		}
+		if string(body.union) != tc.initial {
+			t.Errorf("failed merge changed %q to %q", tc.initial, body.union)
+		}
+	}
+}
+
+func TestPluginRateCardUnionSupportsUint64AndDecimalString(t *testing.T) {
+	var rate PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties
+	for _, number := range []uint64{2147483648, 18446744073709551615} {
+		if err := rate.FromPutConfigSettingsJSONBody0PluginRateCards0(number); err != nil {
+			t.Fatal(err)
+		}
+		got, err := rate.AsPutConfigSettingsJSONBody0PluginRateCards0()
+		if err != nil || got != number {
+			t.Fatalf("integer rate = %v, %v, want %d", got, err, number)
+		}
+	}
+	if err := rate.MergePutConfigSettingsJSONBody0PluginRateCards1("2147483648.125"); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, rate, `"2147483648.125"`)
+	got, err := rate.AsPutConfigSettingsJSONBody0PluginRateCards1()
+	if err != nil || got != "2147483648.125" {
+		t.Fatalf("decimal rate = %q, %v", got, err)
+	}
+}

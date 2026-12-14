@@ -3,11 +3,11 @@ package busbar
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"sync"
-
-	"github.com/oapi-codegen/runtime"
 )
 
 // marshalOwnedRawJSON returns an encoding that callers can modify independently.
@@ -28,7 +28,7 @@ func mergeUnionJSON(dst *json.RawMessage, value any, stamp string) error {
 	if err != nil {
 		return err
 	}
-	merged, err := mergeUnionDocuments(*dst, patch)
+	merged, err := mergeUnionValues(*dst, patch)
 	if err == nil {
 		*dst = merged
 	}
@@ -40,25 +40,122 @@ func marshalUnionJSON(value any, stamp string) (json.RawMessage, error) {
 	if err != nil || stamp == "" {
 		return encoded, err
 	}
-	return runtime.JSONMerge(encoded, json.RawMessage(stamp))
+	return mergeUnionDocuments(encoded, json.RawMessage(stamp))
 }
 
-// mergeUnionDocuments takes a patch produced by json.Marshal or JSONMerge.
-// JSONMerge handles object pairs and object overlays on arrays. Other changes
-// of root JSON value use the complete patch, with its original number tokens.
-func mergeUnionDocuments(base, patch json.RawMessage) (json.RawMessage, error) {
-	// Direct calls to generated UnmarshalJSON methods can store arbitrary bytes.
-	// JSONMerge decodes only the first document, so validate the complete base.
+// mergeUnionValues preserves root arm changes and the array-index overlay
+// supported by object-or-array unions.
+func mergeUnionValues(base, patch json.RawMessage) (json.RawMessage, error) {
 	if base != nil && !json.Valid(base) {
 		var raw json.RawMessage
 		return nil, json.Unmarshal(base, &raw)
 	}
-	trimmed := bytes.TrimLeft(base, " \t\n\r")
-	objectOrArray := len(trimmed) > 0 && (trimmed[0] == '{' || trimmed[0] == '[')
-	if bytes.HasPrefix(patch, []byte("{")) && (base == nil || objectOrArray) {
-		return runtime.JSONMerge(base, patch)
+	if patch[0] != '{' || base == nil {
+		return patch, nil
 	}
-	return patch, nil
+	switch bytes.TrimSpace(base)[0] {
+	case '{':
+		return mergeUnionDocuments(base, patch)
+	case '[':
+		var array []any
+		if err := unmarshalJSONExact(base, &array); err != nil {
+			return nil, err
+		}
+		object, err := decodeUnionObject(patch)
+		if err != nil {
+			return nil, err
+		}
+		for index, value := range array {
+			if update, ok := object[strconv.Itoa(index)]; ok {
+				array[index] = mergeUnionValue(value, update)
+			}
+		}
+		return json.Marshal(array)
+	default:
+		return patch, nil
+	}
+}
+
+func mergeUnionDocuments(base, patch json.RawMessage) (json.RawMessage, error) {
+	object, err := decodeUnionObject(base)
+	if err != nil {
+		return nil, err
+	}
+	update, err := decodeUnionObject(patch)
+	if err != nil {
+		return nil, err
+	}
+	mergeUnionObjects(object, update)
+	return json.Marshal(object)
+}
+
+func decodeUnionObject(raw json.RawMessage) (map[string]any, error) {
+	var object map[string]any
+	if err := unmarshalJSONExact(raw, &object); err != nil {
+		return nil, err
+	}
+	if object == nil {
+		return nil, fmt.Errorf("expected a JSON object, got null")
+	}
+	return object, nil
+}
+
+func mergeUnionObjects(base, patch map[string]any) {
+	for key, value := range patch {
+		base[key] = mergeUnionValue(base[key], value)
+	}
+}
+
+func mergeUnionValue(base, patch any) any {
+	if object, ok := base.(map[string]any); ok {
+		if update, ok := patch.(map[string]any); ok {
+			mergeUnionObjects(object, update)
+			return object
+		}
+	}
+	return patch
+}
+
+func mergeConfigSettingsUnion(dst *json.RawMessage, value any, documentMode bool) error {
+	base := make(map[string]any)
+	if *dst != nil {
+		var err error
+		base, err = decodeUnionObject(*dst)
+		if err != nil {
+			return err
+		}
+	}
+	hasDocumentKey := false
+	hasRootKey := false
+	for key := range base {
+		switch key {
+		case "document_patch", "providers_patch", "reset_document_paths", "reset_providers_paths":
+			hasDocumentKey = true
+		default:
+			hasRootKey = true
+		}
+	}
+	if documentMode && hasRootKey {
+		return fmt.Errorf("cannot merge config settings across modes; use FromPutConfigSettingsJSONBody1 to switch modes")
+	}
+	if !documentMode && hasDocumentKey {
+		return fmt.Errorf("cannot merge config settings across modes; use FromPutConfigSettingsJSONBody0 to switch modes")
+	}
+
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	patch, err := decodeUnionObject(encoded)
+	if err != nil {
+		return err
+	}
+	mergeUnionObjects(base, patch)
+	merged, err := json.Marshal(base)
+	if err == nil {
+		*dst = merged
+	}
+	return err
 }
 
 // unmarshalJSONExact preserves number tokens in generic JSON values. Check
