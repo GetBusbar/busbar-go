@@ -48,3 +48,14 @@ func TestHookSettingsMergeReconcilesSetAndRemove(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
 	checkSettingsEditMerge(t, &patch, patch.MergePatchHooksNameSettingsJSONBody1)
 }
+
+func TestHookSettingsMergeRejectsNullRemoveEntry(t *testing.T) {
+	var patch PatchHooksNameSettingsJSONBody
+	decodeHookSettingsPatch(t, &patch, `{"edit":{"remove":[null]}}`)
+	var edit PatchHooksNameSettingsJSONBody1
+	edit.Edit.Set = &map[string]any{"timeout": 30}
+	if err := patch.MergePatchHooksNameSettingsJSONBody1(edit); err == nil {
+		t.Fatal("expected error merging edit over null remove entry")
+	}
+	requireUnionJSON(t, patch, `{"edit":{"remove":[null]}}`)
+}

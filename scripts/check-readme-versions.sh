@@ -20,6 +20,15 @@ fi
 status=0
 marker="- **Generated from:** busbar OpenAPI \`info.version\` \`$spec_version\`"
 if ! awk -v marker="$marker" '
+	function is_setext_paragraph(line) {
+		return line !~ /^[[:space:]]*$/ &&
+			line !~ /^    / &&
+			line !~ /^\t/ &&
+			line !~ /^ ? ? ?>/ &&
+			line !~ /^ ? ? ?([-*+][[:space:]]|[0-9]+[.)][[:space:]])/ &&
+			line !~ /^ ? ? ?(#{1,6}([[:space:]]|$))/ &&
+			line !~ /^ ? ? ?(\*[[:space:]]*\*([[:space:]]*\*)+|_[[:space:]]*_([[:space:]]*_)+|-[[:space:]]*-([[:space:]]*-)+)[[:space:]]*$/
+	}
 	!comment && /^ ? ? ?(```+|~~~+)/ {
 		match($0, /```+|~~~+/)
 		char = substr($0, RSTART, 1)
@@ -71,9 +80,9 @@ if ! awk -v marker="$marker" '
 			prev_text = ""
 			next
 		}
-		prev_text = ($0 ~ /^[[:space:]]*$/) ? "" : heading
+		prev_text = is_setext_paragraph($0) ? heading : ""
 	}
-	versioning && index($0, marker) == 1 { found = 1 }
+	versioning && index($0, marker) == 1 && substr($0, length(marker) + 1) ~ /^([[:space:],.;:()-]|—|$)/ { found = 1 }
 	END { exit !found }
 ' "$root/README.md"; then
 	echo "::error::spec version: README.md is missing the marker under Versioning before History: $marker" >&2
@@ -83,6 +92,15 @@ fi
 # Everything from `### History` to the next heading of level 1-3 may name older
 # versions: that is what a history section is for.
 awk -v spec="$spec_version" '
+	function is_setext_paragraph(line) {
+		return line !~ /^[[:space:]]*$/ &&
+			line !~ /^    / &&
+			line !~ /^\t/ &&
+			line !~ /^ ? ? ?>/ &&
+			line !~ /^ ? ? ?([-*+][[:space:]]|[0-9]+[.)][[:space:]])/ &&
+			line !~ /^ ? ? ?(#{1,6}([[:space:]]|$))/ &&
+			line !~ /^ ? ? ?(\*[[:space:]]*\*([[:space:]]*\*)+|_[[:space:]]*_([[:space:]]*_)+|-[[:space:]]*-([[:space:]]*-)+)[[:space:]]*$/
+	}
 	!comment && /^ ? ? ?(```+|~~~+)/ {
 		match($0, /```+|~~~+/)
 		char = substr($0, RSTART, 1)
@@ -129,7 +147,7 @@ awk -v spec="$spec_version" '
 		if (heading == "### History") { history = 1; prev_text = ""; next }
 		if (heading ~ /^(#|##|###)([[:space:]]|$)/) { history = 0; prev_text = "" }
 		else if (prev_text != "" && visible ~ /^ ? ? ?(=+|-+)[[:space:]]*$/) { history = 0; prev_text = ""; next }
-		else { prev_text = (visible ~ /^[[:space:]]*$/) ? "" : heading }
+		else { prev_text = is_setext_paragraph(visible) ? heading : "" }
 	}
 	history || index($0, "version-check: ignore") { next }
 	{
