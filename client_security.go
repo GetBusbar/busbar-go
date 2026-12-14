@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"mime"
 	"net/http"
 	"net/netip"
@@ -21,6 +22,9 @@ import (
 func newDefaultHTTPClient() *http.Client {
 	return &http.Client{CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {
+			if req.Body != nil {
+				_ = req.Body.Close()
+			}
 			return fmt.Errorf("stopped after 10 redirects")
 		}
 		if len(via) == 0 {
@@ -28,6 +32,9 @@ func newDefaultHTTPClient() *http.Client {
 		}
 		original := via[0].URL
 		if !strings.EqualFold(req.URL.Scheme, original.Scheme) || !sameRedirectHostname(req.URL.Hostname(), original.Hostname()) || effectivePort(req.URL) != effectivePort(original) {
+			if req.Body != nil {
+				_ = req.Body.Close()
+			}
 			return http.ErrUseLastResponse
 		}
 		return nil
@@ -371,16 +378,83 @@ func (s *requestBodyEditState) trackBody(body io.ReadCloser) *editorTrackedBody 
 		}
 		return tracked
 	}
-	if reflect.ValueOf(body).Comparable() {
-		for _, existing := range s.tracked {
-			if existing.ReadCloser == body {
-				return existing
-			}
+	for _, existing := range s.tracked {
+		if sameRequestBodyValue(existing.ReadCloser, body) {
+			return existing
 		}
 	}
 	tracked := &editorTrackedBody{ReadCloser: body}
 	s.tracked = append(s.tracked, tracked)
 	return tracked
+}
+
+func sameRequestBodyValue(first, second io.ReadCloser) bool {
+	if first == nil || second == nil {
+		return first == second
+	}
+	v1, v2 := reflect.ValueOf(first), reflect.ValueOf(second)
+	if v1.Type() != v2.Type() {
+		return false
+	}
+	if v1.Comparable() {
+		return first == second
+	}
+	return sameReflectValue(v1, v2)
+}
+
+func sameReflectValue(a, b reflect.Value) bool {
+	if !a.IsValid() || !b.IsValid() {
+		return a.IsValid() == b.IsValid()
+	}
+	if a.Type() != b.Type() {
+		return false
+	}
+	switch a.Kind() {
+	case reflect.Bool:
+		return a.Bool() == b.Bool()
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return a.Int() == b.Int()
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return a.Uint() == b.Uint()
+	case reflect.Float32, reflect.Float64:
+		return math.Float64bits(a.Float()) == math.Float64bits(b.Float())
+	case reflect.Complex64, reflect.Complex128:
+		c1, c2 := a.Complex(), b.Complex()
+		return math.Float64bits(real(c1)) == math.Float64bits(real(c2)) &&
+			math.Float64bits(imag(c1)) == math.Float64bits(imag(c2))
+	case reflect.String:
+		return a.String() == b.String()
+	case reflect.Pointer, reflect.UnsafePointer, reflect.Chan, reflect.Map:
+		return a.IsNil() == b.IsNil() && a.Pointer() == b.Pointer()
+	case reflect.Func:
+		if a.CanInterface() && b.CanInterface() {
+			return reflect.ValueOf(a.Interface()) == reflect.ValueOf(b.Interface())
+		}
+		return a.IsNil() == b.IsNil() && a.Pointer() == b.Pointer()
+	case reflect.Slice:
+		return a.IsNil() == b.IsNil() && a.Len() == b.Len() && a.Cap() == b.Cap() && a.Pointer() == b.Pointer()
+	case reflect.Interface:
+		if a.IsNil() || b.IsNil() {
+			return a.IsNil() == b.IsNil()
+		}
+		return sameReflectValue(a.Elem(), b.Elem())
+	case reflect.Array:
+		for i := 0; i < a.Len(); i++ {
+			if !sameReflectValue(a.Index(i), b.Index(i)) {
+				return false
+			}
+		}
+		return true
+	case reflect.Struct:
+		for i := 0; i < a.NumField(); i++ {
+			if !sameReflectValue(a.Field(i), b.Field(i)) {
+				return false
+			}
+		}
+		return true
+	default:
+		return false
+	}
 }
 
 var activeRequestBodyEdits sync.Map // map[*http.Request]*requestBodyEditState
