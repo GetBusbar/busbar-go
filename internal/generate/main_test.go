@@ -263,12 +263,19 @@ func TestOperationPathTemplateToRequestURL(t *testing.T) {
 	}
 }
 
-func TestDeriveSchemaMapsOnlyAuditRangeBounds(t *testing.T) {
+func TestDeriveSchemaMapsUnsignedParameters(t *testing.T) {
 	const input = `{"paths":{
 		"/api/v1/admin/audit/range":{"get":{"parameters":[
 			{"in":"query","name":"from","schema":{"type":"integer","minimum":0}},
 			{"in":"query","name":"to","schema":{"type":"integer","minimum":0}},
 			{"in":"query","name":"limit","schema":{"type":"integer"}}
+		]}},
+		"/api/v1/admin/config/diff":{"get":{"parameters":[
+			{"in":"query","name":"from","schema":{"type":"integer"}},
+			{"in":"query","name":"to","schema":{"type":"integer"}}
+		]}},
+		"/api/v1/admin/config/versions/{v}":{"get":{"parameters":[
+			{"in":"path","name":"v","schema":{"type":"integer"}}
 		]}},
 		"/other":{"get":{"parameters":[{"in":"query","name":"from","schema":{"type":"integer"}}]}}
 	}}`
@@ -295,8 +302,10 @@ func TestDeriveSchemaMapsOnlyAuditRangeBounds(t *testing.T) {
 	}
 	uint64Schema := schema{Format: "uint64", GoType: "uint64"}
 	expected := map[string]map[string]schema{
-		"/api/v1/admin/audit/range": {"from": uint64Schema, "to": uint64Schema, "limit": {}},
-		"/other":                    {"from": {}},
+		"/api/v1/admin/audit/range":         {"from": uint64Schema, "to": uint64Schema, "limit": {}},
+		"/api/v1/admin/config/diff":         {"from": uint64Schema, "to": uint64Schema},
+		"/api/v1/admin/config/versions/{v}": {"v": uint64Schema},
+		"/other":                            {"from": {}},
 	}
 	if len(derived.Paths) != len(expected) {
 		t.Fatalf("derived paths: got %d, want %d", len(derived.Paths), len(expected))

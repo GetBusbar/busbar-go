@@ -59,6 +59,8 @@
                     t.{{$stamp.Property.GoFieldName}} = "{{$stamp.Value}}"
                 {{end -}}
                 return nil
+            {{else if eq $typeName "PutConfigSettingsJSONBody" -}}
+                return mergeConfigSettingsUnion(&t.union, v, {{eq .Method "PutConfigSettingsJSONBody1"}})
             {{else if $settingsPatch -}}
                 return mergeSettingsUnion(&t.union, v)
             {{else -}}

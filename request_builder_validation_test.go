@@ -137,3 +137,23 @@ func TestCanceledTypedRequestSkipsBodyEncoding(t *testing.T) {
 		t.Fatalf("expected cancellation before encoding the body, got %v", err)
 	}
 }
+
+func TestConfigHistoryRequestsPreserveUint64Versions(t *testing.T) {
+	const server = "https://example.test"
+	const version uint64 = 18446744073709551615
+	diff, err := NewGetConfigDiffRequest(server, &GetConfigDiffParams{From: version - 1, To: version})
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := diff.URL.Query()
+	if query.Get("from") != "18446744073709551614" || query.Get("to") != "18446744073709551615" {
+		t.Fatalf("version diff query = %q", diff.URL.RawQuery)
+	}
+	detail, err := NewGetConfigVersionsVRequest(server, version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := detail.URL.Path, "/api/v1/admin/config/versions/18446744073709551615"; got != want {
+		t.Fatalf("version detail path = %q, want %q", got, want)
+	}
+}

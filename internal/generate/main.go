@@ -80,7 +80,8 @@ func deriveSchema(input []byte) ([]byte, error) {
 	default:
 		return nil, fmt.Errorf("expected one OpenAPI JSON document: %w", err)
 	}
-	annotateAuditRangeBounds(schema)
+	annotateUnsignedParameters(schema)
+	annotatePluginRateCards(schema)
 	if err := adaptCounts(schema); err != nil {
 		return nil, err
 	}
@@ -111,20 +112,58 @@ func protectedGeneratorInputs() ([]string, error) {
 	return append([]string{"openapi.json", "client.gen.go", config, "go.mod", "go.sum", publicationLockName}, templates...), nil
 }
 
-func annotateAuditRangeBounds(document any) {
+func annotateUnsignedParameters(document any) {
 	root, _ := document.(map[string]any)
 	paths, _ := root["paths"].(map[string]any)
-	path, _ := paths["/api/v1/admin/audit/range"].(map[string]any)
-	get, _ := path["get"].(map[string]any)
-	parameters, _ := get["parameters"].([]any)
-	for _, value := range parameters {
-		parameter, _ := value.(map[string]any)
-		if parameter["in"] != "query" || (parameter["name"] != "from" && parameter["name"] != "to") {
-			continue
+	for _, target := range []struct {
+		path, location string
+		names          []string
+	}{
+		{"/api/v1/admin/audit/range", "query", []string{"from", "to"}},
+		{"/api/v1/admin/config/diff", "query", []string{"from", "to"}},
+		{"/api/v1/admin/config/versions/{v}", "path", []string{"v"}},
+	} {
+		path, _ := paths[target.path].(map[string]any)
+		get, _ := path["get"].(map[string]any)
+		parameters, _ := get["parameters"].([]any)
+		for _, value := range parameters {
+			parameter, _ := value.(map[string]any)
+			name, _ := parameter["name"].(string)
+			if parameter["in"] != target.location || !slices.Contains(target.names, name) {
+				continue
+			}
+			schema, _ := parameter["schema"].(map[string]any)
+			if schemaHasType(schema, "integer") {
+				setGoType(schema, "uint64")
+			}
 		}
-		schema, _ := parameter["schema"].(map[string]any)
-		if schemaHasType(schema, "integer") {
-			setGoType(schema, "uint64")
+	}
+}
+
+func annotatePluginRateCards(document any) {
+	root, _ := document.(map[string]any)
+	paths, _ := root["paths"].(map[string]any)
+	path, _ := paths["/api/v1/admin/config/settings"].(map[string]any)
+	put, _ := path["put"].(map[string]any)
+	body, _ := put["requestBody"].(map[string]any)
+	content, _ := body["content"].(map[string]any)
+	media, _ := content["application/json"].(map[string]any)
+	schema, _ := media["schema"].(map[string]any)
+	modes, _ := schema["oneOf"].([]any)
+	for _, mode := range modes {
+		object, _ := mode.(map[string]any)
+		properties, _ := object["properties"].(map[string]any)
+		rates, _ := properties["plugin_rate_cards"].(map[string]any)
+		// Category, plugin name, and rate name are successive map keys.
+		for range 3 {
+			rates, _ = rates["additionalProperties"].(map[string]any)
+		}
+		branches, _ := rates["oneOf"].([]any)
+		for _, branch := range branches {
+			arm, _ := branch.(map[string]any)
+			if schemaHasType(arm, "integer") {
+				setGoType(arm, "uint64")
+			}
 		}
 	}
 }

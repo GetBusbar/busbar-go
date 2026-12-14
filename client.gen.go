@@ -3940,8 +3940,8 @@ type PostConfigApplyParams struct {
 
 // GetConfigDiffParams defines parameters for GetConfigDiff.
 type GetConfigDiffParams struct {
-	From int `form:"from" json:"from"`
-	To   int `form:"to" json:"to"`
+	From uint64 `form:"from" json:"from"`
+	To   uint64 `form:"to" json:"to"`
 }
 
 // PostConfigRollbackParams defines parameters for PostConfigRollback.
@@ -4042,7 +4042,7 @@ type PutConfigSettingsJSONBody_0_Limits struct {
 }
 
 // PutConfigSettingsJSONBody0PluginRateCards0 defines parameters for PutConfigSettings.
-type PutConfigSettingsJSONBody0PluginRateCards0 = int
+type PutConfigSettingsJSONBody0PluginRateCards0 = uint64
 
 // PutConfigSettingsJSONBody0PluginRateCards1 defines parameters for PutConfigSettings.
 type PutConfigSettingsJSONBody0PluginRateCards1 = string
@@ -5855,7 +5855,7 @@ func (t *PutConfigSettingsJSONBody) FromPutConfigSettingsJSONBody0(v PutConfigSe
 
 // MergePutConfigSettingsJSONBody0 performs a merge with any union data inside the PutConfigSettingsJSONBody, using the provided PutConfigSettingsJSONBody0
 func (t *PutConfigSettingsJSONBody) MergePutConfigSettingsJSONBody0(v PutConfigSettingsJSONBody0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigSettingsUnion(&t.union, v, false)
 }
 
 // AsPutConfigSettingsJSONBody1 returns the union data inside the PutConfigSettingsJSONBody as a PutConfigSettingsJSONBody1
@@ -5872,7 +5872,7 @@ func (t *PutConfigSettingsJSONBody) FromPutConfigSettingsJSONBody1(v PutConfigSe
 
 // MergePutConfigSettingsJSONBody1 performs a merge with any union data inside the PutConfigSettingsJSONBody, using the provided PutConfigSettingsJSONBody1
 func (t *PutConfigSettingsJSONBody) MergePutConfigSettingsJSONBody1(v PutConfigSettingsJSONBody1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigSettingsUnion(&t.union, v, true)
 }
 
 func (t PutConfigSettingsJSONBody) MarshalJSON() ([]byte, error) {
@@ -6979,7 +6979,7 @@ type ClientInterface interface {
 	// GetConfigVersionsV One retained config version, with its hook-surface snapshot
 	//
 	// Corresponds with GET /api/v1/admin/config/versions/{v} (the `GetConfigVersionsV` operationId).
-	GetConfigVersionsV(ctx context.Context, v int, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetConfigVersionsV(ctx context.Context, v uint64, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetExport Every `export:` DEFINITION (the 1.5.3 named-definition map: name -> {module, settings, ...}, referenced by bare name). Secrets are never projected
 	//
@@ -8261,7 +8261,7 @@ func (c *Client) GetConfigVersions(ctx context.Context, params *GetConfigVersion
 // GetConfigVersionsV One retained config version, with its hook-surface snapshot
 //
 // Corresponds with GET /api/v1/admin/config/versions/{v} (the `GetConfigVersionsV` operationId).
-func (c *Client) GetConfigVersionsV(ctx context.Context, v int, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) GetConfigVersionsV(ctx context.Context, v uint64, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newGetConfigVersionsVRequest(ctx, &c.serverURLs, c.Server, v)
 	if err != nil {
 		return nil, err
@@ -10942,13 +10942,13 @@ func newGetConfigDiffRequest(ctx context.Context, cache *serverURLCache, server 
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		rawQueryFragments := make([]string, 0, 2)
 
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "uint64"}); err != nil {
 			return nil, err
 		} else {
 			rawQueryFragments = append(rawQueryFragments, queryFrag)
 		}
 
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "uint64"}); err != nil {
 			return nil, err
 		} else {
 			rawQueryFragments = append(rawQueryFragments, queryFrag)
@@ -11273,16 +11273,16 @@ func newGetConfigVersionsRequest(ctx context.Context, cache *serverURLCache, ser
 }
 
 // NewGetConfigVersionsVRequest constructs an http.Request for the GetConfigVersionsV method
-func NewGetConfigVersionsVRequest(server string, v int) (*http.Request, error) {
+func NewGetConfigVersionsVRequest(server string, v uint64) (*http.Request, error) {
 	return newGetConfigVersionsVRequest(context.Background(), nil, server, v)
 }
 
-func newGetConfigVersionsVRequest(ctx context.Context, cache *serverURLCache, server string, v int) (*http.Request, error) {
+func newGetConfigVersionsVRequest(ctx context.Context, cache *serverURLCache, server string, v uint64) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
 
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "v", v, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "v", v, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "uint64"})
 	if err != nil {
 		return nil, err
 	}
@@ -15293,7 +15293,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/admin/config/versions/{v} (the `GetConfigVersionsV` operationId).
-	GetConfigVersionsVWithResponse(ctx context.Context, v int, reqEditors ...RequestEditorFn) (*GetConfigVersionsVResponse, error)
+	GetConfigVersionsVWithResponse(ctx context.Context, v uint64, reqEditors ...RequestEditorFn) (*GetConfigVersionsVResponse, error)
 
 	// GetExportWithResponse Every `export:` DEFINITION (the 1.5.3 named-definition map: name -> {module, settings, ...}, referenced by bare name). Secrets are never projected
 	//
@@ -33178,7 +33178,7 @@ func (c *ClientWithResponses) GetConfigVersionsWithResponse(ctx context.Context,
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/v1/admin/config/versions/{v} (the `GetConfigVersionsV` operationId).
-func (c *ClientWithResponses) GetConfigVersionsVWithResponse(ctx context.Context, v int, reqEditors ...RequestEditorFn) (*GetConfigVersionsVResponse, error) {
+func (c *ClientWithResponses) GetConfigVersionsVWithResponse(ctx context.Context, v uint64, reqEditors ...RequestEditorFn) (*GetConfigVersionsVResponse, error) {
 	requireContext(ctx)
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
