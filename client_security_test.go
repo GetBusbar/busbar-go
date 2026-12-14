@@ -148,6 +148,103 @@ func TestRequestEditorsReplaceBoundGetBodyOnRedirect(t *testing.T) {
 	}
 }
 
+func TestRequestEditorsRestoreGetBodyOnRedirect(t *testing.T) {
+	const original = "original"
+	for _, status := range []int{http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+		for _, restore := range []string{"setter", "direct", "setter with current factory"} {
+			t.Run(fmt.Sprintf("%d/%s", status, restore), func(t *testing.T) {
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+					body, err := io.ReadAll(req.Body)
+					if err != nil || req.Method != http.MethodPost || string(body) != original {
+						t.Errorf("%s %s received body %q, err %v, want POST with %q", req.Method, req.URL.Path, body, err, original)
+					}
+					if req.URL.Path == "/redirected" {
+						w.WriteHeader(http.StatusNoContent)
+						return
+					}
+					http.Redirect(w, req, "/redirected", status)
+				}))
+				defer server.Close()
+
+				var saved func() (io.ReadCloser, error)
+				replacement := &replayBody{payload: "replacement"}
+				client, err := NewClient(server.URL, WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+					saved = req.GetBody
+					body, err := replacement.open()
+					if err != nil {
+						return err
+					}
+					req.Body, req.ContentLength, req.GetBody = body, int64(len(replacement.payload)), replacement.open
+					if restore == "setter with current factory" {
+						SetRequestBody(req, body, req.ContentLength, saved)
+					}
+					return nil
+				}))
+				if err != nil {
+					t.Fatal(err)
+				}
+				response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", strings.NewReader(original), func(_ context.Context, req *http.Request) error {
+					body := io.NopCloser(strings.NewReader(original))
+					switch restore {
+					case "setter":
+						SetRequestBody(req, body, int64(len(original)), saved)
+					case "direct":
+						req.Body, req.ContentLength, req.GetBody = body, int64(len(original)), saved
+					case "setter with current factory":
+						SetRequestBody(req, body, int64(len(original)), req.GetBody)
+					}
+					return nil
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer response.Body.Close()
+				if response.StatusCode != http.StatusNoContent {
+					t.Errorf("status = %d, want %d", response.StatusCode, http.StatusNoContent)
+				}
+			})
+		}
+	}
+}
+
+func TestRequestEditorRemovesBodyWithHTTPClient(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		body, err := io.ReadAll(req.Body)
+		if err != nil || len(body) != 0 {
+			t.Errorf("received body %q, err %v, want an empty body", body, err)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	client, err := NewClient(server.URL, WithHTTPClient(server.Client()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, removal := range []struct {
+		name string
+		body io.ReadCloser
+	}{{"nil", nil}, {"NoBody", http.NoBody}} {
+		t.Run(removal.name, func(t *testing.T) {
+			response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", strings.NewReader("original"), func(_ context.Context, req *http.Request) error {
+				req.Body = removal.body
+				return nil
+			}, func(_ context.Context, req *http.Request) error {
+				if req.ContentLength != 0 || req.GetBody != nil {
+					t.Errorf("after removal, ContentLength = %d, GetBody set = %t", req.ContentLength, req.GetBody != nil)
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer response.Body.Close()
+			if response.StatusCode != http.StatusOK {
+				t.Errorf("status = %d, want %d", response.StatusCode, http.StatusOK)
+			}
+		})
+	}
+}
+
 func TestParseResponseRejectsOversizedBody(t *testing.T) {
 	body := &countingBody{remaining: (64 << 20) + 1}
 	response := &http.Response{StatusCode: 502, Header: make(http.Header), Body: body}
@@ -674,6 +771,35 @@ func TestRequestEditorClosesDisplacedBodies(t *testing.T) {
 				t.Errorf("replacement has %d unread bytes and %d closes, want all bytes read and one close", replacement.remaining, replacement.closes)
 			}
 		})
+	}
+}
+
+func TestRequestEditorClosesBodyInstalledOnBodylessRequest(t *testing.T) {
+	installed := &countingBody{remaining: 2}
+	doer := requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+		body, err := io.ReadAll(req.Body)
+		if err != nil || string(body) != "xx" {
+			t.Errorf("doer received body %q, err %v, want %q", body, err, "xx")
+		}
+		return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, nil
+	})
+	client, err := NewClient("https://example.test", WithHTTPClient(doer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", nil, func(_ context.Context, req *http.Request) error {
+		if req.Body != nil {
+			t.Fatalf("initial request body = %v, want nil", req.Body)
+		}
+		req.Body = installed
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if installed.closes != 1 {
+		t.Errorf("installed body closed %d times, want once", installed.closes)
 	}
 }
 

@@ -232,6 +232,35 @@ func TestStaleGenerationCannotReplaceNewClient(t *testing.T) {
 	assertNoGenerationTemps(t, dir)
 }
 
+func TestGenerateOutputWaitsForPublicationLock(t *testing.T) {
+	dir := t.TempDir()
+	digest := writeGenerationSchema(t, dir, `{}`)
+	client := filepath.Join(dir, "client.gen.go")
+	original := []byte("original")
+	if err := os.WriteFile(client, original, 0600); err != nil {
+		t.Fatal(err)
+	}
+	unlock, err := lockPublication(t.Context(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+
+	ctx, cancel := context.WithTimeout(t.Context(), 250*time.Millisecond)
+	defer cancel()
+	err = generateOutput(ctx, dir, digest, []byte(`{}`), func(_ context.Context, _, output string) error {
+		return os.WriteFile(output, []byte(generatedClientFixture), 0600)
+	})
+	if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), publicationLockName) {
+		t.Fatalf("generateOutput error = %v, want publication lock deadline exceeded", err)
+	}
+	got, err := os.ReadFile(client)
+	if err != nil || !bytes.Equal(got, original) {
+		t.Fatalf("client = %q (%v), want %q", got, err, original)
+	}
+	assertNoGenerationTemps(t, dir)
+}
+
 func TestPublicationLockTimeoutReportsRecoveryAndLeavesExistingLock(t *testing.T) {
 	dir := t.TempDir()
 	unlock, err := lockPublication(t.Context(), dir)

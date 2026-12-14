@@ -6,8 +6,11 @@
 
 .PHONY: generate build vet test check-readme check-drift verify
 
+override GOWORK := off
+export GOWORK
+
 generate:
-	GOWORK=off go generate ./...
+	go generate ./...
 
 build:
 	go build ./...

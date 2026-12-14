@@ -1,7 +1,7 @@
 // RequestEditorFn modifies a request before it is sent. An editor may replace
 // req.Body or wrap the body it receives. The client closes displaced bodies
-// after use. To enable redirects that replay a replacement body, update
-// req.ContentLength and supply a new req.GetBody that opens the replacement.
+// after use. Use SetRequestBody to set a replacement body, content length,
+// and a replay factory for redirects that resend the body.
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
 // Doer performs HTTP requests.
@@ -400,7 +400,14 @@ func (c *{{ $clientTypeName }}) doWithEditors(ctx context.Context, req *http.Req
 }
 
 func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*editorTrackedBody, error) {
+    var state *requestBodyEditState
+    if len(c.RequestEditors) != 0 || len(additionalEditors) != 0 {
+        state = &requestBodyEditState{}
+        activeRequestBodyEdits.Store(req, state)
+        defer activeRequestBodyEdits.Delete(req)
+    }
     var displaced []*editorTrackedBody
+    editorInstalledBody := false
     for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
         for i, edit := range editors {
             var tracked *editorTrackedBody
@@ -410,18 +417,17 @@ func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Requ
             }
             before := req.Body // Always nil, http.NoBody, or a tracker.
             origGetBody := req.GetBody
+            var sentinel func() (io.ReadCloser, error)
             if origGetBody != nil {
-                req.GetBody = (&editorGetBodySentinel{orig: origGetBody}).getBody
+                sentinel = func() (io.ReadCloser, error) { return origGetBody() }
+                req.GetBody = sentinel
             }
+            state.getBodySet = false
             var err error
             if edit == nil {
                 err = fmt.Errorf("request editor at index %d is nil", i)
             } else {
                 err = edit(ctx, req)
-            }
-            unchangedGetBody := origGetBody != nil && getBodyPointer(req.GetBody) == editorGetBodySentinelPtr
-            if unchangedGetBody {
-                req.GetBody = origGetBody
             }
             if err != nil {
                 // No doer will receive the request and close its body.
@@ -434,9 +440,22 @@ func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Requ
                 _ = closeDisplacedBodies(displaced)
                 return nil, err
             }
+            // Compare the reflected function values to recognize this step's
+            // closure, including its captured state.
+            unchangedGetBody := !state.getBodySet && sentinel != nil &&
+                sameEditorGetBody(req.GetBody, sentinel)
+            if unchangedGetBody {
+                req.GetBody = origGetBody
+            }
             if req.Body != before {
-                if unchangedGetBody {
+                if req.Body == nil || req.Body == http.NoBody {
+                    req.ContentLength = 0
                     req.GetBody = nil
+                } else {
+                    editorInstalledBody = true
+                    if unchangedGetBody {
+                        req.GetBody = nil
+                    }
                 }
                 if tracked != nil {
                     displaced = append(displaced, tracked)
@@ -446,14 +465,19 @@ func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Requ
             }
         }
     }
-    if len(displaced) == 0 {
-        return nil, nil
-    }
     if req.Body == nil || req.Body == http.NoBody {
+        req.ContentLength = 0
+        req.GetBody = nil
         _ = closeDisplacedBodies(displaced)
         return nil, nil
     }
-    cleanup := &editorTrackedBody{ReadCloser: editedRequestBody{req.Body, displaced}}
+    if len(displaced) == 0 && !editorInstalledBody {
+        return nil, nil
+    }
+    cleanup := &editorTrackedBody{ReadCloser: req.Body}
+    if len(displaced) > 0 {
+        cleanup.ReadCloser = editedRequestBody{req.Body, displaced}
+    }
     req.Body = cleanup
     return cleanup, nil
 }
