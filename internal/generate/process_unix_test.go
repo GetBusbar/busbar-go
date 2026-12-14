@@ -9,6 +9,10 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -119,6 +123,73 @@ exit 0
 			}
 		case <-time.After(3 * time.Second):
 			t.Fatal("descendant kept stdout open after cancellation")
+		}
+	})
+
+	t.Run("cancellation at parent exit with file-backed stdout", func(t *testing.T) {
+		dir := t.TempDir()
+		pidFile := filepath.Join(dir, "descendant.pid")
+		readyFile := filepath.Join(dir, "ready")
+		stdoutFile, err := os.Create(filepath.Join(dir, "stdout.log"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer stdoutFile.Close()
+
+		ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+		defer cancel()
+		// A file-backed stdout lets cmd.Wait return as soon as the parent exits,
+		// even while the background descendant still holds the descriptor.
+		cmd := exec.Command("/bin/sh", "-c", `
+sleep 20 &
+child=$!
+printf '%d\n' "$child" > "$1"
+: > "$2"
+while [ -f "$2" ]; do sleep 0.01; done
+exit 0
+`, "sh", pidFile, readyFile)
+		cmd.Stdout = stdoutFile
+		done := make(chan error, 1)
+		go func() {
+			done <- runSubprocess(ctx, cmd)
+		}()
+
+		deadline := time.Now().Add(3 * time.Second)
+		for {
+			if _, err := os.Stat(readyFile); err == nil {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("descendant did not start")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		rawPID, err := os.ReadFile(pidFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		childPID, err := strconv.Atoi(strings.TrimSpace(string(rawPID)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = syscall.Kill(childPID, syscall.SIGKILL) })
+
+		// Cancel right as the parent is released to exit.
+		cancel()
+		_ = os.Remove(readyFile)
+		err = <-done
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected cancellation error, got %v", err)
+		}
+		killDeadline := time.Now().Add(2 * time.Second)
+		for {
+			if err := syscall.Kill(childPID, 0); errors.Is(err, syscall.ESRCH) {
+				break
+			}
+			if time.Now().After(killDeadline) {
+				t.Fatalf("descendant %d survived canceled parent exit", childPID)
+			}
+			time.Sleep(10 * time.Millisecond)
 		}
 	})
 }
