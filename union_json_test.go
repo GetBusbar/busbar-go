@@ -542,6 +542,23 @@ func TestConfigSettingsMergeKeepsDisjointPatchOperations(t *testing.T) {
 	requireUnionJSON(t, body, `{"document_patch":{"remove":["/old","/retired"],"set":{"/limits":{},"/limits_extra":5}},"providers_patch":{"remove":["/catalog~1entry","/unused"],"set":{"/catalog/entry":true}}}`)
 }
 
+func TestConfigSettingsMergeCombinesResetPaths(t *testing.T) {
+	var body PutConfigSettingsJSONBody
+	const initial = `{"document_patch":{},"reset_document_paths":["/a"],"reset_providers_paths":["/p1"]}`
+	if err := body.UnmarshalJSON([]byte(initial)); err != nil {
+		t.Fatal(err)
+	}
+	var update PutConfigSettingsJSONBody1
+	const incoming = `{"reset_document_paths":["/b","/a"],"reset_providers_paths":["/p2"]}`
+	if err := json.Unmarshal([]byte(incoming), &update); err != nil {
+		t.Fatal(err)
+	}
+	if err := body.MergePutConfigSettingsJSONBody1(update); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, body, `{"document_patch":{},"reset_document_paths":["/a","/b"],"reset_providers_paths":["/p1","/p2"]}`)
+}
+
 func TestConfigSettingsMergeRejectsCrossMode(t *testing.T) {
 	var body PutConfigSettingsJSONBody
 	for _, tc := range []struct {

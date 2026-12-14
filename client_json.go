@@ -194,6 +194,11 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 					return err
 				}
 			}
+			for _, field := range []string{"reset_document_paths", "reset_providers_paths"} {
+				if err := mergeConfigResetPaths(field, base, patch); err != nil {
+					return err
+				}
+			}
 		}
 		mergeUnionObjects(base, patch)
 	}
@@ -243,6 +248,44 @@ func mergeConfigPatchRemovals(field string, current, update map[string]any) erro
 	}
 	if update != nil && len(removals) > 0 {
 		update["remove"] = removals
+	}
+	return nil
+}
+
+// Preserve earlier reset paths across merged document-mode updates.
+func mergeConfigResetPaths(field string, base, patch map[string]any) error {
+	baseVal, hasBase := base[field]
+	patchVal, hasPatch := patch[field]
+	if !hasBase && !hasPatch {
+		return nil
+	}
+	var merged []any
+	seen := make(map[string]struct{})
+	for _, raw := range []struct {
+		present bool
+		val     any
+	}{{hasBase, baseVal}, {hasPatch, patchVal}} {
+		if !raw.present || raw.val == nil {
+			continue
+		}
+		items, ok := raw.val.([]any)
+		if !ok {
+			return fmt.Errorf("%s: reset paths must be an array of strings", field)
+		}
+		for _, item := range items {
+			path, ok := item.(string)
+			if !ok {
+				return fmt.Errorf("%s: reset path must be a string", field)
+			}
+			if _, exists := seen[path]; exists {
+				continue
+			}
+			seen[path] = struct{}{}
+			merged = append(merged, path)
+		}
+	}
+	if hasPatch && len(merged) > 0 {
+		patch[field] = merged
 	}
 	return nil
 }
