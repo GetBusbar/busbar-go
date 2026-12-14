@@ -20001,9 +20001,8 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 	editorInstalledBody := false
 	for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
 		for i, edit := range editors {
-			var tracked *editorTrackedBody
-			if req.Body != nil && req.Body != http.NoBody {
-				tracked = &editorTrackedBody{ReadCloser: req.Body}
+			tracked := state.trackBody(req.Body)
+			if tracked != nil {
 				req.Body = tracked
 			}
 			before := req.Body // Always nil, http.NoBody, or a tracker.
@@ -20021,6 +20020,10 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 				err = fmt.Errorf("request editor at index %d is nil", i)
 			} else {
 				err = edit(ctx, req)
+			}
+			bodyChanged := req.Body != before
+			if current := state.trackBody(req.Body); current != nil {
+				req.Body = current
 			}
 			if tracked != nil && req.Body != before {
 				displaced = append(displaced, tracked)
@@ -20041,7 +20044,7 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 			if unchangedGetBody {
 				req.GetBody = origGetBody
 			}
-			if req.Body != before {
+			if bodyChanged {
 				if req.Body == nil || req.Body == http.NoBody {
 					req.ContentLength = 0
 					req.GetBody = nil
@@ -20051,8 +20054,6 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 						req.GetBody = nil
 					}
 				}
-			} else if tracked != nil && len(state.displaced) == 0 {
-				req.Body = tracked.ReadCloser
 			}
 		}
 	}
@@ -20063,11 +20064,14 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 		return nil, nil
 	}
 	if len(displaced) == 0 && !editorInstalledBody {
+		if tracked, ok := req.Body.(*editorTrackedBody); ok && state != nil {
+			req.Body = tracked.ReadCloser
+		}
 		return nil, nil
 	}
-	cleanup := &editorTrackedBody{ReadCloser: req.Body}
+	cleanup := state.trackBody(req.Body)
 	if len(displaced) > 0 {
-		cleanup.ReadCloser = editedRequestBody{req.Body, displaced}
+		cleanup = &editorTrackedBody{ReadCloser: editedRequestBody{cleanup, displaced}}
 	}
 	req.Body = cleanup
 	return cleanup, nil

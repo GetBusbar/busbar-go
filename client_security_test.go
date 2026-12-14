@@ -903,6 +903,84 @@ func TestRequestEditorClosesBodiesFromRepeatedSetRequestBody(t *testing.T) {
 	}
 }
 
+func TestRequestEditorsCloseRestoredBodiesOnce(t *testing.T) {
+	editorErr := errors.New("request editor declined")
+	for _, tt := range []struct {
+		name          string
+		acrossEditors bool
+		direct        bool
+		nextEditor    bool
+		err           error
+	}{
+		{name: "same editor"},
+		{name: "same editor error", err: editorErr},
+		{name: "across editors", acrossEditors: true},
+		{name: "direct restoration", acrossEditors: true, direct: true},
+		{name: "direct restoration before another editor", acrossEditors: true, direct: true, nextEditor: true},
+		{name: "direct restoration on editor error", acrossEditors: true, direct: true, err: editorErr},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			original := &countingBody{remaining: 1}
+			temporary := &countingBody{remaining: 2}
+			var doer HttpRequestDoer = unexpectedRequestDoer{t}
+			if tt.err == nil {
+				doer = requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+					if original.closes != 0 || temporary.closes != 0 {
+						t.Fatal("request bodies closed before the doer received the request")
+					}
+					body, err := io.ReadAll(req.Body)
+					if err != nil || string(body) != "x" {
+						t.Fatalf("body = %q, %v, want %q", body, err, "x")
+					}
+					return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, req.Body.Close()
+				})
+			}
+			restore := func(_ context.Context, req *http.Request) error {
+				if tt.direct {
+					req.Body = original
+					req.ContentLength = 1
+				} else {
+					SetRequestBody(req, original, 1, nil)
+				}
+				return tt.err
+			}
+			options := []ClientOption{WithHTTPClient(doer)}
+			var editors []RequestEditorFn
+			if tt.acrossEditors {
+				options = append(options, WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+					SetRequestBody(req, temporary, 2, nil)
+					return nil
+				}))
+				editors = append(editors, restore)
+			} else {
+				editors = append(editors, func(ctx context.Context, req *http.Request) error {
+					SetRequestBody(req, temporary, 2, nil)
+					return restore(ctx, req)
+				})
+			}
+			if tt.nextEditor {
+				editors = append(editors, func(_ context.Context, _ *http.Request) error { return nil })
+			}
+			client, err := NewClient("https://example.test", options...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", original, editors...)
+			if err != tt.err {
+				t.Fatalf("request error = %v, want %v", err, tt.err)
+			}
+			if response != nil {
+				_ = response.Body.Close()
+			}
+			for name, body := range map[string]*countingBody{"original": original, "temporary": temporary} {
+				if body.closes != 1 {
+					t.Errorf("%s body closed %d times, want once", name, body.closes)
+				}
+			}
+		})
+	}
+}
+
 func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 	for _, tt := range []struct {
 		name      string
