@@ -246,9 +246,10 @@ func TestGenerateOutputWaitsForPublicationLock(t *testing.T) {
 	}
 	defer unlock()
 
-	ctx, cancel := context.WithTimeout(t.Context(), 250*time.Millisecond)
-	defer cancel()
-	err = generateOutput(ctx, dir, digest, []byte(`{}`), func(_ context.Context, _, output string) error {
+	previousTimeout := publishLockTimeout
+	publishLockTimeout = 25 * time.Millisecond
+	t.Cleanup(func() { publishLockTimeout = previousTimeout })
+	err = generateOutput(t.Context(), dir, digest, []byte(`{}`), func(_ context.Context, _, output string) error {
 		return os.WriteFile(output, []byte(generatedClientFixture), 0600)
 	})
 	if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), publicationLockName) {
