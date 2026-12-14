@@ -42,6 +42,7 @@ if ! awk -v marker="$marker" '
 		if (char == "~" || index(rest, "`") == 0) {
 			fence = char
 			fence_length = length_of_run
+			prev_text = ""
 			next
 		}
 	}
@@ -114,6 +115,7 @@ awk -v spec="$spec_version" '
 		if (char == "~" || index(rest, "`") == 0) {
 			fence = char
 			fence_length = length_of_run
+			prev_text = ""
 			next
 		}
 	}

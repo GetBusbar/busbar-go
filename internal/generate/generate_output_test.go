@@ -178,9 +178,11 @@ func TestCanceledGenerationPreservesClient(t *testing.T) {
 
 func assertNoGenerationTemps(t *testing.T, dir string) {
 	t.Helper()
-	paths, err := filepath.Glob(filepath.Join(dir, ".busbar-go-generate-*"))
-	if err != nil || len(paths) != 0 {
-		t.Fatalf("generation files remain: %v (%v)", paths, err)
+	for _, pattern := range []string{".busbar-go-generate-*", ".busbar-derived-*"} {
+		paths, err := filepath.Glob(filepath.Join(dir, pattern))
+		if err != nil || len(paths) != 0 {
+			t.Fatalf("generation files remain (%s): %v (%v)", pattern, paths, err)
+		}
 	}
 }
 
