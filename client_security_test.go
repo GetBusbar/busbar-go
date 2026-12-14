@@ -99,6 +99,55 @@ func TestRequestEditorReplacementBodyOnRedirect(t *testing.T) {
 	}
 }
 
+type replayBody struct {
+	payload string
+}
+
+func (b *replayBody) open() (io.ReadCloser, error) {
+	return io.NopCloser(strings.NewReader(b.payload)), nil
+}
+
+func TestRequestEditorsReplaceBoundGetBodyOnRedirect(t *testing.T) {
+	first := &replayBody{payload: "first"}
+	second := &replayBody{payload: "second"}
+	replaceBody := func(body *replayBody) RequestEditorFn {
+		return func(_ context.Context, req *http.Request) error {
+			req.Body = io.NopCloser(strings.NewReader(body.payload))
+			req.ContentLength = int64(len(body.payload))
+			req.GetBody = body.open
+			return nil
+		}
+	}
+	for _, status := range []int{http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+		t.Run(fmt.Sprint(status), func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				body, err := io.ReadAll(req.Body)
+				if err != nil || req.Method != http.MethodPost || string(body) != second.payload {
+					t.Errorf("%s %s received body %q, err %v; want POST with %q", req.Method, req.URL.Path, body, err, second.payload)
+				}
+				if req.URL.Path == "/redirected" {
+					w.WriteHeader(http.StatusNoContent)
+					return
+				}
+				http.Redirect(w, req, "/redirected", status)
+			}))
+			defer server.Close()
+			client, err := NewClient(server.URL, WithRequestEditorFn(replaceBody(first)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			response, err := client.PostGroupsWithBody(context.Background(), nil, "text/plain", strings.NewReader("original"), replaceBody(second))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer response.Body.Close()
+			if response.StatusCode != http.StatusNoContent {
+				t.Errorf("status = %d, want %d", response.StatusCode, http.StatusNoContent)
+			}
+		})
+	}
+}
+
 func TestParseResponseRejectsOversizedBody(t *testing.T) {
 	body := &countingBody{remaining: (64 << 20) + 1}
 	response := &http.Response{StatusCode: 502, Header: make(http.Header), Body: body}
@@ -434,6 +483,22 @@ func TestDefaultClientRejectsSchemeChangeOnSameHostAndPort(t *testing.T) {
 	}
 }
 
+func TestDefaultClientRedirectLimit(t *testing.T) {
+	client := newDefaultHTTPClient()
+	origin := &url.URL{Scheme: "https", Host: "example.test"}
+	to := &http.Request{URL: origin}
+	via := make([]*http.Request, 10)
+	for i := range via {
+		via[i] = &http.Request{URL: origin}
+	}
+	if err := client.CheckRedirect(to, via[:9]); err != nil {
+		t.Errorf("CheckRedirect with 9 prior requests returned %v, want nil", err)
+	}
+	if err := client.CheckRedirect(to, via); err == nil {
+		t.Error("CheckRedirect with 10 prior requests returned nil, want an error")
+	}
+}
+
 func TestRedirectDefaultPortIsSameOrigin(t *testing.T) {
 	for _, pair := range [][2]string{{"https://example.test", "https://EXAMPLE.test:443/final"}, {"http://example.test:80", "http://example.test/final"}} {
 		from, _ := url.Parse(pair[0])
@@ -607,6 +672,53 @@ func TestRequestEditorClosesDisplacedBodies(t *testing.T) {
 			}
 			if !tt.wrap && !tt.remove && (replacement.remaining != 0 || replacement.closes != 1) {
 				t.Errorf("replacement has %d unread bytes and %d closes, want all bytes read and one close", replacement.remaining, replacement.closes)
+			}
+		})
+	}
+}
+
+func TestRequestEditorsCloseAllReplacedBodies(t *testing.T) {
+	for _, name := range []string{"success", "second editor error"} {
+		t.Run(name, func(t *testing.T) {
+			original := &countingBody{remaining: 1}
+			intermediate := &countingBody{remaining: 2}
+			final := &countingBody{remaining: 3}
+			var editorErr error
+			var doer HttpRequestDoer = requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+				body, err := io.ReadAll(req.Body)
+				if err != nil || string(body) != "xxx" {
+					t.Errorf("doer received body %q, err %v; want %q", body, err, "xxx")
+				}
+				return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, req.Body.Close()
+			})
+			if name == "second editor error" {
+				editorErr = errors.New("second editor declined")
+				doer = unexpectedRequestDoer{t}
+			}
+			client, err := NewClient("https://example.test", WithHTTPClient(doer), WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+				req.Body = intermediate
+				return nil
+			}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			response, err := client.PostGroupsWithBody(context.Background(), nil, "text/plain", original, func(_ context.Context, req *http.Request) error {
+				req.Body = final
+				return editorErr
+			})
+			if err != editorErr {
+				t.Errorf("request returned %v, want %v", err, editorErr)
+			}
+			if response != nil {
+				_ = response.Body.Close()
+			}
+			for _, body := range []struct {
+				name   string
+				closes int
+			}{{"original", original.closes}, {"intermediate", intermediate.closes}, {"final", final.closes}} {
+				if body.closes != 1 {
+					t.Errorf("%s body closed %d times, want once", body.name, body.closes)
+				}
 			}
 		})
 	}

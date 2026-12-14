@@ -344,6 +344,17 @@ func (b *editorTrackedBody) Close() error {
 	return b.closeErr
 }
 
+type editorGetBodySentinel struct {
+	orig func() (io.ReadCloser, error)
+}
+
+func (s *editorGetBodySentinel) getBody() (io.ReadCloser, error) {
+	return s.orig()
+}
+
+// Identify the private bound method wrapper used during editor calls.
+var editorGetBodySentinelPtr = getBodyPointer((&editorGetBodySentinel{}).getBody)
+
 func getBodyPointer(fn func() (io.ReadCloser, error)) uintptr {
 	if fn == nil {
 		return 0
