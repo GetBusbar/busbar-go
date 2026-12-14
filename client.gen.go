@@ -20000,12 +20000,19 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 				req.Body = tracked
 			}
 			before := req.Body // Always nil, http.NoBody, or a tracker.
-			getBody := getBodyPointer(req.GetBody)
+			origGetBody := req.GetBody
+			if origGetBody != nil {
+				req.GetBody = (&editorGetBodySentinel{orig: origGetBody}).getBody
+			}
 			var err error
 			if edit == nil {
 				err = fmt.Errorf("request editor at index %d is nil", i)
 			} else {
 				err = edit(ctx, req)
+			}
+			unchangedGetBody := origGetBody != nil && getBodyPointer(req.GetBody) == editorGetBodySentinelPtr
+			if unchangedGetBody {
+				req.GetBody = origGetBody
 			}
 			if err != nil {
 				// No doer will receive the request and close its body.
@@ -20019,7 +20026,7 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 				return nil, err
 			}
 			if req.Body != before {
-				if getBodyPointer(req.GetBody) == getBody {
+				if unchangedGetBody {
 					req.GetBody = nil
 				}
 				if tracked != nil {
