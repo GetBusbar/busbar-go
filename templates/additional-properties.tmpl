@@ -42,7 +42,8 @@ func ({{if $record}}target{{else}}a{{end}} *{{.TypeName}}) UnmarshalJSON(b []byt
         if a.AdditionalProperties == nil {
             a.AdditionalProperties = make(map[string]busbarAdditionalPropertyValue, len(object))
         }
-        for fieldName, fieldBuf := range object {
+        for _, fieldName := range sortedRawObjectKeys(object) {
+            fieldBuf := object[fieldName]
             {{- if $createKey}}
             if !isKeyGrantName(fieldName) {
                 return fmt.Errorf("invalid key grant field %q", fieldName)

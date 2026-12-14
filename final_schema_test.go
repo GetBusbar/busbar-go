@@ -18,7 +18,7 @@ func TestFinalSchemaPluginConfigurationRoundTrip(t *testing.T) {
 			response := func(body string) *http.Response {
 				return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(body))}
 			}
-			schemaBody := `{"name":"llm","schema":{"type":"object","properties":{"label":{"type":"string"}}},"schema_error":null,"trust":"trusted","source":"statement","configuration":` + configuration + `}`
+			schemaBody := `{"name":"llm","schema":{"type":"object","properties":{"label":{"type":"string"}}},"schema_error":null,"trust":{"signature_present":true,"key_fingerprint":"sha256:abc","verdict":"trusted","keys_doc_version":1},"source":"statement","configuration":` + configuration + `}`
 			schema, err := ParseGetPluginsFileSchemaResponse(response(schemaBody))
 			if err != nil || schema.JSON200 == nil {
 				t.Fatalf("plugin schema metadata parse: %v", err)

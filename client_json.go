@@ -15,6 +15,15 @@ func marshalOwnedRawJSON(raw json.RawMessage) ([]byte, error) {
 	return slices.Clone(raw).MarshalJSON()
 }
 
+func sortedRawObjectKeys(object map[string]json.RawMessage) []string {
+	keys := make([]string, 0, len(object))
+	for k := range object {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
 func setUnionJSON(dst *json.RawMessage, value any, stamp string) error {
 	encoded, err := marshalUnionJSON(value, stamp)
 	if err == nil {

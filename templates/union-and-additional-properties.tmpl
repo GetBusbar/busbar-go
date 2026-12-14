@@ -29,7 +29,8 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
 {{end}}
     if len(object) != 0 {
         a.AdditionalProperties = make(map[string]busbarAdditionalPropertyValue)
-        for fieldName, fieldBuf := range object {
+        for _, fieldName := range sortedRawObjectKeys(object) {
+            fieldBuf := object[fieldName]
             var fieldVal busbarAdditionalPropertyValue
             err := json.Unmarshal(fieldBuf, &fieldVal)
             if err != nil {

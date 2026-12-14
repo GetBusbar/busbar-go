@@ -8266,7 +8266,8 @@ func (target *AuditChainRecordView) UnmarshalJSON(b []byte) error {
 		if a.AdditionalProperties == nil {
 			a.AdditionalProperties = make(map[string]AuditRecipeValue, len(object))
 		}
-		for fieldName, fieldBuf := range object {
+		for _, fieldName := range sortedRawObjectKeys(object) {
+			fieldBuf := object[fieldName]
 			// RawMessage already owns a copy of the value. The audit union
 			// stores the same bytes verbatim.
 			a.AdditionalProperties[fieldName] = AuditRecipeValue{union: fieldBuf}
@@ -8418,7 +8419,8 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 		if a.AdditionalProperties == nil {
 			a.AdditionalProperties = make(map[string]*[]string, len(object))
 		}
-		for fieldName, fieldBuf := range object {
+		for _, fieldName := range sortedRawObjectKeys(object) {
+			fieldBuf := object[fieldName]
 			if !isKeyGrantName(fieldName) {
 				return fmt.Errorf("invalid key grant field %q", fieldName)
 			}
@@ -8743,7 +8745,8 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 		if a.AdditionalProperties == nil {
 			a.AdditionalProperties = make(map[string]*[]string, len(object))
 		}
-		for fieldName, fieldBuf := range object {
+		for _, fieldName := range sortedRawObjectKeys(object) {
+			fieldBuf := object[fieldName]
 			var fieldVal *[]string
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
 			if err != nil {
@@ -9100,7 +9103,8 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 		if a.AdditionalProperties == nil {
 			a.AdditionalProperties = make(map[string]*[]string, len(object))
 		}
-		for fieldName, fieldBuf := range object {
+		for _, fieldName := range sortedRawObjectKeys(object) {
+			fieldBuf := object[fieldName]
 			var fieldVal *[]string
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
 			if err != nil {
@@ -9456,7 +9460,8 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 		if a.AdditionalProperties == nil {
 			a.AdditionalProperties = make(map[string]*[]string, len(object))
 		}
-		for fieldName, fieldBuf := range object {
+		for _, fieldName := range sortedRawObjectKeys(object) {
+			fieldBuf := object[fieldName]
 			var fieldVal *[]string
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
 			if err != nil {
@@ -9677,7 +9682,8 @@ func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
 		if a.AdditionalProperties == nil {
 			a.AdditionalProperties = make(map[string]interface{}, len(object))
 		}
-		for fieldName, fieldBuf := range object {
+		for _, fieldName := range sortedRawObjectKeys(object) {
+			fieldBuf := object[fieldName]
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
 			if err != nil {
@@ -9754,7 +9760,8 @@ func (a *PutGroupsNameJSONBody) UnmarshalJSON(b []byte) error {
 		if a.AdditionalProperties == nil {
 			a.AdditionalProperties = make(map[string]interface{}, len(object))
 		}
-		for fieldName, fieldBuf := range object {
+		for _, fieldName := range sortedRawObjectKeys(object) {
+			fieldBuf := object[fieldName]
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
 			if err != nil {
@@ -9834,7 +9841,8 @@ func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
 		if a.AdditionalProperties == nil {
 			a.AdditionalProperties = make(map[string]interface{}, len(object))
 		}
-		for fieldName, fieldBuf := range object {
+		for _, fieldName := range sortedRawObjectKeys(object) {
+			fieldBuf := object[fieldName]
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
 			if err != nil {
@@ -9911,7 +9919,8 @@ func (a *PutHooksNameJSONBody) UnmarshalJSON(b []byte) error {
 		if a.AdditionalProperties == nil {
 			a.AdditionalProperties = make(map[string]interface{}, len(object))
 		}
-		for fieldName, fieldBuf := range object {
+		for _, fieldName := range sortedRawObjectKeys(object) {
+			fieldBuf := object[fieldName]
 			var fieldVal interface{}
 			err := unmarshalJSONExact(fieldBuf, &fieldVal)
 			if err != nil {
