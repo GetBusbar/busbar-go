@@ -171,11 +171,11 @@ func TestConfigSettingsUnionMergePreservesExactNumericTokens(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireUnionJSON(t, body, `{"document_patch":{"set":{"/count":9007199254.740993}}}`)
-	(*patch.DocumentPatch.Set)["/count"] = "2.5"
+	patch.DocumentPatch.Set = &map[string]any{"/other": "2.5"}
 	if err := body.MergePutConfigSettingsJSONBody1(patch); err != nil {
 		t.Fatal(err)
 	}
-	requireUnionJSON(t, body, `{"document_patch":{"set":{"/count":"2.5"}}}`)
+	requireUnionJSON(t, body, `{"document_patch":{"set":{"/count":9007199254.740993,"/other":"2.5"}}}`)
 }
 
 func TestAuditRecipeMergeChangesRootValue(t *testing.T) {
@@ -465,27 +465,81 @@ func TestModuleSettingsProjectionIgnoresCaseDistinctKeys(t *testing.T) {
 	requireUnionJSON(t, patch, input)
 }
 
-func TestConfigSettingsMergeReplacesNestedObjectWithNull(t *testing.T) {
+func TestConfigSettingsMergePreservesValuesAndAddsNull(t *testing.T) {
 	var body PutConfigSettingsJSONBody
-	const initial = `{"document_patch":{"set":{"a":{"enabled":true},"keep":18446744073709551615,"decimal":0.1234567890123456789,"nested":{"old":true}}}}`
+	const initial = `{"document_patch":{"set":{"/keep":18446744073709551615,"/decimal":0.1234567890123456789,"/nested":{"old":true}}}}`
 	if err := json.Unmarshal([]byte(initial), &body); err != nil {
 		t.Fatal(err)
 	}
 	var patch PutConfigSettingsJSONBody1
-	patch.DocumentPatch.Set = &map[string]any{"a": nil, "nested": map[string]any{"new": false}}
+	patch.DocumentPatch.Set = &map[string]any{"/a": nil, "/other": map[string]any{"new": false}}
 	if err := body.MergePutConfigSettingsJSONBody1(patch); err != nil {
 		t.Fatal(err)
 	}
-	const merged = `{"document_patch":{"set":{"a":null,"decimal":0.1234567890123456789,"keep":18446744073709551615,"nested":{"new":false,"old":true}}}}`
+	const merged = `{"document_patch":{"set":{"/a":null,"/decimal":0.1234567890123456789,"/keep":18446744073709551615,"/nested":{"old":true},"/other":{"new":false}}}}`
 	requireUnionJSON(t, body, merged)
 
-	patch.DocumentPatch.Set = &map[string]any{"a": true, "bad": json.Number("invalid")}
+	patch.DocumentPatch.Set = &map[string]any{"/bad": json.Number("invalid")}
 	if err := body.MergePutConfigSettingsJSONBody1(patch); err == nil {
 		t.Fatal("merged a patch with an invalid number")
 	}
 	if string(body.union) != merged {
 		t.Fatalf("failed merge changed the union to %s", body.union)
 	}
+}
+
+func TestConfigSettingsMergeRejectsOverlappingPaths(t *testing.T) {
+	for _, tc := range []struct {
+		name, initial, update, field, path string
+	}{
+		{"exact set and remove", `{"document_patch":{"set":{"/limits/max_inbound_concurrent":5}}}`, `{"document_patch":{"remove":["/limits/max_inbound_concurrent"]}}`, "document_patch", "/limits/max_inbound_concurrent"},
+		{"ancestor and descendant sets", `{"document_patch":{"set":{"/limits/max_inbound_concurrent":5}}}`, `{"document_patch":{"set":{"/limits":{}}}}`, "document_patch", "/limits"},
+		{"exact sets", `{"document_patch":{"set":{"/limits":{}}}}`, `{"document_patch":{"set":{"/limits":null}}}`, "document_patch", "/limits"},
+		{"exact removals", `{"document_patch":{"remove":["/limits"]}}`, `{"document_patch":{"remove":["/limits"]}}`, "document_patch", "/limits"},
+		{"overlap within set", "", `{"document_patch":{"set":{"/limits":{},"/limits/max_inbound_concurrent":5}}}`, "document_patch", "/limits"},
+		{"overlap within remove", "", `{"document_patch":{"remove":["/limits/max_inbound_concurrent","/limits"]}}`, "document_patch", "/limits"},
+		{"overlap within existing patch", `{"document_patch":{"set":{"/limits":{}},"remove":["/limits"]}}`, `{"document_patch":{}}`, "document_patch", "/limits"},
+		{"providers overlap", `{"document_patch":{"remove":["/old"]},"providers_patch":{"set":{"/catalog~1entry":{}}}}`, `{"document_patch":{"remove":["/retired"]},"providers_patch":{"remove":["/catalog~1entry/key"]}}`, "providers_patch", "/catalog~1entry"},
+		{"root overlaps descendants", `{"document_patch":{"remove":[""]}}`, `{"document_patch":{"set":{"/limits":{}}}}`, "document_patch", "/limits"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var body PutConfigSettingsJSONBody
+			if tc.initial != "" {
+				if err := body.UnmarshalJSON([]byte(tc.initial)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var update PutConfigSettingsJSONBody1
+			if err := json.Unmarshal([]byte(tc.update), &update); err != nil {
+				t.Fatal(err)
+			}
+			err := body.MergePutConfigSettingsJSONBody1(update)
+			if err == nil || !strings.Contains(err.Error(), "overlapping") ||
+				!strings.Contains(err.Error(), tc.field) || !strings.Contains(err.Error(), tc.path) {
+				t.Fatalf("expected overlap error for %s at %q, got %v", tc.field, tc.path, err)
+			}
+			if string(body.union) != tc.initial {
+				t.Fatalf("failed merge changed the union to %s", body.union)
+			}
+		})
+	}
+}
+
+func TestConfigSettingsMergeKeepsDisjointPatchOperations(t *testing.T) {
+	var body PutConfigSettingsJSONBody
+	const initial = `{"document_patch":{"set":{"/limits":{}},"remove":["/old"]},"providers_patch":{"remove":["/catalog~1entry"]}}`
+	if err := body.UnmarshalJSON([]byte(initial)); err != nil {
+		t.Fatal(err)
+	}
+	var update PutConfigSettingsJSONBody1
+	const incoming = `{"document_patch":{"set":{"/limits_extra":5},"remove":["/retired"]},"providers_patch":{"set":{"/catalog/entry":true},"remove":["/unused"]}}`
+	if err := json.Unmarshal([]byte(incoming), &update); err != nil {
+		t.Fatal(err)
+	}
+	if err := body.MergePutConfigSettingsJSONBody1(update); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, body, `{"document_patch":{"remove":["/old","/retired"],"set":{"/limits":{},"/limits_extra":5}},"providers_patch":{"remove":["/catalog~1entry","/unused"],"set":{"/catalog/entry":true}}}`)
 }
 
 func TestConfigSettingsMergeRejectsCrossMode(t *testing.T) {

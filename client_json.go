@@ -186,6 +186,15 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 		update["edit"] = edit
 		base = patch
 	} else {
+		if mode == configSettingsDocument {
+			for _, field := range []string{"document_patch", "providers_patch"} {
+				current, _ := base[field].(map[string]any)
+				update, _ := patch[field].(map[string]any)
+				if err := mergeConfigPatchRemovals(field, current, update); err != nil {
+					return err
+				}
+			}
+		}
 		mergeUnionObjects(base, patch)
 	}
 	merged, err := json.Marshal(base)
@@ -193,6 +202,49 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 		*dst = merged
 	}
 	return err
+}
+
+// Check both inputs before the object merge can overwrite duplicate set keys.
+func mergeConfigPatchRemovals(field string, current, update map[string]any) error {
+	var paths []string
+	var removals []any
+	for _, edit := range []map[string]any{current, update} {
+		set, _ := edit["set"].(map[string]any)
+		for path := range set {
+			paths = append(paths, path)
+		}
+		remove, _ := edit["remove"].([]any)
+		for _, value := range remove {
+			path, ok := value.(string)
+			if !ok {
+				return fmt.Errorf("%s: remove path must be a string", field)
+			}
+			paths = append(paths, path)
+		}
+		removals = append(removals, remove...)
+	}
+
+	slices.Sort(paths)
+	seen := make(map[string]struct{}, len(paths))
+	for _, path := range paths {
+		if _, ok := seen[path]; ok {
+			return fmt.Errorf("%s: overlapping path %q", field, path)
+		}
+		// In RFC 6901, literal slashes separate tokens. Escaped slashes
+		// are written as ~1, so they do not introduce ancestor boundaries.
+		for i := range len(path) {
+			if path[i] == '/' {
+				if _, ok := seen[path[:i]]; ok {
+					return fmt.Errorf("%s: overlapping paths %q and %q", field, path[:i], path)
+				}
+			}
+		}
+		seen[path] = struct{}{}
+	}
+	if update != nil && len(removals) > 0 {
+		update["remove"] = removals
+	}
+	return nil
 }
 
 // Decode a present field into fresh storage so a failed decode cannot mutate
