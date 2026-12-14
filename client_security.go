@@ -59,7 +59,11 @@ func requestAuthority(req *http.Request) (hostname, port string, ok bool) {
 	if strings.ContainsAny(req.Host, "/?#@ \t\r\n") {
 		return "", "", false
 	}
-	parsed, err := url.Parse("http://" + req.Host)
+	parseHost := req.Host
+	if strings.HasPrefix(parseHost, "[") {
+		parseHost = strings.ReplaceAll(parseHost, "%", "%25")
+	}
+	parsed, err := url.Parse("http://" + parseHost)
 	if err != nil || parsed.Host != req.Host || parsed.Hostname() == "" {
 		return "", "", false
 	}

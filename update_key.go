@@ -83,6 +83,13 @@ func (r *UpdateKeyReq) UnmarshalJSON(data []byte) error {
 	if raw := fields["expires_at"]; len(raw) != 0 {
 		parsed.ExpiresAtNull = bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
 	}
+	if raw := fields["labels"]; len(raw) != 0 {
+		var replacement *map[string]string
+		if err := json.Unmarshal(raw, &replacement); err != nil {
+			return err
+		}
+		parsed.Labels = replacement
+	}
 
 	var grants map[string]*[]string
 	for name, raw := range fields {
