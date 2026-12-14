@@ -37754,9 +37754,9 @@ func (c *ClientWithResponses) GetAuditRangeWithResponse(ctx context.Context, par
 func (c *ClientWithResponses) GetAuditStreamWithResponse(ctx context.Context, params *GetAuditStreamParams, reqEditors ...RequestEditorFn) (*GetAuditStreamResponse, error) {
 	requireContext(ctx)
 	ctx, cancel := context.WithCancel(ctx)
-	streaming := false
+	transferred := false
 	defer func() {
-		if !streaming {
+		if !transferred {
 			cancel()
 		}
 	}()
@@ -37764,9 +37764,7 @@ func (c *ClientWithResponses) GetAuditStreamWithResponse(ctx context.Context, pa
 	if err != nil {
 		return nil, err
 	}
-	response, err := parseGetAuditStreamResponse(rsp, cancel)
-	streaming = err == nil && rsp.StatusCode == http.StatusOK && rsp.Body != nil && rsp.Body != http.NoBody
-	return response, err
+	return parseGetAuditStreamResponse(rsp, cancel, &transferred)
 }
 
 // GetAuthWithResponse Ingress auth chain + upstream-credential mode
@@ -39185,9 +39183,9 @@ func (c *ClientWithResponses) GetRecordsWithResponse(ctx context.Context, params
 func (c *ClientWithResponses) GetRecordsStreamWithResponse(ctx context.Context, params *GetRecordsStreamParams, reqEditors ...RequestEditorFn) (*GetRecordsStreamResponse, error) {
 	requireContext(ctx)
 	ctx, cancel := context.WithCancel(ctx)
-	streaming := false
+	transferred := false
 	defer func() {
-		if !streaming {
+		if !transferred {
 			cancel()
 		}
 	}()
@@ -39195,9 +39193,7 @@ func (c *ClientWithResponses) GetRecordsStreamWithResponse(ctx context.Context, 
 	if err != nil {
 		return nil, err
 	}
-	response, err := parseGetRecordsStreamResponse(rsp, cancel)
-	streaming = err == nil && rsp.StatusCode == http.StatusOK && rsp.Body != nil && rsp.Body != http.NoBody
-	return response, err
+	return parseGetRecordsStreamResponse(rsp, cancel, &transferred)
 }
 
 // PostRestartWithBodyWithResponse Restart busbar to apply the restart-scoped settings (listen, admin_listen, tls, admin_tls, admin_require_mtls, store). Drains first; the supervisor brings it back
@@ -41378,10 +41374,10 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 // On HTTP 200, the caller reads and closes the stream in HTTPResponse.Body.
 // Standalone callers must supply a non-draining body Close or use WithResponseAbort.
 func ParseGetAuditStreamResponse(rsp *http.Response) (*GetAuditStreamResponse, error) {
-	return parseGetAuditStreamResponse(rsp, nil)
+	return parseGetAuditStreamResponse(rsp, nil, nil)
 }
 
-func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (result *GetAuditStreamResponse, err error) {
+func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc, transferred *bool) (result *GetAuditStreamResponse, err error) {
 	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
@@ -41735,8 +41731,9 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 		response.HeadersDefault = &headers
 	}
 
-	if streaming && abort != nil && rsp.Body != nil && rsp.Body != http.NoBody {
+	if streaming && transferred != nil && rsp.Body != nil && rsp.Body != http.NoBody {
 		rsp.Body = streamResponseBody{ReadCloser: rsp.Body, cancel: abort}
+		*transferred = true
 	}
 	return response, nil
 }
@@ -65642,10 +65639,10 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 // On HTTP 200, the caller reads and closes the stream in HTTPResponse.Body.
 // Standalone callers must supply a non-draining body Close or use WithResponseAbort.
 func ParseGetRecordsStreamResponse(rsp *http.Response) (*GetRecordsStreamResponse, error) {
-	return parseGetRecordsStreamResponse(rsp, nil)
+	return parseGetRecordsStreamResponse(rsp, nil, nil)
 }
 
-func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc) (result *GetRecordsStreamResponse, err error) {
+func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc, transferred *bool) (result *GetRecordsStreamResponse, err error) {
 	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
@@ -65999,8 +65996,9 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 		response.HeadersDefault = &headers
 	}
 
-	if streaming && abort != nil && rsp.Body != nil && rsp.Body != http.NoBody {
+	if streaming && transferred != nil && rsp.Body != nil && rsp.Body != http.NoBody {
 		rsp.Body = streamResponseBody{ReadCloser: rsp.Body, cancel: abort}
+		*transferred = true
 	}
 	return response, nil
 }

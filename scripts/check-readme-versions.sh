@@ -20,7 +20,7 @@ fi
 status=0
 marker="- **Generated from:** busbar OpenAPI \`info.version\` \`$spec_version\`"
 if ! awk -v marker="$marker" '
-	/^ ? ? ?(```+|~~~+)/ {
+	!comment && /^ ? ? ?(```+|~~~+)/ {
 		match($0, /```+|~~~+/)
 		char = substr($0, RSTART, 1)
 		length_of_run = RLENGTH
@@ -37,6 +37,28 @@ if ! awk -v marker="$marker" '
 		}
 	}
 	fence != "" { next }
+	{
+		rest = $0
+		visible = ""
+		while (1) {
+			if (comment) {
+				end = index(rest, "-->")
+				if (!end)
+					break
+				rest = substr(rest, end + 3)
+				comment = 0
+			}
+			start = index(rest, "<!--")
+			if (!start) {
+				visible = visible rest
+				break
+			}
+			visible = visible substr(rest, 1, start - 1)
+			rest = substr(rest, start + 4)
+			comment = 1
+		}
+		$0 = visible
+	}
 	/^## Versioning[[:space:]]*$/ { versioning = 1; next }
 	/^(#|##) / || /^### History[[:space:]]*$/ { versioning = 0 }
 	versioning && index($0, marker) == 1 { found = 1 }
