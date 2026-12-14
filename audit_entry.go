@@ -16,14 +16,12 @@ func (scheme *auditScheme) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, (*uint8)(scheme))
 }
 
-// EffectiveScheme returns the hash recipe selector for an AuditEntry, defaulting
-// an unset zero value (from direct encoding/json decoding of a legacy record
-// without a "scheme" field) to 1 per the OpenAPI contract.
+// EffectiveScheme returns the hash recipe selector for an AuditEntry, treating
+// any zero value as 1 for callers that decode legacy records with encoding/json.
 //
-// AuditEntry intentionally does not implement json.Unmarshaler so callers using
-// json.Decoder.DisallowUnknownFields retain strict unknown-field checking; use
-// UnmarshalAuditEntry / UnmarshalAuditPage or EffectiveScheme when decoding
-// legacy records directly.
+// Read Scheme directly after UnmarshalAuditEntry or UnmarshalAuditPage to
+// distinguish an explicit 0 from an omitted scheme. Both helpers already
+// default an omitted scheme to 1.
 func (entry AuditEntry) EffectiveScheme() uint8 {
 	if entry.Scheme == 0 {
 		return 1

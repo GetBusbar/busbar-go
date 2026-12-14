@@ -195,6 +195,17 @@ func TestViewQueryPreservesWideTimeBoundsAndRepeatedFilters(t *testing.T) {
 	}
 }
 
+func TestViewQueryOmitsEmptyFilter(t *testing.T) {
+	params := &GetKindsKindInstancesIdViewsViewParams{Filter: &[]string{}}
+	req, err := NewGetKindsKindInstancesIdViewsViewRequest("https://example.test", "kind", "id", "view", params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if req.URL.Query().Has("filter") {
+		t.Errorf("empty filter was emitted in query %q", req.URL.RawQuery)
+	}
+}
+
 func TestBuilderErrorClosesUnsentRequestBody(t *testing.T) {
 	client := &Client{Server: "https://%zz", Client: unexpectedRequestDoer{t}}
 	withResponses := &ClientWithResponses{ClientInterface: client}

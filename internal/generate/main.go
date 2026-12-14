@@ -205,6 +205,8 @@ func annotateNumericModels(document any) error {
 		{[]string{"ConfigTreeView", "properties", "config_generation"}, "integer", "uint64"},
 		{[]string{"ConfigTreeView", "properties", "config_version"}, "integer", "uint64"},
 		{[]string{"Describe", "properties", "health", "items", "properties", "observed_at"}, "integer", "uint64"},
+		{[]string{"Describe", "properties", "runtime", "properties", "plane", "properties", "data_routes", "items", "properties", "route"}, "integer", "uint64"},
+		{[]string{"Describe", "properties", "runtime", "properties", "plane", "properties", "routes", "items", "properties", "route"}, "integer", "uint64"},
 	} {
 		schema := schemas
 		for _, key := range target.path {

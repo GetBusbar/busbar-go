@@ -237,6 +237,14 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
     defer func(original *http.Response) {
         if err != nil { err = &ResponseParseError{HTTPResponse: original, Err: err} }
     }(rsp)
+    {{- $headerResponses := responsesWithHeaders .Responses}}
+    {{- if $headerResponses}}
+    // The transport may reuse response headers when the body closes.
+    var headerSnapshot http.Header
+    if rsp != nil {
+        headerSnapshot = rsp.Header.Clone()
+    }
+    {{- end}}
     {{- if $streamsOK}}
     streaming := rsp != nil && rsp.StatusCode == http.StatusOK
     bodyBytes, contentType, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
@@ -268,14 +276,13 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
     the field at its zero value rather than failing the parse, mirroring the
     body unmarshal's tolerance of spec-violating servers. Only required
     headers propagate binding errors. */ -}}
-    {{$headerResponses := responsesWithHeaders .Responses}}
     {{- if $headerResponses}}
     switch {
     {{- range $headerResponses}}
     case {{getConditionOfResponseName "rsp.StatusCode" .StatusCode}}:
         var headers {{genResponseTypeName $opid | ucFirst}}{{.StatusCode | ucFirst}}Headers
         {{- range .Headers}}
-        if values := rsp.Header.Values({{.Name | toGoString}}); len(values) > 0 {
+        if values := headerSnapshot.Values({{.Name | toGoString}}); len(values) > 0 {
             var value {{.Schema.TypeDecl}}
             if err := runtime.BindStyledParameterWithOptions("simple", {{.Name | toGoString}}, {{if eq .SchemaType "string"}}strings.Join(values, ", "){{else}}values[0]{{end}}, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: {{.Required}}, Type: "{{.SchemaType}}", Format: "{{.SchemaFormat}}"}); err == nil {
                 {{- if .IsNullable}}
