@@ -31,7 +31,13 @@ func newDefaultHTTPClient() *http.Client {
 		original := via[0]
 		reqHost, reqPort, reqOK := requestAuthority(req)
 		origHost, origPort, origOK := requestAuthority(original)
-		if !reqOK || !origOK || !strings.EqualFold(req.URL.Scheme, original.URL.Scheme) || !sameRedirectHostname(reqHost, origHost) || reqPort != origPort {
+		sameURLOrigin := strings.EqualFold(req.URL.Scheme, original.URL.Scheme) &&
+			sameRedirectHostname(req.URL.Hostname(), original.URL.Hostname()) &&
+			effectivePort(req.URL) == effectivePort(original.URL)
+		sameAuthority := reqOK && origOK &&
+			sameRedirectHostname(reqHost, origHost) &&
+			reqPort == origPort
+		if !sameURLOrigin || !sameAuthority {
 			if req.Body != nil {
 				_ = req.Body.Close()
 			}
