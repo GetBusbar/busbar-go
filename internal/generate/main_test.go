@@ -20,7 +20,7 @@ import (
 func TestDeriveCountSchema(t *testing.T) {
 	input := []byte(`{"components":{"schemas":{"Usage":{"properties":{"count":{"type":"number","x-busbar-count-scale":6,"x-go-type-import":{"path":"encoding/json"},"maximum":170141183460469231731687303715884.105727},"ratio":{"type":"number"},"requests":{"type":"integer"},"nested":{"items":{"type":"number","x-busbar-count-scale":6}}}}}}}`)
 	original := bytes.Clone(input)
-	derived, err := deriveSchema(input)
+	derived, err := deriveSchemaWith(input, adaptCounts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestDeriveCountSchema(t *testing.T) {
 	if properties["nested"].Items.GoType != "json.Number" {
 		t.Fatal("nested Count mapping missing")
 	}
-	repeated, err := deriveSchema(derived)
+	repeated, err := deriveSchemaWith(derived, adaptCounts)
 	if err != nil || !bytes.Equal(derived, repeated) {
 		t.Fatalf("adapter is not deterministic/idempotent: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestDeriveCountSchema(t *testing.T) {
 
 func TestDeriveCountSchemaRejectsUnknownScale(t *testing.T) {
 	for _, scale := range []string{`7`, `"6"`, `null`} {
-		_, err := deriveSchema([]byte(`{"type":"number","x-busbar-count-scale":` + scale + `}`))
+		_, err := deriveSchemaWith([]byte(`{"type":"number","x-busbar-count-scale":`+scale+`}`), adaptCounts)
 		if err == nil || !strings.Contains(err.Error(), "unsupported x-busbar-count-scale") {
 			t.Fatalf("scale %s: %v", scale, err)
 		}
@@ -74,26 +74,26 @@ func TestDeriveCountSchemaRejectsUnknownScale(t *testing.T) {
 }
 
 func TestDeriveCountSchemaRejectsNonnumericWireType(t *testing.T) {
-	if _, err := deriveSchema([]byte(`{"type":"string","x-busbar-count-scale":6}`)); err == nil {
+	if _, err := deriveSchemaWith([]byte(`{"type":"string","x-busbar-count-scale":6}`), adaptCounts); err == nil {
 		t.Fatal("Count annotation must not change the numeric wire contract")
 	}
 }
 
 func TestDeriveCountSchemaRejectsInvalidJSON(t *testing.T) {
 	for _, input := range []string{`{`, `{} {}`, `{} garbage`} {
-		if _, err := deriveSchema([]byte(input)); err == nil {
+		if _, err := deriveSchemaWith([]byte(input), adaptCounts); err == nil {
 			t.Fatalf("accepted invalid document %q", input)
 		}
 	}
 }
 
 func TestDeriveCountSchemaPreservesTrailingJSONErrors(t *testing.T) {
-	_, err := deriveSchema([]byte(`{} garbage`))
+	_, err := deriveSchemaWith([]byte(`{} garbage`), adaptCounts)
 	var syntax *json.SyntaxError
 	if !errors.As(err, &syntax) {
 		t.Fatalf("expected trailing syntax error, got %v", err)
 	}
-	_, err = deriveSchema([]byte(`{} {`))
+	_, err = deriveSchemaWith([]byte(`{} {`), adaptCounts)
 	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("expected truncated trailing document error, got %v", err)
 	}
@@ -102,7 +102,7 @@ func TestDeriveCountSchemaPreservesTrailingJSONErrors(t *testing.T) {
 func TestDeriveCountSchemaExactNumberMetadata(t *testing.T) {
 	input := []byte(`{"properties":{"unsigned":{"type":"integer","x-busbar-exact-number":{"bits":64,"signed":false}},"nullable":{"type":["integer","null"],"format":"uint","x-busbar-exact-number":{"integer_format":"uint"}},"signed":{"type":"integer","x-busbar-exact-number":{"integer_format":"int64"}},"count":{"anyOf":[{"type":"string"},{"type":"number"}],"x-busbar-exact-number":{"mantissa_bits":128,"signed":true,"scale":6}},"ratio":{"type":"number"}}}`)
 	original := bytes.Clone(input)
-	derived, err := deriveSchema(input)
+	derived, err := deriveSchemaWith(input, adaptCounts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestDeriveCountSchemaExactNumberMetadata(t *testing.T) {
 	if len(branches) != 2 || branches[0].Type != "string" || branches[0].GoType != "" || branches[1].Type != "number" || branches[1].GoType != "json.Number" {
 		t.Fatalf("Count string/numeric representations changed or remained lossy: %+v", branches)
 	}
-	repeated, err := deriveSchema(derived)
+	repeated, err := deriveSchemaWith(derived, adaptCounts)
 	if err != nil || !bytes.Equal(repeated, derived) {
 		t.Fatalf("exact-number mappings are not idempotent: %v", err)
 	}
@@ -146,7 +146,7 @@ func TestDeriveCountSchemaRejectsExactNumberMetadataMismatch(t *testing.T) {
 		`{"type":"number","x-busbar-exact-number":"invalid"}`,
 		`{"type":["integer","string"],"x-busbar-exact-number":{"integer_format":"uint64"}}`,
 	} {
-		if _, err := deriveSchema([]byte(input)); err == nil {
+		if _, err := deriveSchemaWith([]byte(input), adaptCounts); err == nil {
 			t.Errorf("accepted unsupported or mismatched exact-number metadata: %s", input)
 		}
 	}
@@ -277,9 +277,22 @@ func TestDeriveSchemaMapsUnsignedParameters(t *testing.T) {
 		"/api/v1/admin/config/versions/{v}":{"get":{"parameters":[
 			{"in":"path","name":"v","schema":{"type":"integer"}}
 		]}},
+		"/api/v1/admin/records":{"get":{"parameters":[
+			{"in":"query","name":"from_ms","schema":{"type":"integer"}},
+			{"in":"query","name":"to_ms","schema":{"type":"integer"}}
+		]}},
+		"/api/v1/admin/records/stream":{"get":{"parameters":[
+			{"in":"query","name":"from_ms","schema":{"type":"integer"}},
+			{"in":"query","name":"to_ms","schema":{"type":"integer"}}
+		]}},
+		"` + instanceViewPath + `":{"get":{"parameters":[
+			{"in":"query","name":"from_ms","schema":{"type":"integer"}},
+			{"in":"query","name":"to_ms","schema":{"type":"integer"}},
+			{"in":"query","name":"step_s","schema":{"type":"integer"}}
+		]}},
 		"/other":{"get":{"parameters":[{"in":"query","name":"from","schema":{"type":"integer"}}]}}
 	}}`
-	data, err := deriveSchema([]byte(input))
+	data, err := deriveSchemaWith([]byte(input), annotateUnsignedParameters)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -305,6 +318,9 @@ func TestDeriveSchemaMapsUnsignedParameters(t *testing.T) {
 		"/api/v1/admin/audit/range":         {"from": uint64Schema, "to": uint64Schema, "limit": {}},
 		"/api/v1/admin/config/diff":         {"from": uint64Schema, "to": uint64Schema},
 		"/api/v1/admin/config/versions/{v}": {"v": uint64Schema},
+		"/api/v1/admin/records":             {"from_ms": uint64Schema, "to_ms": uint64Schema},
+		"/api/v1/admin/records/stream":      {"from_ms": uint64Schema, "to_ms": uint64Schema},
+		instanceViewPath:                    {"from_ms": uint64Schema, "to_ms": uint64Schema, "step_s": uint64Schema},
 		"/other":                            {"from": {}},
 	}
 	if len(derived.Paths) != len(expected) {
@@ -328,5 +344,26 @@ func TestDeriveSchemaMapsUnsignedParameters(t *testing.T) {
 		if len(parameters) != 0 {
 			t.Fatalf("%s: missing parameters %v", path, parameters)
 		}
+	}
+}
+
+func TestDeriveSchemaRejectsMissingNumericOverrides(t *testing.T) {
+	input := readCanonicalSchema(t)
+	for _, tc := range []struct {
+		name, old, replacement, wantError string
+	}{
+		{"parameter path", `"/api/v1/admin/audit/range":`, `"/renamed-audit-range":`, `missing query parameter "from"`},
+		{"model path", `"MetricSample":`, `"RenamedMetricSample":`, "/components/schemas/MetricSample/properties/value"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			modified := bytes.Replace(input, []byte(tc.old), []byte(tc.replacement), 1)
+			if bytes.Equal(modified, input) {
+				t.Fatal("canonical fixture is missing the target")
+			}
+			output, err := deriveSchema(modified)
+			if output != nil || err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("expected missing target error containing %q, got %v", tc.wantError, err)
+			}
+		})
 	}
 }

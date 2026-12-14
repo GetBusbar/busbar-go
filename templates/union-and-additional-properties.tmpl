@@ -9,10 +9,13 @@
 
 // Override default JSON handling for {{.TypeName}} to handle AdditionalProperties and union
 func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
-    err := a.union.UnmarshalJSON(b)
+    staged := *a
+    var union json.RawMessage
+    err := union.UnmarshalJSON(b)
     if err != nil {
         return err
     }
+    staged.union = union
     object := make(map[string]json.RawMessage)
 	err = json.Unmarshal(b, &object)
 	if err != nil {
@@ -20,7 +23,7 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
 	}
 {{range .Schema.Properties}}
     if raw, found := object["{{.JsonFieldName}}"]; found {
-        err = json.Unmarshal(raw, &a.{{.GoFieldName}})
+        err = decodeReplacementField(raw, &staged.{{.GoFieldName}})
         if err != nil {
             return fmt.Errorf("error reading '{{.JsonFieldName}}': %w", err)
         }
@@ -28,7 +31,7 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
     }
 {{end}}
     if len(object) != 0 {
-        a.AdditionalProperties = make(map[string]busbarAdditionalPropertyValue)
+        staged.AdditionalProperties = make(map[string]busbarAdditionalPropertyValue)
         for _, fieldName := range sortedRawObjectKeys(object) {
             fieldBuf := object[fieldName]
             var fieldVal busbarAdditionalPropertyValue
@@ -36,9 +39,10 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
             if err != nil {
                 return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
             }
-            a.AdditionalProperties[fieldName] = fieldVal
+            staged.AdditionalProperties[fieldName] = fieldVal
         }
     }
+    *a = staged
 	return nil
 }
 
@@ -65,6 +69,12 @@ func (a {{.TypeName}}) MarshalJSON() ([]byte, error) {
 {{if .RequiresNilCheck}} }{{end}}
 {{end}}
     for fieldName, field := range a.AdditionalProperties {
+        {{- if .Schema.Properties}}
+        switch fieldName {
+        case {{range $i, $prop := .Schema.Properties}}{{if $i}}, {{end}}{{.JsonFieldName | toGoString}}{{end}}:
+            return nil, fmt.Errorf("additional property %q conflicts with a declared field", fieldName)
+        }
+        {{- end}}
 		object[fieldName], err = json.Marshal(field)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)

@@ -266,8 +266,8 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
     {{- /* Bind declared response headers into the typed Headers<StatusCode>
     fields. Binding is lenient: an absent header (even a required one) leaves
     the field at its zero value rather than failing the parse, mirroring the
-    body unmarshal's tolerance of spec-violating servers. A present header
-    that fails to bind to its declared type is an error. */ -}}
+    body unmarshal's tolerance of spec-violating servers. Only required
+    headers propagate binding errors. */ -}}
     {{$headerResponses := responsesWithHeaders .Responses}}
     {{- if $headerResponses}}
     switch {
@@ -277,16 +277,19 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
         {{- range .Headers}}
         if values := rsp.Header.Values({{.Name | toGoString}}); len(values) > 0 {
             var value {{.Schema.TypeDecl}}
-            if err := runtime.BindStyledParameterWithOptions("simple", {{.Name | toGoString}}, values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: {{.Required}}, Type: "{{.SchemaType}}", Format: "{{.SchemaFormat}}"}); err != nil {
+            if err := runtime.BindStyledParameterWithOptions("simple", {{.Name | toGoString}}, {{if eq .SchemaType "string"}}strings.Join(values, ", "){{else}}values[0]{{end}}, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: {{.Required}}, Type: "{{.SchemaType}}", Format: "{{.SchemaFormat}}"}); err == nil {
+                {{- if .IsNullable}}
+                headers.{{.GoName}}.Set(value)
+                {{- else if .IsOptional}}
+                headers.{{.GoName}} = &value
+                {{- else}}
+                headers.{{.GoName}} = value
+                {{- end}}
+            {{- if .Required}}
+            } else {
                 return nil, err
-            }
-            {{- if .IsNullable}}
-            headers.{{.GoName}}.Set(value)
-            {{- else if .IsOptional}}
-            headers.{{.GoName}} = &value
-            {{- else}}
-            headers.{{.GoName}} = value
             {{- end}}
+            }
         }
         {{- end}}
         response.Headers{{.StatusCode | ucFirst}} = &headers

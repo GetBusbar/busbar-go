@@ -69,7 +69,7 @@ func TestWindowsSubprocessCancellation(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("subprocess did not return after cancellation")
 	}
-	if status, err := syscall.WaitForSingleObject(descendant, 1000); err != nil || status != syscall.WAIT_OBJECT_0 {
+	if status, err := syscall.WaitForSingleObject(descendant, 0); err != nil || status != syscall.WAIT_OBJECT_0 {
 		t.Fatalf("descendant still running: wait status %d (%v)", status, err)
 	}
 }

@@ -71,3 +71,38 @@ func TestGeneratedResponseMediaBranchSelection(t *testing.T) {
 		})
 	}
 }
+
+func TestResponseHeaderBinding(t *testing.T) {
+	reply, err := ParseGetAuditResponse(&http.Response{
+		StatusCode: http.StatusUnauthorized,
+		Header: http.Header{
+			"Content-Type":     {"application/json"},
+			"Www-Authenticate": {`Bearer realm="audit"`, `Basic realm="audit"`},
+			"Cache-Control":    {"no-store", "private"},
+		},
+		Body: io.NopCloser(strings.NewReader(`{}`)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if headers := reply.Headers401; headers == nil || headers.WWWAuthenticate == nil ||
+		*headers.WWWAuthenticate != `Bearer realm="audit", Basic realm="audit"` ||
+		headers.CacheControl == nil || *headers.CacheControl != "no-store, private" {
+		t.Fatalf("unexpected authentication or cache headers: %+v", headers)
+	}
+
+	reply, err = ParseGetAuditResponse(&http.Response{
+		StatusCode: http.StatusServiceUnavailable,
+		Header: http.Header{
+			"Content-Type": {"application/json"},
+			"Retry-After":  {"Wed, 21 Oct 2026 07:28:00 GMT"},
+		},
+		Body: io.NopCloser(strings.NewReader(`{}`)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.JSON503 == nil || reply.Headers503 == nil || reply.Headers503.RetryAfter != nil {
+		t.Fatalf("expected parsed 503 body and unset integer Retry-After, got %+v", reply)
+	}
+}

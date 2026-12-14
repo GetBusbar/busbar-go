@@ -2,6 +2,7 @@ package busbar
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -531,4 +532,56 @@ func TestLedgerRateHistoryPreservesExactDecimalStrings(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireUnionJSON(t, rate, body)
+}
+
+func TestConfigSettingsMergeInstanceEdit(t *testing.T) {
+	const target = `"id":"routing","kind":"plane","target_revision":"7"`
+	wrap := func(target, edit string) string {
+		return `{"instance_edit":{"edit":` + edit + `,` + target + `}}`
+	}
+	for _, tc := range []struct {
+		name, initial, update, want string
+	}{
+		{"replace whole value", `{"set":{"key":{"old":true},"keep":9007199254740993}}`, `{"set":{"key":{"new":true}}}`, `{"set":{"keep":9007199254740993,"key":{"new":true}}}`},
+		{"remove supersedes set", `{"set":{"key":true}}`, `{"remove":["key"]}`, `{"remove":["key"]}`},
+		{"set supersedes remove", `{"remove":["key","other"]}`, `{"set":{"key":null}}`, `{"remove":["other"],"set":{"key":null}}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var body PutConfigSettingsJSONBody
+			if err := json.Unmarshal([]byte(wrap(target, tc.initial)), &body); err != nil {
+				t.Fatal(err)
+			}
+			var patch PutConfigSettingsJSONBody2
+			if err := unmarshalJSONExact([]byte(wrap(target, tc.update)), &patch); err != nil {
+				t.Fatal(err)
+			}
+			if err := body.MergePutConfigSettingsJSONBody2(patch); err != nil {
+				t.Fatal(err)
+			}
+			requireUnionJSON(t, body, wrap(target, tc.want))
+		})
+	}
+
+	for _, tc := range []struct{ field, before, after string }{
+		{"kind", "plane", "hook"},
+		{"id", "routing", "other"},
+		{"target_revision", "7", "8"},
+	} {
+		t.Run("reject different "+tc.field, func(t *testing.T) {
+			initial := wrap(target, `{"set":{"key":true}}`)
+			var body PutConfigSettingsJSONBody
+			if err := json.Unmarshal([]byte(initial), &body); err != nil {
+				t.Fatal(err)
+			}
+			otherTarget := strings.Replace(target, strconv.Quote(tc.before), strconv.Quote(tc.after), 1)
+			var patch PutConfigSettingsJSONBody2
+			if err := json.Unmarshal([]byte(wrap(otherTarget, `{"remove":["key"]}`)), &patch); err != nil {
+				t.Fatal(err)
+			}
+			if err := body.MergePutConfigSettingsJSONBody2(patch); err == nil || !strings.Contains(err.Error(), tc.field) {
+				t.Fatalf("expected mismatched %s error, got %v", tc.field, err)
+			}
+			requireUnionJSON(t, body, initial)
+		})
+	}
 }

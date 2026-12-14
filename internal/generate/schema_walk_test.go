@@ -9,7 +9,7 @@ import (
 
 func TestSchemaWalkPreservesLiteralData(t *testing.T) {
 	input := []byte(`{"openapi":"3.1.0","components":{"schemas":{"Object":{"properties":{"enum":{"type":"number","x-busbar-count-scale":6}},"example":{"type":"number","x-busbar-count-scale":7},"default":{"enum":["a"]},"x-extra":{"const":"x"}}}},"info":{"const":"literal"}}`)
-	output, err := deriveSchema(input)
+	output, err := deriveSchemaWith(input, adaptCounts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestSchemaWalkOpenAPIPositions(t *testing.T) {
 	operation["callbacks"] = map[string]any{"event": map[string]any{"{$request.body#/url}": map[string]any{"get": map[string]any{"responses": map[string]any{"200": media}}}}}
 	doc := map[string]any{"openapi": "3.1.0", "paths": map[string]any{"/a": path}, "webhooks": map[string]any{"event": path}, "components": map[string]any{"schemas": map[string]any{"A": schema}, "parameters": map[string]any{"A": parameter}, "headers": map[string]any{"A": parameter}, "requestBodies": map[string]any{"A": media}, "responses": map[string]any{"x-template": media}, "callbacks": map[string]any{"A": map[string]any{"event": path}}, "pathItems": map[string]any{"A": path}}}
 	input, _ := json.Marshal(doc)
-	output, err := deriveSchema(input)
+	output, err := deriveSchemaWith(input, adaptCounts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestSchemaWalkNullableAndOneOfCounts(t *testing.T) {
 		`{"type":["number","null"],"x-busbar-count-scale":6}`,
 		`{"oneOf":[{"type":"string"},{"type":["number","null"]}],"x-busbar-exact-number":{"mantissa_bits":128,"scale":6,"signed":true}}`,
 	} {
-		output, err := deriveSchema([]byte(input))
+		output, err := deriveSchemaWith([]byte(input), adaptCounts)
 		if err != nil || !bytes.Contains(output, []byte(`"x-go-type":"json.Number"`)) {
 			t.Fatalf("%s: %s, %v", input, output, err)
 		}
@@ -67,7 +67,7 @@ func TestSchemaWalkNullableAndOneOfCounts(t *testing.T) {
 func TestSchemaWalkErrorPointer(t *testing.T) {
 	input := []byte(`{"components":{"schemas":{"a/b~c":{"properties":{"bad":{"type":"number","x-busbar-count-scale":7}}}}}}`)
 	original := bytes.Clone(input)
-	output, err := deriveSchema(input)
+	output, err := deriveSchemaWith(input, adaptCounts)
 	if err == nil || !strings.Contains(err.Error(), "/components/schemas/a~1b~0c/properties/bad") {
 		t.Fatalf("missing pointer: %v", err)
 	}
@@ -92,7 +92,7 @@ func TestSchemaWalkSchemaKeywords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	output, err := deriveSchema(input)
+	output, err := deriveSchemaWith(input, adaptCounts)
 	if err != nil {
 		t.Fatal(err)
 	}

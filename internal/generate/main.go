@@ -42,6 +42,9 @@ func generate() error {
 }
 
 func generateContext(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	input, err := os.ReadFile("openapi.json")
 	if err != nil {
 		return err
@@ -66,6 +69,21 @@ func generateContext(ctx context.Context) error {
 }
 
 func deriveSchema(input []byte) ([]byte, error) {
+	return deriveSchemaWith(input, func(schema any) error {
+		if err := annotateUnsignedParameters(schema); err != nil {
+			return err
+		}
+		if err := annotateNumericModels(schema); err != nil {
+			return err
+		}
+		adaptViewFilters(schema)
+		adaptKeyGrantMaps(schema)
+		adaptAuditEntry(schema)
+		return adaptCounts(schema)
+	})
+}
+
+func deriveSchemaWith(input []byte, adapt func(any) error) ([]byte, error) {
 	decoder := json.NewDecoder(bytes.NewReader(input))
 	// Schema bounds and examples must retain their exact decimal spelling too.
 	decoder.UseNumber()
@@ -80,11 +98,7 @@ func deriveSchema(input []byte) ([]byte, error) {
 	default:
 		return nil, fmt.Errorf("expected one OpenAPI JSON document: %w", err)
 	}
-	annotateUnsignedParameters(schema)
-	annotateNumericModels(schema)
-	adaptViewFilters(schema)
-	adaptKeyGrantMaps(schema)
-	if err := adaptCounts(schema); err != nil {
+	if err := adapt(schema); err != nil {
 		return nil, err
 	}
 	return json.Marshal(schema)
@@ -116,7 +130,7 @@ func protectedGeneratorInputs() ([]string, error) {
 
 const instanceViewPath = "/api/v1/admin/kinds/{kind}/instances/{id}/views/{view}"
 
-func annotateUnsignedParameters(document any) {
+func annotateUnsignedParameters(document any) error {
 	root, _ := document.(map[string]any)
 	paths, _ := root["paths"].(map[string]any)
 	for _, target := range []struct {
@@ -133,6 +147,7 @@ func annotateUnsignedParameters(document any) {
 		path, _ := paths[target.path].(map[string]any)
 		get, _ := path["get"].(map[string]any)
 		parameters, _ := get["parameters"].([]any)
+		found := make(map[string]bool, len(target.names))
 		for _, value := range parameters {
 			parameter, _ := value.(map[string]any)
 			name, _ := parameter["name"].(string)
@@ -140,11 +155,19 @@ func annotateUnsignedParameters(document any) {
 				continue
 			}
 			schema, _ := parameter["schema"].(map[string]any)
-			if schemaHasType(schema, "integer") {
-				setGoType(schema, "uint64")
+			if !schemaHasType(schema, "integer") {
+				return fmt.Errorf("GET %s %s parameter %q requires an integer schema for the uint64 override", target.path, target.location, name)
+			}
+			setGoType(schema, "uint64")
+			found[name] = true
+		}
+		for _, name := range target.names {
+			if !found[name] {
+				return fmt.Errorf("GET %s missing %s parameter %q for the uint64 override", target.path, target.location, name)
 			}
 		}
 	}
+	return nil
 }
 
 func adaptViewFilters(document any) {
@@ -164,7 +187,7 @@ func adaptViewFilters(document any) {
 	}
 }
 
-func annotateNumericModels(document any) {
+func annotateNumericModels(document any) error {
 	root, _ := document.(map[string]any)
 	components, _ := root["components"].(map[string]any)
 	schemas, _ := components["schemas"].(map[string]any)
@@ -187,8 +210,27 @@ func annotateNumericModels(document any) {
 		for _, key := range target.path {
 			schema, _ = schema[key].(map[string]any)
 		}
-		if schemaHasType(schema, target.wireType) {
-			setGoType(schema, target.goType)
+		if !schemaHasType(schema, target.wireType) {
+			return fmt.Errorf("/components/schemas/%s requires a %s schema for the %s override", strings.Join(target.path, "/"), target.wireType, target.goType)
+		}
+		setGoType(schema, target.goType)
+	}
+	return nil
+}
+
+// Preserve the scheme-4 fields named by the audit hash recipe.
+func adaptAuditEntry(document any) {
+	root, _ := document.(map[string]any)
+	components, _ := root["components"].(map[string]any)
+	schemas, _ := components["schemas"].(map[string]any)
+	entry, _ := schemas["AuditEntry"].(map[string]any)
+	properties, _ := entry["properties"].(map[string]any)
+	if properties == nil {
+		return
+	}
+	for _, name := range []string{"on_behalf_of", "before_digest", "after_digest"} {
+		if _, exists := properties[name]; !exists {
+			properties[name] = map[string]any{"type": []any{"string", "null"}}
 		}
 	}
 }
