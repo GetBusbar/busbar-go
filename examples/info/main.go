@@ -1,4 +1,4 @@
-// Command info calls GET /api/v1/admin/info and prints the TYPED version.
+// Command info calls GET /api/v1/admin/info and prints the Engine version and readiness.
 //
 //	go run ./examples/info
 package main
@@ -18,11 +18,11 @@ func main() {
 	endpoint := envOr("BUSBAR_ENDPOINT", "http://localhost:8081")
 	token := os.Getenv("BUSBAR_ADMIN_TOKEN")
 
-	// Send the admin credential as the `x-admin-token` header on every request.
+	// Send the admin credential as an Authorization bearer token on every request.
 	client, err := busbar.NewClientWithResponses(
 		endpoint,
 		busbar.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
-			req.Header.Set("x-admin-token", token)
+			req.Header.Set("Authorization", "Bearer "+token)
 			return nil
 		}),
 	)
@@ -43,11 +43,11 @@ func main() {
 		log.Fatal("HTTP 200 response did not include a JSON body")
 	}
 
-	// resp.JSON200 is *InfoView — TYPED. .Version is a string, .Topology is a struct.
+	// resp.JSON200 is *InfoView and exposes the Engine build and readiness.
 	info := resp.JSON200
-	fmt.Println("busbar version:", info.Version) // -> "1.6.0"
-	fmt.Println("pools:", info.Topology.Pools)
-	fmt.Println("config version:", info.ConfigVersion)
+	fmt.Println("busbar version:", info.Version)
+	fmt.Println("ready:", info.Readiness.Ready)
+	fmt.Println("config generation:", info.ConfigGeneration)
 }
 
 func envOr(k, def string) string {

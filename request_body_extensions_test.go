@@ -172,3 +172,38 @@ func TestAdditionalPropertiesCannotReplaceDeclaredFields(t *testing.T) {
 		}
 	}
 }
+
+func TestKeyViewNullableAdditionalProperties(t *testing.T) {
+	parsed, err := ParseGetKeysIdResponse(finalSchemaResponse(`{"allowed_pools":null,"allowed_models":[],"allowed_targets":["one"]}`))
+	if err != nil || parsed.JSON200 == nil {
+		t.Fatalf("decode key grants: %v", err)
+	}
+	key := parsed.JSON200
+	if value, found := key.Get("allowed_pools"); !found || value != nil {
+		t.Fatalf("null grant = %v, %v", value, found)
+	}
+	if _, found := key.Get("absent"); found {
+		t.Fatal("absent grant appeared in additional properties")
+	}
+	if value, found := key.Get("allowed_models"); !found || value == nil || *value == nil || len(*value) != 0 {
+		t.Fatalf("empty grant = %v, %v", value, found)
+	}
+	if value, found := key.Get("allowed_targets"); !found || value == nil || len(*value) != 1 || (*value)[0] != "one" {
+		t.Fatalf("populated grant = %v, %v", value, found)
+	}
+	key.Set("allowed_targets", &[]string{"two"})
+	key.Set("allowed_models", nil)
+	encoded, err := json.Marshal(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &fields); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"allowed_pools": "null", "allowed_models": "null", "allowed_targets": `["two"]`} {
+		if string(fields[name]) != want {
+			t.Errorf("%s = %s, want %s", name, fields[name], want)
+		}
+	}
+}

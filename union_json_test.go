@@ -162,25 +162,19 @@ func TestHookSettingsPatchMergeReplacesSetValues(t *testing.T) {
 	requireUnionJSON(t, patch, `{"edit":{"remove":["retired"],"set":{"array":[9007199254740993],"keep":18446744073709551615,"nil":null,"object":{"fresh":true},"scalar":false}}}`)
 }
 
-func TestExactAdjustmentDeltaMergeReplacesScalar(t *testing.T) {
-	var delta ExactAdjustReq_Delta_AdditionalProperties
-	const number = "18446744073709551615"
-	if err := delta.MergeExactAdjustReqDelta1(json.Number(number)); err != nil {
+func TestConfigSettingsUnionMergePreservesExactNumericTokens(t *testing.T) {
+	var body PutConfigSettingsJSONBody
+	var patch PutConfigSettingsJSONBody1
+	patch.DocumentPatch.Set = &map[string]any{"/count": json.Number("9007199254.740993")}
+	if err := body.MergePutConfigSettingsJSONBody1(patch); err != nil {
 		t.Fatal(err)
 	}
-	requireUnionJSON(t, delta, number)
-	if err := delta.FromExactAdjustReqDelta1(json.Number("invalid")); err == nil {
-		t.Fatal("expected invalid number error")
-	}
-	requireUnionJSON(t, delta, number)
-	if err := delta.MergeExactAdjustReqDelta0("2.5"); err != nil {
+	requireUnionJSON(t, body, `{"document_patch":{"set":{"/count":9007199254.740993}}}`)
+	(*patch.DocumentPatch.Set)["/count"] = "2.5"
+	if err := body.MergePutConfigSettingsJSONBody1(patch); err != nil {
 		t.Fatal(err)
 	}
-	requireUnionJSON(t, delta, `"2.5"`)
-	if err := delta.MergeExactAdjustReqDelta1(json.Number(number)); err != nil {
-		t.Fatal(err)
-	}
-	requireUnionJSON(t, delta, number)
+	requireUnionJSON(t, body, `{"document_patch":{"set":{"/count":"2.5"}}}`)
 }
 
 func TestAuditRecipeMergeChangesRootValue(t *testing.T) {
@@ -356,22 +350,8 @@ func TestAuditRecipeAccessorsRejectNull(t *testing.T) {
 }
 
 func TestModuleSettingsMergeUsesWireModes(t *testing.T) {
-	t.Run("Agents", func(t *testing.T) {
-		var patch PatchAgentsNameSettingsJSONBody
-		checkModuleSettingsMerge(t, &patch, patch.MergePatchAgentsNameSettingsJSONBody0, patch.MergePatchAgentsNameSettingsJSONBody1)
-	})
-	t.Run("Export", func(t *testing.T) {
-		var patch PatchExportNameSettingsJSONBody
-		checkModuleSettingsMerge(t, &patch, patch.MergePatchExportNameSettingsJSONBody0, patch.MergePatchExportNameSettingsJSONBody1)
-	})
-	t.Run("IdentityProviders", func(t *testing.T) {
-		var patch PatchIdentityProvidersNameSettingsJSONBody
-		checkModuleSettingsMerge(t, &patch, patch.MergePatchIdentityProvidersNameSettingsJSONBody0, patch.MergePatchIdentityProvidersNameSettingsJSONBody1)
-	})
-	t.Run("Tools", func(t *testing.T) {
-		var patch PatchToolsNameSettingsJSONBody
-		checkModuleSettingsMerge(t, &patch, patch.MergePatchToolsNameSettingsJSONBody0, patch.MergePatchToolsNameSettingsJSONBody1)
-	})
+	var patch PatchHooksNameSettingsJSONBody
+	checkModuleSettingsMerge(t, &patch, patch.MergePatchHooksNameSettingsJSONBody0, patch.MergePatchHooksNameSettingsJSONBody1)
 }
 
 func checkModuleSettingsMerge[Replacement, Edit any](t *testing.T, patch json.Unmarshaler, replace func(Replacement) error, edit func(Edit) error) {
@@ -471,12 +451,12 @@ func checkSettingsEditMerge[Edit any](t *testing.T, patch json.Unmarshaler, merg
 }
 
 func TestModuleSettingsProjectionIgnoresCaseDistinctKeys(t *testing.T) {
-	var patch PatchAgentsNameSettingsJSONBody
+	var patch PatchHooksNameSettingsJSONBody
 	const input = `{"Edit":"metadata","Settings":"extension","settings":{"threshold":9007199254740993}}`
 	if err := json.Unmarshal([]byte(input), &patch); err != nil {
 		t.Fatal(err)
 	}
-	arm, err := patch.AsPatchAgentsNameSettingsJSONBody0()
+	arm, err := patch.AsPatchHooksNameSettingsJSONBody0()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -522,6 +502,12 @@ func TestConfigSettingsMergeRejectsCrossMode(t *testing.T) {
 		{`{"document_patch":{},"listen":"127.0.0.1:8080"}`, func() error {
 			return body.MergePutConfigSettingsJSONBody1(PutConfigSettingsJSONBody1{})
 		}},
+		{`{"instance_edit":{"kind":"plane","id":"routing","target_revision":"7","edit":{}}}`, func() error {
+			return body.MergePutConfigSettingsJSONBody1(PutConfigSettingsJSONBody1{})
+		}},
+		{`{"document_patch":{}}`, func() error {
+			return body.MergePutConfigSettingsJSONBody2(PutConfigSettingsJSONBody2{})
+		}},
 		{`null`, func() error {
 			return body.MergePutConfigSettingsJSONBody1(PutConfigSettingsJSONBody1{})
 		}},
@@ -538,23 +524,11 @@ func TestConfigSettingsMergeRejectsCrossMode(t *testing.T) {
 	}
 }
 
-func TestPluginRateCardUnionSupportsUint64AndDecimalString(t *testing.T) {
-	var rate PutConfigSettingsJSONBody_0_PluginRateCards_AdditionalProperties
-	for _, number := range []uint64{2147483648, 18446744073709551615} {
-		if err := rate.FromPutConfigSettingsJSONBody0PluginRateCards0(number); err != nil {
-			t.Fatal(err)
-		}
-		got, err := rate.AsPutConfigSettingsJSONBody0PluginRateCards0()
-		if err != nil || got != number {
-			t.Fatalf("integer rate = %v, %v, want %d", got, err, number)
-		}
-	}
-	if err := rate.MergePutConfigSettingsJSONBody0PluginRateCards1("2147483648.125"); err != nil {
+func TestLedgerRateHistoryPreservesExactDecimalStrings(t *testing.T) {
+	const body = `{"class":"input","micro_per_unit":"18446744073709551615","nanos_per_unit":"18446744073709551615000.125"}`
+	var rate RateHistoryRate
+	if err := json.Unmarshal([]byte(body), &rate); err != nil {
 		t.Fatal(err)
 	}
-	requireUnionJSON(t, rate, `"2147483648.125"`)
-	got, err := rate.AsPutConfigSettingsJSONBody0PluginRateCards1()
-	if err != nil || got != "2147483648.125" {
-		t.Fatalf("decimal rate = %q, %v", got, err)
-	}
+	requireUnionJSON(t, rate, body)
 }

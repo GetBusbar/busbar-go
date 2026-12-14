@@ -15,6 +15,15 @@ func marshalOwnedRawJSON(raw json.RawMessage) ([]byte, error) {
 	return slices.Clone(raw).MarshalJSON()
 }
 
+func sortedRawObjectKeys(object map[string]json.RawMessage) []string {
+	keys := make([]string, 0, len(object))
+	for k := range object {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
 func setUnionJSON(dst *json.RawMessage, value any, stamp string) error {
 	encoded, err := marshalUnionJSON(value, stamp)
 	if err == nil {
@@ -116,7 +125,15 @@ func mergeUnionValue(base, patch any) any {
 	return patch
 }
 
-func mergeConfigSettingsUnion(dst *json.RawMessage, value any, documentMode bool) error {
+type configSettingsMode string
+
+const (
+	configSettingsRoot     configSettingsMode = "root"
+	configSettingsDocument configSettingsMode = "document"
+	configSettingsInstance configSettingsMode = "instance"
+)
+
+func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettingsMode) error {
 	base := make(map[string]any)
 	if *dst != nil {
 		var err error
@@ -125,21 +142,17 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, documentMode bool
 			return err
 		}
 	}
-	hasDocumentKey := false
-	hasRootKey := false
 	for key := range base {
+		keyMode := configSettingsRoot
 		switch key {
 		case "document_patch", "providers_patch", "reset_document_paths", "reset_providers_paths":
-			hasDocumentKey = true
-		default:
-			hasRootKey = true
+			keyMode = configSettingsDocument
+		case "instance_edit":
+			keyMode = configSettingsInstance
 		}
-	}
-	if documentMode && hasRootKey {
-		return fmt.Errorf("cannot merge config settings across modes; use FromPutConfigSettingsJSONBody1 to switch modes")
-	}
-	if !documentMode && hasDocumentKey {
-		return fmt.Errorf("cannot merge config settings across modes; use FromPutConfigSettingsJSONBody0 to switch modes")
+		if mode != keyMode {
+			return fmt.Errorf("cannot merge %s config settings into %s settings; use From to switch modes", mode, keyMode)
+		}
 	}
 
 	encoded, err := json.Marshal(value)

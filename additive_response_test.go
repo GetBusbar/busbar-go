@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -48,44 +47,42 @@ func assertAdditiveRequestJSON(t *testing.T, body io.Reader, want map[string]int
 	}
 }
 
-func TestTelemetryExactStringsAndErrors(t *testing.T) {
-	const body = `{"process_boot_nonce":"0123456789abcdef0123456789abcdef","uptime_since_start_ms":"9007199254740993","captured_at_unix_ms":"1793836800123","upper_bounds_ms":[1,5,10,25,50,100,250,500,1000,2500,5000,10000,30000,60000,120000,null],"identities":[{"plane":"llm","phase":"LlmProducerDrive","pool":"default","ingress_protocol":"openai","count":"9007199254740993","errors":"1","client_errors":"2","sum_us":"18446744073709551615","bins":["0","0","0","0","0","0","9007199254740993","0","0","0","0","0","0","0","0","0"]}],"omitted_identities":"0","truncated":false,"dropped":{"invalid_duration":"0","integer_overflow":"0","series_capacity":"0","boot_nonce_unavailable":"0","histogram_capacity":"0","unregistered_labels":"0"}}`
-	response := func(status int, body string) *http.Response {
-		return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(body))}
-	}
-	parsed, err := ParseGetTelemetryResponse(response(200, body))
+func TestKeyReadbackExactStringsAndErrors(t *testing.T) {
+	const body = `{"rotation":{"generation":"9007199254740993","count":"18446744073709551615","rotated_at":null},"allowed_pools":null}`
+	parsed, err := ParseGetKeysIdResponse(finalSchemaResponse(body))
 	if err != nil || parsed.JSON200 == nil {
-		t.Fatalf("telemetry decode: %v", err)
+		t.Fatalf("key readback: %v", err)
 	}
 	encoded, err := json.Marshal(parsed.JSON200)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(additiveJSON(t, encoded), additiveJSON(t, []byte(body))) {
-		t.Fatalf("telemetry strings or nullable bounds changed: %s", encoded)
-	}
-	for _, status := range []int{401, 503} {
-		code := "unavailable"
-		if status == 401 {
-			code = "unauthorized"
+	before, after := additiveJSON(t, []byte(body)), additiveJSON(t, encoded)
+	for _, field := range []string{"rotation", "allowed_pools"} {
+		if value, present := after[field]; !present || !reflect.DeepEqual(value, before[field]) {
+			t.Fatalf("key readback lost %s: %s", field, encoded)
 		}
-		parsed, err := ParseGetTelemetryResponse(response(status, `{"error":{"code":"`+code+`","message":"collection unavailable"}}`))
+	}
+
+	for status, code := range map[int]string{401: "unauthorized", 503: "unavailable"} {
+		response := finalSchemaResponse(`{"error":{"code":"` + code + `","message":"key readback unavailable"}}`)
+		response.StatusCode = status
+		parsed, err := ParseGetKeysIdResponse(response)
 		if err != nil {
 			t.Fatal(err)
 		}
-		var envelope *Error
+		envelope := parsed.JSON503
 		if status == 401 {
 			envelope = parsed.JSON401
-		} else {
-			envelope = parsed.JSON503
 		}
-		if envelope == nil || string(envelope.Error.Code) != code || envelope.Error.Message != "collection unavailable" || parsed.StatusCode() != status {
-			t.Fatalf("telemetry error lost its typed envelope: %+v", parsed)
+		if envelope == nil || envelope.Error.Code != code || envelope.Error.Message != "key readback unavailable" || parsed.StatusCode() != status {
+			t.Fatalf("key readback error lost its typed envelope: %+v", parsed)
 		}
 	}
 }
 
 func TestConfigSettingsModesPreserveWireAndResponses(t *testing.T) {
+	const configETag = `"dep_0123456789abcdef0123456789abcdef.7"`
 	cases := []struct{ name, request, response string }{
 		{"legacy", `{"limits":{"request_body_max_bytes":5000123}}`, `{"applied":true,"config_version":8,"settings":{"limits":{"request_body_max_bytes":5000123}},"reload_to_apply":[]}`},
 		{"document", `{"document_patch":{"set":{"/limits/request_body_max_bytes":5000123,"/rate_card/llm/input":0.125,"/tls":null},"remove":["/providers/retired"]},"providers_patch":{"set":{"/example/base_url":"https://api.example.com"}},"reset_document_paths":["/limits"],"reset_providers_paths":["/example"]}`, `{"applied":true,"persisted":true,"config_version":9,"configuration":{"config_version":9,"state":"restart_pending","source":"installed_generation","config_locked":false,"values":{"limits":{"request_body_max_bytes":5000123}},"reload_to_apply":["listen"]},"reload_to_apply":["listen"]}`},
@@ -94,7 +91,7 @@ func TestConfigSettingsModesPreserveWireAndResponses(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			wantRequest := additiveJSON(t, []byte(tc.request))
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method != "PUT" || r.URL.Path != "/api/v1/admin/config/settings" || r.Header.Get("If-Match") != `"7"` {
+				if r.Method != "PUT" || r.URL.Path != "/api/v1/admin/config/settings" || r.Header.Get("If-Match") != configETag {
 					t.Errorf("unexpected config request: %s %s %s", r.Method, r.URL.Path, r.Header.Get("If-Match"))
 				}
 				assertAdditiveRequestJSON(t, r.Body, wantRequest)
@@ -110,7 +107,7 @@ func TestConfigSettingsModesPreserveWireAndResponses(t *testing.T) {
 			if err := json.Unmarshal([]byte(tc.request), &body); err != nil {
 				t.Fatal(err)
 			}
-			etag := `"7"`
+			etag := configETag
 			got, err := client.PutConfigSettingsWithResponse(context.Background(), &PutConfigSettingsParams{IfMatch: &etag}, body)
 			if err != nil || got.JSON200 == nil {
 				t.Fatalf("config union response: %v", err)
@@ -150,13 +147,13 @@ func TestTrustExpectedDigestAndConflict(t *testing.T) {
 			}
 			var envelope *Error
 			if operation == "approve" {
-				result, err := client.PostTrustApproveWithResponse(context.Background(), body)
+				result, err := client.PostTrustApproveWithResponse(context.Background(), nil, body)
 				if err != nil {
 					t.Fatal(err)
 				}
 				envelope = result.JSON409
 			} else {
-				result, err := client.PostTrustRevokeWithResponse(context.Background(), body)
+				result, err := client.PostTrustRevokeWithResponse(context.Background(), nil, body)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -172,17 +169,17 @@ func TestTrustExpectedDigestAndConflict(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, present := additiveJSON(t, encoded)["expected_digest"]; present {
-		t.Fatalf("omitted digest sent as null: %s", encoded)
+	if value, present := additiveJSON(t, encoded)["expected_digest"]; !present || value != nil {
+		t.Fatalf("missing explicit null reviewed digest: %s", encoded)
 	}
 }
 
-func TestNamedSettingsEditAndSafeReadback(t *testing.T) {
+func TestHookSettingsEditAndSafeReadback(t *testing.T) {
 	const bodyText = `{"edit":{"set":{"endpoint":"https://collector.example","optional":null},"remove":["obsolete"]}}`
-	const responseText = `{"name":"metrics","module":"prometheus","settings_keys":["endpoint","optional","secret"],"configuration":{"config_version":9,"source":"installed_configuration","state":"configured","settings_public":{"endpoint":"https://collector.example"}}}`
+	const responseText = `{"name":"metrics","settings_keys":["endpoint","optional","secret"]}`
 	wantRequest := additiveJSON(t, []byte(bodyText))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "PATCH" || r.URL.Path != "/api/v1/admin/export/metrics/settings" {
+		if r.Method != "PATCH" || r.URL.Path != "/api/v1/admin/hooks/metrics/settings" {
 			t.Errorf("wrong named edit endpoint")
 		}
 		assertAdditiveRequestJSON(t, r.Body, wantRequest)
@@ -194,11 +191,11 @@ func TestNamedSettingsEditAndSafeReadback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var body PatchExportNameSettingsJSONRequestBody
+	var body PatchHooksNameSettingsJSONRequestBody
 	if err := json.Unmarshal([]byte(bodyText), &body); err != nil {
 		t.Fatal(err)
 	}
-	result, err := client.PatchExportNameSettingsWithResponse(context.Background(), "metrics", nil, body)
+	result, err := client.PatchHooksNameSettingsWithResponse(context.Background(), "metrics", nil, body)
 	if err != nil || result.JSON200 == nil {
 		t.Fatalf("named response: %v", err)
 	}
@@ -206,7 +203,7 @@ func TestNamedSettingsEditAndSafeReadback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(additiveJSON(t, encoded)["configuration"], additiveJSON(t, []byte(responseText))["configuration"]) {
-		t.Fatalf("configured public settings lost: %s", encoded)
+	if !reflect.DeepEqual(additiveJSON(t, encoded)["settings_keys"], additiveJSON(t, []byte(responseText))["settings_keys"]) {
+		t.Fatalf("redacted settings keys lost: %s", encoded)
 	}
 }

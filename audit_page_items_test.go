@@ -40,7 +40,7 @@ func TestAuditPageDropsSupersededItems(t *testing.T) {
 	if err := unmarshalAuditPage([]byte(body), &page); err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Items) != 1 || page.Items[0] != (AuditEntry{Action: "new", Scheme: 1}) {
+	if len(page.Items) != 1 || !reflect.DeepEqual(page.Items[0], AuditEntry{Action: "new", Scheme: 1}) {
 		t.Fatalf("unexpected entries: %+v", page.Items)
 	}
 	// Keep the original backing store observable, even if the decoder clips
@@ -104,7 +104,7 @@ func TestAuditEntryDirectJSONDefaultsScheme(t *testing.T) {
 		t.Fatalf("UnmarshalAuditEntry legacy entry: %v", err)
 	}
 	want := AuditEntry{Action: "legacy", Seq: 7, Scheme: 1}
-	if entry != want {
+	if !reflect.DeepEqual(entry, want) {
 		t.Fatalf("got %+v, want %+v", entry, want)
 	}
 
@@ -122,7 +122,7 @@ func TestAuditEntryDirectJSONDefaultsScheme(t *testing.T) {
 		if err := UnmarshalAuditEntry([]byte(bad), &got); err == nil {
 			t.Fatalf("expected error for %s, got %+v", bad, got)
 		}
-		if got != preserved {
+		if !reflect.DeepEqual(got, preserved) {
 			t.Fatalf("failed UnmarshalAuditEntry of %s mutated entry: %+v", bad, got)
 		}
 	}
@@ -132,4 +132,17 @@ func TestAuditEntryDirectJSONDefaultsScheme(t *testing.T) {
 	if err := UnmarshalAuditPage([]byte(`{}`), nil); err == nil {
 		t.Fatal("expected error for nil page target")
 	}
+}
+
+func TestAuditPagePreservesExactEventData(t *testing.T) {
+	parsed, err := ParseGetAuditResponse(finalSchemaResponse(`{"items":[{"chain":"node_0000000000000001","scheme":4,"data":{"sequence":18446744073709551615,"delta":9007199254.740993}}]}`))
+	if err != nil || parsed.JSON200 == nil || len(parsed.JSON200.Items) != 1 {
+		t.Fatalf("decode audit page: %v", err)
+	}
+	entry := parsed.JSON200.Items[0]
+	if entry.Scheme != 4 || entry.Chain != "node_0000000000000001" {
+		t.Fatalf("unexpected sealed audit entry: %+v", entry)
+	}
+	requireExactGenericNumber(t, entry.Data["sequence"], "18446744073709551615")
+	requireExactGenericNumber(t, entry.Data["delta"], "9007199254.740993")
 }

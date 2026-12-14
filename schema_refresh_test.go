@@ -34,7 +34,7 @@ func TestRefreshedAuditHeadEndpoint(t *testing.T) {
 }
 
 func TestRefreshedTrustApproveRequest(t *testing.T) {
-	request, err := NewPostTrustApproveRequest("https://example.test/", TrustKeyReq{Key: "plane/counterparty/item"})
+	request, err := NewPostTrustApproveRequest("https://example.test/", nil, TrustKeyReq{Key: "plane/counterparty/item"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,20 +52,20 @@ func TestRefreshedTrustApproveRequest(t *testing.T) {
 }
 
 func TestNamedMutationResponsesPreserveRestartMetadata(t *testing.T) {
-	const body = `{"name":"events","module":"file","settings_keys":[],"reload_to_apply":["export:events"],"note":"restart required"}`
+	const body = `{"applied":true,"config_version":9,"reload_to_apply":["listen"],"note":"restart required"}`
 	for _, tc := range []struct {
 		name  string
 		parse func(*http.Response) (any, error)
 	}{
-		{"put", func(response *http.Response) (any, error) {
-			parsed, err := ParsePutExportNameResponse(response)
+		{"apply", func(response *http.Response) (any, error) {
+			parsed, err := ParsePostConfigApplyResponse(response)
 			if err != nil {
 				return nil, err
 			}
 			return parsed.JSON200, nil
 		}},
-		{"patch", func(response *http.Response) (any, error) {
-			parsed, err := ParsePatchExportNameSettingsResponse(response)
+		{"settings", func(response *http.Response) (any, error) {
+			parsed, err := ParsePutConfigSettingsResponse(response)
 			if err != nil {
 				return nil, err
 			}
@@ -92,7 +92,7 @@ func TestNamedMutationResponsesPreserveRestartMetadata(t *testing.T) {
 			if err := json.Unmarshal(encoded, &preserved); err != nil {
 				t.Fatal(err)
 			}
-			if len(preserved.ReloadToApply) != 1 || preserved.ReloadToApply[0] != "export:events" || preserved.Note != "restart required" {
+			if len(preserved.ReloadToApply) != 1 || preserved.ReloadToApply[0] != "listen" || preserved.Note != "restart required" {
 				t.Fatalf("typed mutation response lost restart metadata: %s", encoded)
 			}
 		})
