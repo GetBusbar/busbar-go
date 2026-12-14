@@ -52,6 +52,53 @@ func TestDefaultClientDoesNotForwardAuthenticationAcrossOrigins(t *testing.T) {
 	}
 }
 
+func TestRequestEditorReplacementBodyOnRedirect(t *testing.T) {
+	for _, status := range []int{http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+		for _, replay := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%d/replay=%t", status, replay), func(t *testing.T) {
+				const edited = `{"name":"edited"}`
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					body, err := io.ReadAll(r.Body)
+					if err != nil || string(body) != edited || r.Method != http.MethodPost {
+						t.Errorf("%s %s received body %q, err %v", r.Method, r.URL.Path, body, err)
+					}
+					if r.URL.Path == "/redirected" {
+						w.WriteHeader(http.StatusNoContent)
+						return
+					}
+					http.Redirect(w, r, "/redirected", status)
+				}))
+				defer server.Close()
+				client, err := NewClient(server.URL)
+				if err != nil {
+					t.Fatal(err)
+				}
+				response, err := client.PostGroups(context.Background(), nil, PostGroupsJSONRequestBody{}, func(_ context.Context, req *http.Request) error {
+					req.Body = io.NopCloser(strings.NewReader(edited))
+					req.ContentLength = int64(len(edited))
+					if replay {
+						req.GetBody = func() (io.ReadCloser, error) {
+							return io.NopCloser(strings.NewReader(edited)), nil
+						}
+					}
+					return nil
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer response.Body.Close()
+				want := status
+				if replay {
+					want = http.StatusNoContent
+				}
+				if response.StatusCode != want {
+					t.Errorf("status = %d, want %d", response.StatusCode, want)
+				}
+			})
+		}
+	}
+}
+
 func TestParseResponseRejectsOversizedBody(t *testing.T) {
 	body := &countingBody{remaining: (64 << 20) + 1}
 	response := &http.Response{StatusCode: 502, Header: make(http.Header), Body: body}
@@ -221,19 +268,22 @@ func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
 			if tt.contentType != "" {
 				header.Set("Content-Type", tt.contentType)
 			}
+			original := &http.Response{
+				StatusCode:    http.StatusOK,
+				Status:        "200 OK",
+				Header:        header,
+				Request:       request,
+				ContentLength: int64(len(tt.payload)),
+			}
 			body := &requestReuseBody{Reader: strings.NewReader(tt.payload), onClose: func() {
 				request.Method = tt.reusedMethod
 				header.Set("Content-Type", tt.reusedType)
 				header.Values("Cache-Control")[0] = "public"
 				header.Del("Cache-Control")
+				original.StatusCode = http.StatusUnauthorized
+				original.Status = "401 Unauthorized"
 			}}
-			original := &http.Response{
-				StatusCode:    http.StatusOK,
-				Header:        header,
-				Request:       request,
-				Body:          body,
-				ContentLength: int64(len(tt.payload)),
-			}
+			original.Body = body
 			response, err := ParseGetInfoResponse(original)
 			if body.closes != 1 {
 				t.Errorf("response body closed %d times, want once", body.closes)
@@ -244,6 +294,9 @@ func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
 			if response.HTTPResponse != original || (response.JSON200 != nil) != tt.wantJSON {
 				t.Fatalf("expected original metadata and JSON presence %t, got %+v", tt.wantJSON, response)
 			}
+			if response.StatusCode() != http.StatusOK || response.Status() != "200 OK" {
+				t.Errorf("typed status = %d %q, want 200 and %q", response.StatusCode(), response.Status(), "200 OK")
+			}
 			if got := response.ContentType(); got != tt.contentType {
 				t.Errorf("ContentType() = %q, want pre-close value %q", got, tt.contentType)
 			}
@@ -251,6 +304,23 @@ func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
 				t.Fatalf("expected pre-close Cache-Control, got %+v", response.Headers200)
 			}
 		})
+	}
+}
+
+func TestParseErrorKeepsStatusAfterClosingBody(t *testing.T) {
+	original := &http.Response{
+		StatusCode:    http.StatusOK,
+		Header:        http.Header{"Content-Type": {"application/json"}},
+		ContentLength: -1,
+	}
+	original.Body = &requestReuseBody{Reader: strings.NewReader("{"), onClose: func() {
+		original.StatusCode = http.StatusUnauthorized
+	}}
+	_, err := ParseGetInfoResponse(original)
+	var parse *ResponseParseError
+	var syntax *json.SyntaxError
+	if !errors.As(err, &parse) || !errors.As(err, &syntax) || parse.HTTPResponse != original || parse.Error() != "parse HTTP response (status 200)" {
+		t.Fatalf("expected a JSON parse error for the original response and status, got %v", err)
 	}
 }
 
@@ -460,6 +530,86 @@ type interfaceFieldRequestBody struct {
 type sliceFieldRequestBody struct {
 	io.ReadCloser
 	data []byte
+}
+
+func TestRequestEditorClosesDisplacedBodies(t *testing.T) {
+	doErr := errors.New("doer failed")
+	for _, tt := range []struct {
+		name      string
+		wrap      bool
+		remove    bool
+		closeInDo bool
+		doErr     error
+	}{
+		{name: "independent replacement", closeInDo: true},
+		{name: "wrapper", wrap: true, closeInDo: true},
+		{name: "custom doer skips close"},
+		{name: "custom doer returns error", wrap: true, doErr: doErr},
+		{name: "body removed", remove: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			original := &countingBody{remaining: 3}
+			replacement := &countingBody{remaining: 2}
+			doer := requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+				if tt.remove {
+					if req.Body != http.NoBody || original.closes != 1 {
+						t.Fatalf("removed body = %v, original close count = %d", req.Body, original.closes)
+					}
+				} else {
+					if original.closes != 0 {
+						t.Fatalf("original closed before the doer read the body")
+					}
+					want := "xx"
+					if tt.wrap {
+						want = "prefix:xxx"
+					}
+					body, err := io.ReadAll(req.Body)
+					if err != nil || string(body) != want {
+						t.Fatalf("body = %q, %v, want %q", body, err, want)
+					}
+					if tt.closeInDo {
+						if err := req.Body.Close(); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				if tt.doErr != nil {
+					return nil, tt.doErr
+				}
+				return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, nil
+			})
+			client, err := NewClient("https://example.test", WithHTTPClient(doer))
+			if err != nil {
+				t.Fatal(err)
+			}
+			rsp, err := client.PostGroupsWithBody(context.Background(), nil, "text/plain", original, func(_ context.Context, req *http.Request) error {
+				switch {
+				case tt.remove:
+					req.Body = http.NoBody
+				case tt.wrap:
+					req.Body = struct {
+						io.Reader
+						io.Closer
+					}{io.MultiReader(strings.NewReader("prefix:"), req.Body), req.Body}
+				default:
+					req.Body = replacement
+				}
+				return nil
+			})
+			if err != tt.doErr {
+				t.Fatalf("Do error = %v, want %v", err, tt.doErr)
+			}
+			if rsp != nil {
+				_ = rsp.Body.Close()
+			}
+			if original.closes != 1 {
+				t.Errorf("original closed %d times, want once", original.closes)
+			}
+			if !tt.wrap && !tt.remove && (replacement.remaining != 0 || replacement.closes != 1) {
+				t.Errorf("replacement has %d unread bytes and %d closes, want all bytes read and one close", replacement.remaining, replacement.closes)
+			}
+		})
+	}
 }
 
 func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {

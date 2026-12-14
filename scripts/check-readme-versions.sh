@@ -27,7 +27,7 @@ fi
 # Everything from `### History` to the next heading of level 1-3 may name older
 # versions: that is what a history section is for.
 awk -v spec="$spec_version" '
-	/^### History/ { history = 1; next }
+	/^### History[[:space:]]*$/ { history = 1; next }
 	/^(#|##|###) / { history = 0 }
 	history || index($0, "version-check: ignore") { next }
 	{
@@ -37,14 +37,14 @@ awk -v spec="$spec_version" '
 			sub(/^[^0-9]*/, "", tok)
 			sub(/[^0-9]*$/, "", tok)
 			if (tok != spec) {
-				printf "::error::README.md names busbar %s outside the History section, but this repo is generated from %s: %s\n", tok, spec, $0 > "/dev/stderr"
+				printf "::error::README.md names busbar %s outside the History section, but this repo is generated from %s: %s\n", tok, spec, $0
 				bad = 1
 			}
 			line = substr(line, RSTART + RLENGTH - 1)
 		}
 	}
 	END { exit bad }
-' "$root/README.md" || status=1
+' "$root/README.md" >&2 || status=1
 
 if [ "$status" -ne 0 ]; then
 	exit 1

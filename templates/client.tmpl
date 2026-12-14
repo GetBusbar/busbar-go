@@ -1,9 +1,13 @@
-// RequestEditorFn is the function signature for the RequestEditor callback function
+// RequestEditorFn modifies a request before it is sent. An editor may replace
+// req.Body or wrap the body it receives. The client closes displaced bodies
+// after use. To enable redirects that replay a replacement body, update
+// req.ContentLength and supply a new req.GetBody that opens the replacement.
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
 // Doer performs HTTP requests.
 //
-// The standard http.Client implements this interface.
+// The standard http.Client implements this interface. Custom doers must finish
+// using an editor-replaced request body before returning from Do.
 type HttpRequestDoer interface {
 	Do(req *http.Request) (*http.Response, error)
 }
@@ -135,10 +139,7 @@ type ClientInterface interface {
         return nil, err
     }
     requireContext(ctx)
-    if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-        return nil, err
-    }
-    return c.Client.Do(req)
+    return c.doWithEditors(ctx, req, reqEditors)
 }
 
 {{$deprecationComment := .DeprecationComment -}}
@@ -152,10 +153,7 @@ type ClientInterface interface {
         return nil, err
     }
     requireContext(ctx)
-    if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-        return nil, err
-    }
-    return c.Client.Do(req)
+    return c.doWithEditors(ctx, req, reqEditors)
 }
 {{end -}}{{/* if .IsSupported */}}
 {{end}}{{/* range .Bodies */}}
@@ -389,7 +387,20 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, cach
 
 {{end}}{{/* Range */}}
 
-func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
+func (c *{{ $clientTypeName }}) doWithEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*http.Response, error) {
+    cleanup, err := c.applyEditors(ctx, req, additionalEditors)
+    if err != nil {
+        return nil, err
+    }
+    // http.Client owns the body and may still be sending it when Do returns.
+    if _, standard := c.Client.(*http.Client); !standard && cleanup != nil {
+        defer cleanup.Close()
+    }
+    return c.Client.Do(req)
+}
+
+func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*editorTrackedBody, error) {
+    var displaced []*editorTrackedBody
     for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
         for i, edit := range editors {
             var tracked *editorTrackedBody
@@ -397,6 +408,8 @@ func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Requ
                 tracked = &editorTrackedBody{ReadCloser: req.Body}
                 req.Body = tracked
             }
+            before := req.Body // Always nil, http.NoBody, or a tracker.
+            getBody := getBodyPointer(req.GetBody)
             var err error
             if edit == nil {
                 err = fmt.Errorf("request editor at index %d is nil", i)
@@ -405,18 +418,35 @@ func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Requ
             }
             if err != nil {
                 // No doer will receive the request and close its body.
-                if req.Body != nil && req.Body != tracked {
+                if req.Body != nil && req.Body != before {
                     _ = req.Body.Close()
                 }
                 if tracked != nil {
                     _ = tracked.Close()
                 }
-                return err
+                _ = closeDisplacedBodies(displaced)
+                return nil, err
             }
-            if req.Body == tracked {
+            if req.Body != before {
+                if getBodyPointer(req.GetBody) == getBody {
+                    req.GetBody = nil
+                }
+                if tracked != nil {
+                    displaced = append(displaced, tracked)
+                }
+            } else if tracked != nil {
                 req.Body = tracked.ReadCloser
             }
         }
     }
-    return nil
+    if len(displaced) == 0 {
+        return nil, nil
+    }
+    if req.Body == nil || req.Body == http.NoBody {
+        _ = closeDisplacedBodies(displaced)
+        return nil, nil
+    }
+    cleanup := &editorTrackedBody{ReadCloser: editedRequestBody{req.Body, displaced}}
+    req.Body = cleanup
+    return cleanup, nil
 }

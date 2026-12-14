@@ -285,13 +285,32 @@ func effectivePort(endpoint *url.URL) string {
 type ResponseParseError struct {
 	HTTPResponse *http.Response
 	Err          error
+	statusCode   *int
 }
 
 func (e *ResponseParseError) Error() string {
-	if e.HTTPResponse == nil || e.HTTPResponse.StatusCode == 0 {
+	var code int
+	if e.statusCode != nil {
+		code = *e.statusCode
+	} else if e.HTTPResponse != nil {
+		code = e.HTTPResponse.StatusCode
+	}
+	if code == 0 {
 		return "parse HTTP response"
 	}
-	return fmt.Sprintf("parse HTTP response (status %d)", e.HTTPResponse.StatusCode)
+	return fmt.Sprintf("parse HTTP response (status %d)", code)
+}
+
+type responseStatus struct {
+	code int
+	text string
+}
+
+func snapshotResponseStatus(rsp *http.Response) responseStatus {
+	if rsp == nil {
+		return responseStatus{}
+	}
+	return responseStatus{code: rsp.StatusCode, text: rsp.Status}
 }
 
 // Unwrap preserves errors.Is and errors.As access to the original cause.
@@ -323,4 +342,29 @@ type editorTrackedBody struct {
 func (b *editorTrackedBody) Close() error {
 	b.once.Do(func() { b.closeErr = b.ReadCloser.Close() })
 	return b.closeErr
+}
+
+func getBodyPointer(fn func() (io.ReadCloser, error)) uintptr {
+	if fn == nil {
+		return 0
+	}
+	return reflect.ValueOf(fn).Pointer()
+}
+
+type editedRequestBody struct {
+	io.ReadCloser
+	displaced []*editorTrackedBody
+}
+
+func (b editedRequestBody) Close() error {
+	return errors.Join(b.ReadCloser.Close(), closeDisplacedBodies(b.displaced))
+}
+
+func closeDisplacedBodies(bodies []*editorTrackedBody) error {
+	var err error
+	// A later displaced body may wrap an earlier one.
+	for i := len(bodies) - 1; i >= 0; i-- {
+		err = errors.Join(err, bodies[i].Close())
+	}
+	return err
 }

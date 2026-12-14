@@ -188,8 +188,9 @@ re-derive it:
 make generate     # adapts Count fields, then runs the pinned oapi-codegen
 ```
 
-The generator is a Go tool dependency pinned in `go.mod`. Local templates in
-`templates/`, based on that pinned generator, preserve the SDK safeguards and
+The Make target runs `GOWORK=off go generate ./...` to keep enclosing Go
+workspaces from overriding the tool dependency pinned in `go.mod`. Local
+templates in `templates/` preserve the SDK safeguards and
 the three-state key patch and config request union JSON methods when
 regenerating. Run `make check-drift` to regenerate and compare the client
 with the committed version.
