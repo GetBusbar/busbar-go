@@ -11,14 +11,22 @@ import (
 	"time"
 )
 
-const diagnosticSchemaFixture = `{"openapi":"3.0.0","info":{"title":"test","version":"1"},"paths":{}}`
+func readCanonicalSchema(t *testing.T) []byte {
+	t.Helper()
+	data, err := os.ReadFile("../../openapi.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
 
 func TestGenerateRefusesProtectedDiagnosticAliases(t *testing.T) {
+	input := readCanonicalSchema(t)
 	for _, protected := range []string{"openapi.json", "custom-template.tmpl"} {
 		for _, kind := range []string{"direct", "symlink", "hardlink"} {
 			t.Run(protected+"/"+kind, func(t *testing.T) {
 				t.Chdir(t.TempDir())
-				writeDiagnosticFixtures(t)
+				writeDiagnosticFixtures(t, input)
 				installFakeGo(t, "#!/bin/sh\nprintf called > runner-called\nexit 1\n")
 
 				original, err := os.ReadFile(protected)
@@ -52,8 +60,9 @@ func TestGenerateRefusesProtectedDiagnosticAliases(t *testing.T) {
 }
 
 func TestGenerateExportsDerivedSchemaAndRunsStagedTool(t *testing.T) {
+	input := readCanonicalSchema(t)
 	t.Chdir(t.TempDir())
-	writeDiagnosticFixtures(t)
+	writeDiagnosticFixtures(t, input)
 	installFakeGo(t, stagedToolFixture)
 	t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", "diagnostic.json")
 	// The fake host query briefly leaves stdout open in a descendant.
@@ -62,7 +71,7 @@ func TestGenerateExportsDerivedSchemaAndRunsStagedTool(t *testing.T) {
 	if err := generateContext(ctx); err != nil {
 		t.Fatal(err)
 	}
-	want, err := deriveSchema([]byte(diagnosticSchemaFixture))
+	want, err := deriveSchema(input)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,10 +104,10 @@ func installFakeGo(t *testing.T, script string) {
 	t.Setenv("PATH", bin)
 }
 
-func writeDiagnosticFixtures(t *testing.T) {
+func writeDiagnosticFixtures(t *testing.T, input []byte) {
 	t.Helper()
 	for name, content := range map[string]string{
-		"openapi.json":         diagnosticSchemaFixture,
+		"openapi.json":         string(input),
 		"oapi-codegen.yaml":    "output-options:\n  user-templates:\n    client.tmpl: custom-template.tmpl\n",
 		"custom-template.tmpl": "template fixture",
 	} {

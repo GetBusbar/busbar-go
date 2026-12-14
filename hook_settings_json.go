@@ -139,7 +139,27 @@ func mergeSettingsFields(fields, patch map[string]any) (map[string]any, error) {
 		return nil, fmt.Errorf("cannot merge settings replacement and edit modes")
 	}
 
+	// Copy the maps we update so copies of a union keep their previous values.
+	merged := make(map[string]any, len(fields))
+	maps.Copy(merged, fields)
+	maps.Copy(merged, patch)
 	patchEdit, _ := patch["edit"].(map[string]any)
+	if patchEdit == nil {
+		return merged, nil
+	}
+	currentEdit, err := settingsObject(fields["edit"])
+	if err != nil {
+		return nil, err
+	}
+	edit, err := mergeSettingsEdit(currentEdit, patchEdit)
+	if err != nil {
+		return nil, err
+	}
+	merged["edit"] = edit
+	return merged, nil
+}
+
+func mergeSettingsEdit(currentEdit, patchEdit map[string]any) (map[string]any, error) {
 	patchSet, _ := patchEdit["set"].(map[string]any)
 	patchRemove, _ := patchEdit["remove"].([]any)
 	removeNames := make([]string, 0, len(patchRemove))
@@ -151,17 +171,6 @@ func mergeSettingsFields(fields, patch map[string]any) (map[string]any, error) {
 		removeNames = append(removeNames, name)
 	}
 
-	// Copy the maps we update so copies of a union keep their previous values.
-	merged := make(map[string]any, len(fields))
-	maps.Copy(merged, fields)
-	maps.Copy(merged, patch)
-	if patchEdit == nil {
-		return merged, nil
-	}
-	currentEdit, err := settingsObject(fields["edit"])
-	if err != nil {
-		return nil, err
-	}
 	edit := make(map[string]any, len(currentEdit))
 	maps.Copy(edit, currentEdit)
 	maps.Copy(edit, patchEdit)
@@ -214,8 +223,7 @@ func mergeSettingsFields(fields, patch map[string]any) (map[string]any, error) {
 			delete(edit, "remove")
 		}
 	}
-	merged["edit"] = edit
-	return merged, nil
+	return edit, nil
 }
 
 // The public hook map can also hold typed values or custom JSON marshalers.

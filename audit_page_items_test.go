@@ -162,3 +162,40 @@ func TestParseGetAuditResponseAcceptsMoreThan1000Items(t *testing.T) {
 		}
 	}
 }
+
+func TestAuditEntryPreservesScheme4Fields(t *testing.T) {
+	const record = `{"scheme":4,"on_behalf_of":"operator","before_digest":"before","after_digest":"after"}`
+	var direct AuditEntry
+	if err := UnmarshalAuditEntry([]byte(record), &direct); err != nil {
+		t.Fatal(err)
+	}
+
+	reply, err := ParseGetAuditResponse(&http.Response{
+		StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}},
+		Body: io.NopCloser(strings.NewReader(`{"items":[` + record + `]}`)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.JSON200 == nil || len(reply.JSON200.Items) != 1 {
+		t.Fatalf("expected one audit entry, got %+v", reply.JSON200)
+	}
+	for _, entry := range []AuditEntry{direct, reply.JSON200.Items[0]} {
+		if entry.EffectiveScheme() != 4 {
+			t.Fatalf("scheme = %d, want 4", entry.EffectiveScheme())
+		}
+		encoded, err := json.Marshal(entry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(encoded, &fields); err != nil {
+			t.Fatal(err)
+		}
+		for name, want := range map[string]string{"on_behalf_of": "operator", "before_digest": "before", "after_digest": "after"} {
+			if got := string(fields[name]); got != strconv.Quote(want) {
+				t.Errorf("%s = %s, want %q", name, got, want)
+			}
+		}
+	}
+}

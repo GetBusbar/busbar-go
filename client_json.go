@@ -163,7 +163,31 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 	if err != nil {
 		return err
 	}
-	mergeUnionObjects(base, patch)
+	if mode == configSettingsInstance {
+		update := patch["instance_edit"].(map[string]any)
+		var currentEdit map[string]any
+		if previous, exists := base["instance_edit"]; exists {
+			current, _ := previous.(map[string]any)
+			for _, key := range []string{"kind", "id", "target_revision"} {
+				if value, ok := current[key].(string); !ok || value != update[key] {
+					return fmt.Errorf("cannot merge instance edits with different %s; use From to replace the edit", key)
+				}
+			}
+			var ok bool
+			currentEdit, ok = current["edit"].(map[string]any)
+			if !ok {
+				return fmt.Errorf("cannot merge instance edits: existing edit must be an object")
+			}
+		}
+		edit, err := mergeSettingsEdit(currentEdit, update["edit"].(map[string]any))
+		if err != nil {
+			return err
+		}
+		update["edit"] = edit
+		base = patch
+	} else {
+		mergeUnionObjects(base, patch)
+	}
 	merged, err := json.Marshal(base)
 	if err == nil {
 		*dst = merged

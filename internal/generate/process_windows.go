@@ -195,7 +195,7 @@ func stopJob(ctx context.Context, job uintptr) error {
 		return fmt.Errorf("TerminateJobObject: %w", err)
 	}
 	// Wait for descendant exit before the caller removes the staging directory.
-	deadline, cancel := context.WithTimeout(ctx, 30*time.Second)
+	deadline, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
 	poll := time.NewTicker(10 * time.Millisecond)
 	defer poll.Stop()
