@@ -45,6 +45,8 @@ func TestReadmeVersionMarkerIgnoresHTMLComments(t *testing.T) {
 		{"fence inside comment", "<!--\n```\n-->\n" + marker, true},
 		{"comment inside fence", "```md\n<!--\n" + marker + "```\n" + marker, true},
 		{"commented history heading cannot hide stale version", marker + "<!--\n### History\n-->\nBuilt for 1.5.0.\n", false},
+		{"closing hashes on history heading exempt old versions", marker + "\n### History ###\n\nPreviously 1.5.0.\n", true},
+		{"indented heading ends history section", marker + "\n### History\n\nPreviously 1.5.0.\n\n ## Usage\n\nUse Engine 1.5.0.\n", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			write(filepath.Join(root, "README.md"), []byte("## Versioning\n\n"+tc.body))

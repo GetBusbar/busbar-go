@@ -20006,6 +20006,7 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 				req.Body = tracked
 			}
 			before := req.Body // Always nil, http.NoBody, or a tracker.
+			beforeContentLength := req.ContentLength
 			origGetBody := req.GetBody
 			var sentinel func() (io.ReadCloser, error)
 			if origGetBody != nil {
@@ -20015,6 +20016,7 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 			state.getBodySet = false
 			state.initial = tracked
 			state.helperBody = nil
+			state.helperContentLength = 0
 			state.helperGetBody = nil
 			state.origHelperGetBody = nil
 			state.displaced = nil
@@ -20061,6 +20063,10 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 					req.GetBody = nil
 				} else {
 					editorInstalledBody = true
+					if (!state.getBodySet && req.ContentLength == beforeContentLength) ||
+						(helperOverwritten && req.ContentLength == state.helperContentLength) {
+						req.ContentLength = -1
+					}
 					if unchangedGetBody || (helperOverwritten && unchangedHelperGetBody) {
 						req.GetBody = nil
 					}

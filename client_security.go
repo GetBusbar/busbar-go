@@ -352,13 +352,14 @@ func (b *editorTrackedBody) Close() error {
 }
 
 type requestBodyEditState struct {
-	getBodySet        bool
-	initial           *editorTrackedBody
-	helperBody        *editorTrackedBody
-	helperGetBody     func() (io.ReadCloser, error)
-	origHelperGetBody func() (io.ReadCloser, error)
-	displaced         []*editorTrackedBody
-	tracked           []*editorTrackedBody
+	getBodySet          bool
+	initial             *editorTrackedBody
+	helperBody          *editorTrackedBody
+	helperContentLength int64
+	helperGetBody       func() (io.ReadCloser, error)
+	origHelperGetBody   func() (io.ReadCloser, error)
+	displaced           []*editorTrackedBody
+	tracked             []*editorTrackedBody
 }
 
 func (s *requestBodyEditState) displace(body, keep *editorTrackedBody) {
@@ -487,6 +488,7 @@ func SetRequestBody(req *http.Request, body io.ReadCloser, contentLength int64, 
 			body = replacement
 		}
 		state.helperBody = replacement
+		state.helperContentLength = contentLength
 		state.origHelperGetBody = getBody
 		if getBody != nil {
 			orig := getBody

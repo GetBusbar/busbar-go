@@ -1148,6 +1148,38 @@ func TestRequestEditorReplacementWithOpaqueFuncBodiesAreDistinct(t *testing.T) {
 	}
 }
 
+func TestRequestEditorDirectUnequalLengthReplacementResetsContentLength(t *testing.T) {
+	longer := `{"name":"replacement-body-much-longer-than-original-typed-payload"}`
+	var received string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("read replacement body: %v", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received = string(body)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	client, err := NewClient(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := client.PostGroups(t.Context(), nil, PostGroupsJSONRequestBody{Name: "a"}, func(_ context.Context, req *http.Request) error {
+		req.Body = io.NopCloser(strings.NewReader(longer))
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("PostGroups with longer direct replacement failed: %v", err)
+	}
+	_ = response.Body.Close()
+	if received != longer {
+		t.Fatalf("received body = %q, want %q", received, longer)
+	}
+}
+
 func TestRequestEditorDirectOverrideAfterSetRequestBodyClearsGetBodyAndClosesIntermediate(t *testing.T) {
 	original := &countingBody{remaining: 4}
 	intermediate := &countingBody{remaining: 4}
