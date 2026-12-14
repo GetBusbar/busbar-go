@@ -45,7 +45,7 @@ func UnmarshalAuditEntry(data []byte, entry *AuditEntry) error {
 		plain
 		Scheme auditScheme `json:"scheme"`
 	}{Scheme: 1}
-	if err := json.Unmarshal(data, &staged); err != nil {
+	if err := unmarshalJSONExact(data, &staged); err != nil {
 		return err
 	}
 	staged.plain.Scheme = uint8(staged.Scheme)

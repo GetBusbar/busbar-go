@@ -24,8 +24,8 @@ func TestUsageObservationsPreserveExactStringsAndOmission(t *testing.T) {
 	for _, present := range []bool{true, false} {
 		payload := map[string]any{
 			"window": map[string]any{"start": 0, "end": 1}, "as_of": 1, "currency": "USD", "rate_card_version": nil,
-			"total":    map[string]any{"tokens_input": 0, "tokens_output": 0, "tokens_cache_read": 0, "tokens_cache_creation": 0, "requests": 0, "spend_micros": 0},
-			"by_model": []any{}, "by_key": []any{}, "by_key_truncated": false,
+			"total":     map[string]any{"requests": 0, "spend_micros": 0},
+			"by_member": []any{}, "by_key": []any{}, "by_key_truncated": false,
 		}
 		if present {
 			payload["observations"] = []any{observation}

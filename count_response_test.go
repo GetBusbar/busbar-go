@@ -17,7 +17,7 @@ func TestDefaultUsageResponsePreservesExactCounts(t *testing.T) {
 		"170141183460469231731687303715884.105727",
 	} {
 		t.Run(count, func(t *testing.T) {
-			body := strings.ReplaceAll(`{"as_of":1700000000,"currency":"USD","window":{"start":1699920000,"end":1700006400},"rate_card_version":"0123456789abcdef0123456789abcdef01234567","by_key":[],"by_key_truncated":false,"by_model":[{"model":"model","provider":"provider","requests":3,"spend_micros":4200,"tokens_input":COUNT,"tokens_output":COUNT,"tokens_cache_creation":COUNT,"tokens_cache_read":COUNT}],"total":{"requests":3,"spend_micros":4200,"tokens_input":COUNT,"tokens_output":COUNT,"tokens_cache_creation":COUNT,"tokens_cache_read":COUNT}}`, "COUNT", count)
+			body := strings.ReplaceAll(`{"as_of":1700000000,"currency":"USD","window":{"start":1699920000,"end":1700006400},"rate_card_version":null,"by_key":[],"by_key_truncated":false,"by_member":[{"member":"member","provider":"provider","attributes":{},"requests":3,"spend_micros":4200,"classes":{"input":{"count":COUNT,"cost":4200}}}],"total":{"requests":3,"spend_micros":4200,"classes":{"input":{"count":COUNT,"cost":4200}}}}`, "COUNT", count)
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != http.MethodGet || r.URL.Path != "/api/v1/admin/usage" {
 					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
@@ -38,19 +38,16 @@ func TestDefaultUsageResponsePreservesExactCounts(t *testing.T) {
 				t.Fatalf("missing typed usage response: %s", response.Body)
 			}
 			usage := response.JSON200
-			for _, value := range []any{
-				usage.Total.TokensInput, usage.Total.TokensOutput,
-				usage.Total.TokensCacheCreation, usage.Total.TokensCacheRead,
-				usage.ByModel[0].TokensInput, usage.ByModel[0].TokensOutput,
-				usage.ByModel[0].TokensCacheCreation, usage.ByModel[0].TokensCacheRead,
-			} {
-				number, ok := value.(json.Number)
-				if !ok || number.String() != count {
-					t.Fatalf("Count decoded as %T(%v), want json.Number(%s)", value, value, count)
+			if len(usage.ByMember) != 1 {
+				t.Fatalf("wrong member rows: %+v", usage.ByMember)
+			}
+			for _, classes := range []*map[string]ClassUsage{usage.Total.Classes, usage.ByMember[0].Classes} {
+				if classes == nil {
+					t.Fatal("missing usage classes")
 				}
-				encoded, err := json.Marshal(number)
-				if err != nil || string(encoded) != count {
-					t.Fatalf("Count wire roundtrip = %s, %v; want numeric %s", encoded, err, count)
+				number := (*classes)["input"].Count
+				if number.String() != count {
+					t.Fatalf("Count decoded as %s, want %s", number, count)
 				}
 			}
 			if usage.Total.SpendMicros != 4200 || usage.Total.Requests != 3 {
@@ -61,15 +58,17 @@ func TestDefaultUsageResponsePreservesExactCounts(t *testing.T) {
 				t.Fatal(err)
 			}
 			var roundtrip struct {
-				Total map[string]json.RawMessage `json:"total"`
+				Total struct {
+					Classes map[string]struct {
+						Count json.RawMessage
+					}
+				}
 			}
 			if err := json.Unmarshal(encoded, &roundtrip); err != nil {
 				t.Fatal(err)
 			}
-			for _, field := range []string{"tokens_input", "tokens_output", "tokens_cache_creation", "tokens_cache_read"} {
-				if string(roundtrip.Total[field]) != count {
-					t.Fatalf("%s encoded as %s, want numeric %s", field, roundtrip.Total[field], count)
-				}
+			if raw := roundtrip.Total.Classes["input"].Count; string(raw) != count {
+				t.Fatalf("Count encoded as %s, want numeric %s", raw, count)
 			}
 		})
 	}
@@ -108,7 +107,7 @@ func TestUsageMalformedCountRetainsHTTPContext(t *testing.T) {
 	original := &http.Response{
 		StatusCode: http.StatusOK,
 		Header:     http.Header{"Content-Type": {"application/json"}},
-		Body:       io.NopCloser(strings.NewReader(`{"total":{"tokens_input":true}}`)),
+		Body:       io.NopCloser(strings.NewReader(`{"total":{"classes":{"input":{"count":true}}}}`)),
 	}
 	_, err := ParseGetUsageResponse(original)
 	var parse *ResponseParseError
@@ -125,21 +124,24 @@ func TestCountKeyAndGroupUsageResponses(t *testing.T) {
 			Body:       io.NopCloser(strings.NewReader(body)),
 		}
 	}
-	key, err := ParseGetKeysIdUsageResponse(response(`{"id":"key","tokens":27.5,"rate_headroom":0.25,"requests":1,"spend_cents":2}`))
-	if err != nil || key.JSON200 == nil {
+	key, err := ParseGetKeysIdUsageResponse(response(`{"id":"key","units":[{"unit":"tokens","count":27.5}],"rate_headroom":0.25,"requests":1,"spend_cents":2}`))
+	if err != nil || key.JSON200 == nil || len(key.JSON200.Units) != 1 {
 		t.Fatalf("key usage failed: %v", err)
 	}
-	count, ok := any(key.JSON200.Tokens).(json.Number)
+	count, ok := any(key.JSON200.Units[0].Count).(json.Number)
 	if !ok || count.String() != "27.5" || key.JSON200.RateHeadroom == nil || *key.JSON200.RateHeadroom != 0.25 {
 		t.Fatalf("key Count or unrelated ratio changed: %+v", key.JSON200)
 	}
-	group, err := ParseGetGroupsNameUsageResponse(response(`{"name":"group","as_of":1,"buckets":[{"window":"total","tokens":9007199254740993.125,"requests":1,"spend_cents":2,"tokens_cap":42}]}`))
+	group, err := ParseGetGroupsNameUsageResponse(response(`{"group":"group","as_of":1,"buckets":[{"window":"total","units":[{"unit":"tokens","count":9007199254740993.125}],"requests":1,"spend_cents":2,"unit_caps":[{"unit":"tokens","cap":42}]}]}`))
 	if err != nil || group.JSON200 == nil || len(group.JSON200.Buckets) != 1 {
 		t.Fatalf("group usage failed: %v", err)
 	}
 	bucket := group.JSON200.Buckets[0]
-	count, ok = any(bucket.Tokens).(json.Number)
-	if !ok || count.String() != "9007199254740993.125" || bucket.TokensCap == nil || *bucket.TokensCap != 42 {
+	if len(bucket.Units) != 1 {
+		t.Fatalf("wrong group units: %+v", bucket.Units)
+	}
+	count, ok = any(bucket.Units[0].Count).(json.Number)
+	if !ok || count.String() != "9007199254740993.125" || len(bucket.UnitCaps) != 1 || bucket.UnitCaps[0].Cap != 42 {
 		t.Fatalf("group Count or unrelated integer cap changed: %+v", bucket)
 	}
 }

@@ -8,11 +8,11 @@ import (
 
 func TestPathDotSegmentsRemainResourceNames(t *testing.T) {
 	for _, name := range []string{".", ".."} {
-		req, err := NewGetExportNameRequest("https://example.test/", name)
+		req, err := NewGetHooksNameRequest("https://example.test/", name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := "/api/v1/admin/export/" + name
+		want := "/api/v1/admin/hooks/" + name
 		if req.URL.Path != want {
 			t.Errorf("name %q resolved to %q, want %q", name, req.URL.Path, want)
 		}
@@ -98,7 +98,7 @@ func TestClientAppendsOperationsToCurrentServerPath(t *testing.T) {
 		const server = "https://example.test/a%2fb?next=/elsewhere/#details/"
 		client := &Client{Server: server, Client: doer}
 
-		response, err := client.PostAuthCacheFlush(t.Context(), PostAuthCacheFlushJSONRequestBody{})
+		response, err := client.PostAuthCacheFlush(t.Context(), nil, PostAuthCacheFlushJSONRequestBody{})
 		if err != nil {
 			t.Fatal(err)
 		}

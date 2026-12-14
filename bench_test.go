@@ -32,7 +32,7 @@ func (d *cannedDoer) Do(req *http.Request) (*http.Response, error) {
 	}, nil
 }
 
-const benchInfoBody = `{"build":{"auth_modules":["tokens"],"hook_plugins":["ranking","complexity"],"weighted_floor":true},"config_persistence":true,"config_version":42,"process_boot_nonce":"0123456789abcdef0123456789abcdef","started_at":1700000000,"topology":{"models":12,"pools":3,"providers":4},"uptime_seconds":86400,"version":"1.6.0"}`
+const benchInfoBody = engineInfoBody
 
 func benchKeysBody(n int) []byte {
 	var b strings.Builder
@@ -101,7 +101,7 @@ func BenchmarkGetKeys200(b *testing.B) {
 	body := benchKeysBody(200)
 	client := benchClient(b, newCannedDoer("application/json", body))
 	ctx := context.Background()
-	limit, prefix := "200", "key_"
+	limit, prefix := 200, "key_"
 	params := &GetKeysParams{Limit: &limit, Prefix: &prefix}
 	b.SetBytes(int64(len(body)))
 	b.ReportAllocs()

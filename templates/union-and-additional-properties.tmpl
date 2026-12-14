@@ -2,7 +2,7 @@
 {{/* hook_settings_json.go owns JSON encoding and decoding for this map. */ -}}
 {{if eq .TypeName "PatchHooksNameSettingsJSONBody"}}{{continue}}{{end -}}
 
-{{$addType := .Schema.AdditionalPropertiesType.TypeDecl}}
+
 {{$typeName := .TypeName -}}
 {{$discriminator := .Schema.Discriminator}}
 {{$properties := .Schema.Properties -}}
@@ -28,9 +28,9 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
     }
 {{end}}
     if len(object) != 0 {
-        a.AdditionalProperties = make(map[string]{{$addType}})
+        a.AdditionalProperties = make(map[string]busbarAdditionalPropertyValue)
         for fieldName, fieldBuf := range object {
-            var fieldVal {{$addType}}
+            var fieldVal busbarAdditionalPropertyValue
             err := json.Unmarshal(fieldBuf, &fieldVal)
             if err != nil {
                 return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)

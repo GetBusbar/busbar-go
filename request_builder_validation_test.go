@@ -31,14 +31,6 @@ func TestNewRequestRequiresQueryParams(t *testing.T) {
 			want:      url.Values{"from": {"0"}, "to": {"0"}},
 		},
 		{
-			operation: "GetPlaneFacts",
-			missing:   func() (*http.Request, error) { return NewGetPlaneFactsRequest(server, nil) },
-			present: func() (*http.Request, error) {
-				return NewGetPlaneFactsRequest(server, &GetPlaneFactsParams{Plane: "test-plane"})
-			},
-			want: url.Values{"plane": {"test-plane"}},
-		},
-		{
 			operation: "GetPlugins",
 			missing:   func() (*http.Request, error) { return NewGetPluginsRequest(server, nil) },
 			present: func() (*http.Request, error) {
@@ -110,7 +102,7 @@ func TestNilRequestEditorClosesRequestBody(t *testing.T) {
 				RequestEditors: tt.configured,
 			}
 			body := &countingBody{remaining: 1}
-			response, err := client.PostAdjustWithBody(t.Context(), nil, "application/json", body, tt.perRequest...)
+			response, err := client.PostGroupsWithBody(t.Context(), nil, "application/json", body, tt.perRequest...)
 			if response != nil || err == nil || !strings.Contains(err.Error(), "request editor at index 0 is nil") {
 				t.Fatalf("response = %v, error = %v, want a nil request editor error", response, err)
 			}
@@ -155,5 +147,27 @@ func TestConfigHistoryRequestsPreserveUint64Versions(t *testing.T) {
 	}
 	if got, want := detail.URL.Path, "/api/v1/admin/config/versions/18446744073709551615"; got != want {
 		t.Fatalf("version detail path = %q, want %q", got, want)
+	}
+}
+
+func TestRecordTimeBoundsRetainFullUint64(t *testing.T) {
+	const server = "https://example.test"
+	from, to := ^uint64(0)-1, ^uint64(0)
+	builders := []func() (*http.Request, error){
+		func() (*http.Request, error) {
+			return NewGetRecordsRequest(server, &GetRecordsParams{FromMs: &from, ToMs: &to})
+		},
+		func() (*http.Request, error) {
+			return NewGetRecordsStreamRequest(server, &GetRecordsStreamParams{FromMs: &from, ToMs: &to})
+		},
+	}
+	for _, build := range builders {
+		req, err := build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := req.URL.Query(); got.Get("from_ms") != "18446744073709551614" || got.Get("to_ms") != "18446744073709551615" {
+			t.Errorf("%s used unexpected time bounds: %s", req.URL.Path, req.URL.RawQuery)
+		}
 	}
 }

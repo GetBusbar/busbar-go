@@ -92,3 +92,48 @@ func TestUpdateKeyUnbindRequest(t *testing.T) {
 		t.Fatal("contradictory group settings accepted")
 	}
 }
+
+func TestKeyWriteBuildersPreserveDiscoveredGrants(t *testing.T) {
+	const server = "https://example.test"
+	mint := CreateKeyReq{Name: "service"}
+	mint.Set("allowed_member", &[]string{"example"})
+	update := UpdateKeyReq{GroupNull: true}
+	update.Set("allowed_member", &[]string{})
+	update.Set("allowed_agent", nil)
+	mintRequest, err := NewPostKeysRequest(server, nil, mint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mintRequest.Body.Close()
+	updateRequest, err := NewPatchKeysIdRequest(server, "key", nil, update)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer updateRequest.Body.Close()
+
+	for _, tc := range []struct {
+		body io.Reader
+		want map[string]string
+	}{
+		{mintRequest.Body, map[string]string{"name": `"service"`, "allowed_member": `["example"]`}},
+		{updateRequest.Body, map[string]string{"group": "null", "allowed_member": "[]", "allowed_agent": "null"}},
+	} {
+		var fields map[string]json.RawMessage
+		if err := json.NewDecoder(tc.body).Decode(&fields); err != nil {
+			t.Fatal(err)
+		}
+		for name, want := range tc.want {
+			if string(fields[name]) != want {
+				t.Errorf("%s encoded as %s, want %s", name, fields[name], want)
+			}
+		}
+	}
+
+	mint.Set("admin", nil)
+	update.Set("group", nil)
+	for _, request := range []any{mint, update} {
+		if _, err := json.Marshal(request); err == nil {
+			t.Errorf("%T allowed a grant to overwrite a declared field", request)
+		}
+	}
+}

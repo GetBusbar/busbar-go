@@ -83,27 +83,6 @@ func (t PatchHooksNameSettingsJSONBody) decodePatch(output any) error {
 	return unmarshalJSONExact(b, output)
 }
 
-func decodeSettingsUnion(raw json.RawMessage, output any) error {
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &fields); err != nil {
-		return err
-	}
-	if fields == nil {
-		return unmarshalJSONExact(raw, output)
-	}
-	projected := make(map[string]json.RawMessage, 2)
-	for _, key := range []string{"settings", "edit"} {
-		if value, ok := fields[key]; ok {
-			projected[key] = value
-		}
-	}
-	data, err := json.Marshal(projected)
-	if err != nil {
-		return err
-	}
-	return unmarshalJSONExact(data, output)
-}
-
 func (t *PatchHooksNameSettingsJSONBody) replacePatchArm(value any) error {
 	fields, err := encodeSettingsFields(value)
 	if err != nil {
@@ -149,25 +128,6 @@ func (t *PatchHooksNameSettingsJSONBody) mergePatch(value any) error {
 	t.AdditionalProperties = fields
 	t.union = nil
 	return nil
-}
-
-// mergeSettingsUnion updates the raw representation used by module settings.
-func mergeSettingsUnion(dst *json.RawMessage, value any) error {
-	patch, err := encodeSettingsFields(value)
-	if err != nil {
-		return err
-	}
-	var fields map[string]any
-	if *dst != nil {
-		if err := unmarshalJSONExact(*dst, &fields); err != nil {
-			return err
-		}
-	}
-	fields, err = mergeSettingsFields(fields, patch)
-	if err != nil {
-		return err
-	}
-	return setUnionJSON(dst, fields, "")
 }
 
 func mergeSettingsFields(fields, patch map[string]any) (map[string]any, error) {

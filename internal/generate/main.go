@@ -81,7 +81,7 @@ func deriveSchema(input []byte) ([]byte, error) {
 		return nil, fmt.Errorf("expected one OpenAPI JSON document: %w", err)
 	}
 	annotateUnsignedParameters(schema)
-	annotatePluginRateCards(schema)
+	adaptKeyGrantMaps(schema)
 	if err := adaptCounts(schema); err != nil {
 		return nil, err
 	}
@@ -122,6 +122,8 @@ func annotateUnsignedParameters(document any) {
 		{"/api/v1/admin/audit/range", "query", []string{"from", "to"}},
 		{"/api/v1/admin/config/diff", "query", []string{"from", "to"}},
 		{"/api/v1/admin/config/versions/{v}", "path", []string{"v"}},
+		{"/api/v1/admin/records", "query", []string{"from_ms", "to_ms"}},
+		{"/api/v1/admin/records/stream", "query", []string{"from_ms", "to_ms"}},
 	} {
 		path, _ := paths[target.path].(map[string]any)
 		get, _ := path["get"].(map[string]any)
@@ -140,33 +142,22 @@ func annotateUnsignedParameters(document any) {
 	}
 }
 
-func annotatePluginRateCards(document any) {
+// oapi-codegen has no struct field for patternProperties. Use its extension
+// map for the key write schemas and validate names in the generated codec.
+func adaptKeyGrantMaps(document any) {
 	root, _ := document.(map[string]any)
-	paths, _ := root["paths"].(map[string]any)
-	path, _ := paths["/api/v1/admin/config/settings"].(map[string]any)
-	put, _ := path["put"].(map[string]any)
-	body, _ := put["requestBody"].(map[string]any)
-	content, _ := body["content"].(map[string]any)
-	media, _ := content["application/json"].(map[string]any)
-	schema, _ := media["schema"].(map[string]any)
-	modes, _ := schema["oneOf"].([]any)
-	for _, mode := range modes {
-		object, _ := mode.(map[string]any)
-		properties, _ := object["properties"].(map[string]any)
-		rates, _ := properties["plugin_rate_cards"].(map[string]any)
-		// Category, plugin name, and rate name are successive map keys.
-		for range 3 {
-			rates, _ = rates["additionalProperties"].(map[string]any)
-		}
-		branches, _ := rates["oneOf"].([]any)
-		for _, branch := range branches {
-			arm, _ := branch.(map[string]any)
-			if schemaHasType(arm, "integer") {
-				setGoType(arm, "uint64")
-			}
+	components, _ := root["components"].(map[string]any)
+	schemas, _ := components["schemas"].(map[string]any)
+	for _, name := range []string{"CreateKeyReq", "UpdateKeyReq"} {
+		schema, _ := schemas[name].(map[string]any)
+		patterns, _ := schema["patternProperties"].(map[string]any)
+		if grant, ok := patterns[keyGrantPattern].(map[string]any); ok {
+			schema["additionalProperties"] = grant
 		}
 	}
 }
+
+const keyGrantPattern = "^allowed_[a-z][a-z0-9_]*$"
 
 func adaptCounts(value any) error {
 	return walkSchemaDocument(value)
@@ -284,6 +275,19 @@ func rewriteJSONDecoders(path string) error {
 		return err
 	}
 	sourceFile := positions.File(file.Pos())
+	resolved, err := resolveAdditionalPropertyTypes(file, sourceFile, input)
+	if err != nil {
+		return err
+	}
+	if resolved != nil {
+		input = resolved
+		positions = token.NewFileSet()
+		file, err = parser.ParseFile(positions, path, input, parser.ParseComments|parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		sourceFile = positions.File(file.Pos())
+	}
 	replaced, paths := 0, 0
 	var usesJSON, usesStrings bool
 	var failure error

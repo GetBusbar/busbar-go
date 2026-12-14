@@ -44,11 +44,11 @@ func TestReachesGenericNumberClassification(t *testing.T) {
 	}{
 		{new(InfoView), false},
 		{new(KeyPageView), false},
-		{new(Error), false},
+		{new(Error), true},
 		{new(json.RawMessage), false},
 		{new(json.Number), false},
-		{new(AdjustmentResponse), false},   // union: own UnmarshalJSON
-		{new(AuditChainRecordView), false}, // additional properties: own UnmarshalJSON
+		{new(PostKeysIdRotate409JSONResponseBody), false}, // union: own UnmarshalJSON
+		{new(AuditChainRecordView), false},                // additional properties: own UnmarshalJSON
 		{new(recursiveWithoutInterface), false},
 		{new(ConfigSettingsView), true},
 		{new(any), true},
@@ -71,7 +71,7 @@ func TestUnmarshalJSONExactMatchesDecoderPath(t *testing.T) {
 		func() any { return new(KeyView) },
 		func() any { return new(Error) },
 		func() any { return new(UsageView) },
-		func() any { return new(AdjustmentResponse) },
+		func() any { return new(PostKeysIdRotate409JSONResponseBody) },
 		func() any { return new(AuditChainRecordView) },
 		func() any { return new(AuditChainRangeView) },
 		func() any { return new(AuditRecipeValue) },
@@ -91,8 +91,8 @@ func TestUnmarshalJSONExactMatchesDecoderPath(t *testing.T) {
 		"{}", "null", "[]", `"s"`, "1", "-1", "1.5", "1e400", "18446744073709551616", "true",
 		benchInfoBody, string(benchKeysBody(3)),
 		`{"version":"a","version":"b"}`, `{"VERSION":"x"}`, `{"version":"\xff"}`,
-		`{"config_version":"x"}`, `{"config_version":-1}`, `{"config_version":1e400}`,
-		`{"config_version":18446744073709551616}`, `{"started_at":null}`, `{"unknown":[1,{"a":2}]}`,
+		`{"config_generation":"x"}`, `{"config_generation":-1}`, `{"config_generation":1e400}`,
+		`{"config_generation":18446744073709551616}`, `{"started_at_ms":null}`, `{"unknown":[1,{"a":2}]}`,
 		`{"items":[{"created_at":1.5,"labels":{"a":1}}],"next_cursor":7}`,
 		`{"items":[{"id":"k","labels":{"a":"b"},"allowed_pools":["p",null]}]}`,
 		`{"error":{"code":"x","message":"y"}}`, `{"error":"flat"}`,
@@ -100,7 +100,7 @@ func TestUnmarshalJSONExactMatchesDecoderPath(t *testing.T) {
 		`{"next":{"next":{"name":"x"}},"Items":[{"Name":"y"}],"value":{"n":9007199254740993}}`,
 		`{"applied":"no"}`, `{"auth":{"chain":[1]}}`,
 		`{"hash":"00","node":1,"extra":1e400,"more":{"x":9007199254740993}}`,
-		`{"total":{"requests":3,"tokens_input":170141183460469231731687303715884.105727}}`,
+		`{"total":{"requests":3,"classes":{"input":{"count":170141183460469231731687303715884.105727}}}}`,
 		`{"hash":"h","key_id":null,"seq":"1","fields":["a","b"],"nested":[["x"]]}`,
 		`{"hash":"h","signature":7}`, `{"hash":"h","bad":1}`, `{"hash":"h","bad":{"x":"y"}}`,
 		`{"Hash":"h","hash":"i","hash":"j"}`, string(benchAuditRangeBody(2)),
@@ -109,7 +109,7 @@ func TestUnmarshalJSONExactMatchesDecoderPath(t *testing.T) {
 		for _, target := range targets {
 			fast, oracle := target(), target()
 			// The SDK requires an actual number token for a numeric union arm.
-			// Its string/null behavior is covered by the exact adjustment tests.
+			// Its string/null behavior is covered by the exact number tests.
 			raw := strings.TrimSpace(input)
 			if _, numeric := fast.(*json.Number); numeric && (raw == "null" || strings.HasPrefix(raw, `"`)) {
 				continue
@@ -263,7 +263,7 @@ func TestRequestBuildersKeepURLsAndContext(t *testing.T) {
 			}
 		}
 	}
-	enabled, prefix, limit := "true", "a&b=c", "5"
+	enabled, prefix, limit := "true", "a&b=c", 5
 	req, err := NewGetKeysRequest("http://h.test/", &GetKeysParams{Enabled: &enabled, Prefix: &prefix, Limit: &limit})
 	if err != nil {
 		t.Fatal(err)
@@ -345,7 +345,7 @@ func TestTypedRequestsPropagateDeadlineAndCancellation(t *testing.T) {
 				t.Fatal(err)
 			}
 			if withBody {
-				_, err = client.PostAuthCacheFlushWithResponse(ctx, PostAuthCacheFlushJSONRequestBody{})
+				_, err = client.PostAuthCacheFlushWithResponse(ctx, nil, PostAuthCacheFlushJSONRequestBody{})
 			} else {
 				_, err = client.GetInfoWithResponse(ctx)
 			}

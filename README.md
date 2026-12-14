@@ -6,7 +6,7 @@ A typed Go client for the **Busbar Admin API** (`/api/v1/admin`).
 
 Generated from the typed OpenAPI 3.1 schema in [`openapi.json`](./openapi.json)
 with [`oapi-codegen`](https://github.com/oapi-codegen/oapi-codegen) v2, including
-typed response models such as `InfoView` and `TopologyInfo`. Open configuration
+typed response models such as `InfoView`. Open configuration
 values and response unions retain their schema-defined shapes.
 
 ```
@@ -24,7 +24,7 @@ import busbar "github.com/GetBusbar/busbar-go"
 - **Generated from:** busbar OpenAPI `info.version` `1.6.0`, the bundled
   [`openapi.json`](./openapi.json).
 
-It targets the frozen, additive-only `/api/v1/admin` surface. SDK updates on
+It targets the Engine 1.6.0 `/api/v1/admin` surface. SDK updates on
 `dev` record the qualified Busbar source revision that supplied the spec.
 Release promotion and tagging require an explicit request through the internal
 pipeline. See [RELEASING.md](./RELEASING.md).
@@ -46,8 +46,8 @@ renamed every generated symbol.
 
 ## Usage
 
-The admin API authenticates with an `x-admin-token` header. Attach it with a
-request editor, then call `GET /info` (see [`examples/info`](./examples/info)):
+The admin API authenticates with `Authorization: Bearer <token>`. Attach the
+credential with a request editor, then call `GET /info` (see [`examples/info`](./examples/info)):
 
 ```go
 package main
@@ -66,7 +66,7 @@ func main() {
 	client, err := busbar.NewClientWithResponses(
 		"http://localhost:8081",
 		busbar.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
-			req.Header.Set("x-admin-token", "YOUR_ADMIN_TOKEN")
+			req.Header.Set("Authorization", "Bearer YOUR_ADMIN_TOKEN")
 			return nil
 		}),
 	)
@@ -87,21 +87,23 @@ func main() {
 		log.Fatal("HTTP 200 response did not include a JSON body")
 	}
 
-	// resp.JSON200 is *InfoView — TYPED. .Version is string, .Topology is a struct.
+	// resp.JSON200 is *InfoView and exposes the Engine build and readiness.
 	info := resp.JSON200
-	fmt.Println("busbar version:", info.Version)        // -> "1.6.0"
-	fmt.Println("pools:", info.Topology.Pools)
-	fmt.Println("config version:", info.ConfigVersion)
+	fmt.Println("busbar version:", info.Version)
+	fmt.Println("ready:", info.Readiness.Ready)
+	fmt.Println("config generation:", info.ConfigGeneration)
 }
 ```
 
-> Prefer `Authorization: Bearer`? Set `req.Header.Set("Authorization", "Bearer YOUR_ADMIN_TOKEN")`
-> instead — the admin API accepts either.
+`InfoView.ApiRevision` identifies the API revision. `InfoView.ConfigGeneration`
+tracks published configuration across restarts. For inventory and per-instance
+views, use `GetKindsWithResponse` and the generated `GetKindsKindInstances*`
+methods.
 
 ## Request and response safeguards
 
 The default HTTP client follows redirects only within the original origin
-(scheme, host, and port), keeping `x-admin-token` out of cross-origin requests.
+(scheme, host, and port), keeping bearer credentials out of cross-origin requests.
 A client supplied with `WithHTTPClient` owns its own redirect and timeout policy.
 Use a context deadline for each operation.
 
@@ -117,12 +119,17 @@ To unbind a key's group, pass `UpdateKeyReq{GroupNull: true}`. Leaving both
 `Group` and `GroupNull` unset preserves the existing binding; a non-nil `Group`
 rebinds it. Setting both returns a JSON encoding error.
 
-For a guarded trust approval or revocation, set `TrustKeyReq.ExpectedDigest`
-to the exact digest reviewed. When accepting an external JSON document, validate
-the guard before decoding it into this outbound model. Go's `*string` field
-decodes both a missing property and explicit JSON null as nil on a new request.
-A nil field sends a key-only decision. The server rejects an explicit null on
-the wire.
+For trust approval or revocation, set `TrustKeyReq.ExpectedDigest` to the digest
+reviewed in `GET /trust`. A nil pointer sends an explicit JSON null. Use it only
+when the reviewed value is null. The server returns 428 for an omitted digest
+and 409 for a stale digest. When accepting external JSON, check that the
+property is present before decoding into `TrustKeyReq`, since Go decodes an
+omitted property and explicit null to the same nil pointer.
+
+For typed key mint and patch requests, use `CreateKeyReq.Set` or
+`UpdateKeyReq.Set` with the plane's `grant_field` from `GET /kinds`. Pass a
+pointer to the grant list. The generated key views expose grant fields through
+`Get`, with separate results for an absent grant, JSON null, and an empty list.
 
 For group and hook POST/PUT requests, the typed client and request builders
 include any entries you set in `AdditionalProperties`. Decoding external JSON
@@ -150,19 +157,12 @@ string. Use `count.String()` to inspect or retain that decimal value; converting
 it with `Float64()` can lose precision. Count has six decimal places of scale;
 this representation does not compute prices or change server-supplied money.
 
-`PUT /config/settings` now has a generated request union. Its
-`PutConfigSettingsJSONRequestBody` alias retains the union's JSON methods: use
-`FromPutConfigSettingsJSONBody0` for the existing root-settings body or
-`FromPutConfigSettingsJSONBody1` for document/catalog edits. Existing map-literal
-call sites must construct the corresponding union variant. Legacy request JSON
-is unchanged; both modes also support decoding JSON into the request union.
-
-### Differences from 1.5.5 <!-- version-check: ignore -->
-
-Admin-token authentication and key-group unbinding already existed in that
-server release. This SDK now stops cross-origin redirects and bounds buffered
-responses to protect credentials and memory. Explicit null group patches are
-preserved; ordinary valid API requests retain their behavior.
+`PutConfigSettingsJSONRequestBody` retains the generated request union's JSON
+methods. Use `FromPutConfigSettingsJSONBody0` for root settings,
+`FromPutConfigSettingsJSONBody1` for document/catalog edits, or
+`FromPutConfigSettingsJSONBody2` for instance edits. Instance edits require
+the current strong config ETag and an idempotency key in
+`PutConfigSettingsParams`.
 
 When calling a standalone `Parse*Response` function, supply a response body
 whose `Close` returns without draining. If you obtained the response with
@@ -188,10 +188,10 @@ regenerating. To check for drift after regeneration, run
 `internal/generate` reads the canonical `openapi.json` without modifying it.
 Generation follows `x-busbar-count-scale: 6` and the declared
 `x-busbar-exact-number` profile in a temporary derived schema. Numeric Count
-values use `json.Number`, including the legacy numeric arm of exact adjustments;
-the decimal-string arm remains a string. Annotated 64-bit integers use `uint64`
-or `int64`, including unsigned settings limits. The derived schema also maps
-the required audit range bounds to `uint64`. Existing numeric wire forms
+values use `json.Number`. Decimal-string fields, including ledger rate history,
+remain strings. Annotated 64-bit integers use `uint64` or `int64`, including
+unsigned settings limits. The derived schema also maps audit, config history,
+and record time bounds to `uint64`. Existing numeric wire forms
 remain numeric, and unannotated numeric fields retain their declared types.
 The generator stages and rewrites the Go source before replacing
 `client.gen.go`. Set `BUSBAR_GO_DERIVED_SCHEMA` to export the adapted schema

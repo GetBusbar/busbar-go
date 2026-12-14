@@ -16,9 +16,9 @@ import (
 )
 
 func TestDefaultClientDoesNotForwardAdminTokenAcrossOrigins(t *testing.T) {
-	received := make(chan string, 1)
+	received := make(chan struct{}, 1)
 	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		received <- r.Header.Get("x-admin-token")
+		received <- struct{}{}
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer target.Close()
@@ -27,6 +27,7 @@ func TestDefaultClientDoesNotForwardAdminTokenAcrossOrigins(t *testing.T) {
 	}))
 	defer source.Close()
 	client, err := NewClient(source.URL, WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+		req.Header.Set("Authorization", "Bearer secret")
 		req.Header.Set("x-admin-token", "secret")
 		return nil
 	}))
@@ -39,8 +40,8 @@ func TestDefaultClientDoesNotForwardAdminTokenAcrossOrigins(t *testing.T) {
 	}
 	defer response.Body.Close()
 	select {
-	case credential := <-received:
-		t.Fatalf("cross-origin redirect followed with credential %q", credential)
+	case <-received:
+		t.Fatal("cross-origin redirect was followed")
 	default:
 	}
 	if response.StatusCode != http.StatusFound {
@@ -90,7 +91,7 @@ func TestParseNoContentResponseWithoutBody(t *testing.T) {
 		Header:        http.Header{"Cache-Control": {"no-store"}},
 		ContentLength: 12,
 	}
-	response, err := ParseDeleteAgentsNameResponse(original)
+	response, err := ParseDeleteHooksNameResponse(original)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,13 +273,17 @@ func TestDefaultClientAllowsSameOriginRedirect(t *testing.T) {
 			http.Redirect(w, r, "/final", http.StatusFound)
 			return
 		}
-		if r.Header.Get("x-admin-token") != "secret" {
+		if r.Header.Get("Authorization") != "Bearer secret" || r.Header.Get("x-admin-token") != "secret" {
 			t.Error("credential missing on same-origin redirect")
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer server.Close()
-	client, err := NewClient(server.URL, WithRequestEditorFn(func(_ context.Context, r *http.Request) error { r.Header.Set("x-admin-token", "secret"); return nil }))
+	client, err := NewClient(server.URL, WithRequestEditorFn(func(_ context.Context, r *http.Request) error {
+		r.Header.Set("Authorization", "Bearer secret")
+		r.Header.Set("x-admin-token", "secret")
+		return nil
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -419,7 +424,7 @@ func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 				t.Fatal(err)
 			}
 			body := &countingBody{remaining: 1}
-			response, err := client.PostAdjustWithBody(context.Background(), nil, "application/json", body, callEditors...)
+			response, err := client.PostGroupsWithBody(context.Background(), nil, "application/json", body, callEditors...)
 			if response != nil || err != editorErr {
 				t.Fatalf("expected the editor error, got %v", err)
 			}

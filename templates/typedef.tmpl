@@ -5,6 +5,10 @@ type UpdateKeyReq struct {
 {{if .Description}}{{toGoComment .Description .GoFieldName}}
 {{end}}{{.GoFieldName}} {{.GoTypeDef}} `json:"{{.JsonFieldName}}{{if not .Required}},omitempty{{end}}"`
 {{end}}
+{{if .Schema.HasAdditionalProperties}}
+ // AdditionalProperties carries plane grants named by discovery.
+ AdditionalProperties map[string]*[]string `json:"-"`
+{{end}}
  // GroupNull sends an explicit JSON null for group. It must not be combined with Group.
  GroupNull bool `json:"-"`
 }

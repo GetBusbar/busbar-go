@@ -1,6 +1,5 @@
 {{range .Types}}
     {{$typeName := .TypeName -}}
-    {{$settingsPatch := or (eq $typeName "PatchAgentsNameSettingsJSONBody") (eq $typeName "PatchExportNameSettingsJSONBody") (eq $typeName "PatchIdentityProvidersNameSettingsJSONBody") (eq $typeName "PatchToolsNameSettingsJSONBody") -}}
     {{/* hook_settings_json.go projects and updates the public map directly. */ -}}
     {{if eq $typeName "PatchHooksNameSettingsJSONBody"}}{{continue}}{{end -}}
     {{$discriminator := .Schema.Discriminator}}
@@ -10,21 +9,12 @@
         // As{{ .Method }} returns the union data inside the {{$typeName}} as a {{.}}
         func (t {{$typeName}}) As{{ .Method }}() ({{.}}, error) {
             var body {{.}}
-            {{if eq .Method "ExactAdjustReqDelta0" -}}
-            if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
-                return body, fmt.Errorf("expected a decimal string, got null")
-            }
-            {{end -}}
             {{if or (eq $typeName "AuditRecipeValue") (eq $typeName "AuditRecipeElement") -}}
             if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
                 return body, fmt.Errorf("expected an audit recipe value, got null")
             }
             {{end -}}
-            {{if $settingsPatch -}}
-            err := decodeSettingsUnion(t.union, &body)
-            {{else -}}
             err := json.Unmarshal(t.union, &body)
-            {{end -}}
             return body, err
         }
 
@@ -60,9 +50,7 @@
                 {{end -}}
                 return nil
             {{else if eq $typeName "PutConfigSettingsJSONBody" -}}
-                return mergeConfigSettingsUnion(&t.union, v, {{eq .Method "PutConfigSettingsJSONBody1"}})
-            {{else if $settingsPatch -}}
-                return mergeSettingsUnion(&t.union, v)
+                return mergeConfigSettingsUnion(&t.union, v, {{if eq .Method "PutConfigSettingsJSONBody1"}}configSettingsDocument{{else if eq .Method "PutConfigSettingsJSONBody2"}}configSettingsInstance{{else}}configSettingsRoot{{end}})
             {{else -}}
                 return mergeUnionJSON(&t.union, v, {{if $stamp}}`{{$stamp.JSONPatch}}`{{else}}""{{end}})
             {{end -}}
