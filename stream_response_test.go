@@ -150,3 +150,72 @@ func TestStreamParsersDecodeJSONErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestBufferedStreamErrorsCancelAfterResponseReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		call func(*ClientWithResponses, context.Context) (int, *Error, error)
+	}{
+		{"audit", func(client *ClientWithResponses, ctx context.Context) (int, *Error, error) {
+			response, err := client.GetAuditStreamWithResponse(ctx, nil)
+			if err != nil {
+				return 0, nil, err
+			}
+			return response.StatusCode(), response.JSON400, nil
+		}},
+		{"records", func(client *ClientWithResponses, ctx context.Context) (int, *Error, error) {
+			response, err := client.GetRecordsStreamWithResponse(ctx, nil)
+			if err != nil {
+				return 0, nil, err
+			}
+			return response.StatusCode(), response.JSON400, nil
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, replacement := range []struct {
+				name string
+				body io.ReadCloser
+			}{
+				{"no body", http.NoBody},
+				{"next response body", io.NopCloser(strings.NewReader("next response"))},
+			} {
+				t.Run(replacement.name, func(t *testing.T) {
+					var requestContext context.Context
+					rsp := &http.Response{
+						StatusCode:    http.StatusBadRequest,
+						Header:        http.Header{"Content-Type": {"application/problem+json"}},
+						ContentLength: -1,
+					}
+					body := &requestReuseBody{
+						Reader: strings.NewReader(`{"code":"invalid_request"}`),
+						onClose: func() {
+							rsp.StatusCode = http.StatusOK
+							rsp.Body = replacement.body
+						},
+					}
+					rsp.Body = body
+					client, err := NewClientWithResponses("https://example.test", WithHTTPClient(streamResponseDoer(func(req *http.Request) (*http.Response, error) {
+						requestContext = req.Context()
+						return rsp, nil
+					})))
+					if err != nil {
+						t.Fatal(err)
+					}
+					status, parsed, err := tc.call(client, t.Context())
+					if err != nil {
+						t.Fatal(err)
+					}
+					if status != http.StatusBadRequest || parsed == nil || parsed.Code != "invalid_request" {
+						t.Fatalf("unexpected buffered error: status %d, body %+v", status, parsed)
+					}
+					if body.closes != 1 {
+						t.Errorf("response body closed %d times, want once", body.closes)
+					}
+					if err := requestContext.Err(); err != context.Canceled {
+						t.Errorf("request context error = %v, want canceled", err)
+					}
+				})
+			}
+		})
+	}
+}

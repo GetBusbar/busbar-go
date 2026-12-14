@@ -169,9 +169,9 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
     requireContext(ctx)
     ctx, cancel := context.WithCancel(ctx)
     {{- if $streamsOK}}
-    streaming := false
+    transferred := false
     defer func() {
-        if !streaming {
+        if !transferred {
             cancel()
         }
     }()
@@ -183,9 +183,7 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
         return nil, err
     }
     {{- if $streamsOK}}
-    response, err := parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel)
-    streaming = err == nil && rsp.StatusCode == http.StatusOK && rsp.Body != nil && rsp.Body != http.NoBody
-    return response, err
+    return parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel, &transferred)
     {{- else}}
     return parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel)
     {{- end}}
@@ -201,9 +199,9 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
     requireContext(ctx)
     ctx, cancel := context.WithCancel(ctx)
     {{- if $streamsOK}}
-    streaming := false
+    transferred := false
     defer func() {
-        if !streaming {
+        if !transferred {
             cancel()
         }
     }()
@@ -215,9 +213,7 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
         return nil, err
     }
     {{- if $streamsOK}}
-    response, err := parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel)
-    streaming = err == nil && rsp.StatusCode == http.StatusOK && rsp.Body != nil && rsp.Body != http.NoBody
-    return response, err
+    return parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel, &transferred)
     {{- else}}
     return parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel)
     {{- end}}
@@ -245,10 +241,10 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
 {{end -}}
 // Standalone callers must supply a non-draining body Close or use WithResponseAbort.
 func Parse{{$responseType}}(rsp *http.Response) (*{{genResponseTypeName $opid}}, error) {
-    return parse{{$responseType}}(rsp, nil)
+    return parse{{$responseType}}(rsp, nil{{if $streamsOK}}, nil{{end}})
 }
 
-func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (result *{{genResponseTypeName $opid}}, err error) {
+func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc{{if $streamsOK}}, transferred *bool{{end}}) (result *{{genResponseTypeName $opid}}, err error) {
     status := snapshotResponseStatus(rsp)
     defer func(original *http.Response) {
         if err != nil { err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code} }
@@ -328,8 +324,9 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
 
 
 {{if $streamsOK -}}
-    if streaming && abort != nil && rsp.Body != nil && rsp.Body != http.NoBody {
+    if streaming && transferred != nil && rsp.Body != nil && rsp.Body != http.NoBody {
         rsp.Body = streamResponseBody{ReadCloser: rsp.Body, cancel: abort}
+        *transferred = true
     }
 {{end -}}
     return response, nil

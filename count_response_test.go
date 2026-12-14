@@ -104,15 +104,41 @@ func TestUsageErrorEnvelopesRemainTyped(t *testing.T) {
 }
 
 func TestUsageMalformedCountRetainsHTTPContext(t *testing.T) {
-	original := &http.Response{
-		StatusCode: http.StatusOK,
-		Header:     http.Header{"Content-Type": {"application/json"}},
-		Body:       io.NopCloser(strings.NewReader(`{"total":{"classes":{"input":{"count":true}}}}`)),
-	}
-	_, err := ParseGetUsageResponse(original)
-	var parse *ResponseParseError
-	if !errors.As(err, &parse) || parse.HTTPResponse != original {
-		t.Fatalf("malformed Count lost response context: %v", err)
+	for _, endpoint := range []struct {
+		name  string
+		wrap  func(string) string
+		parse func(*http.Response) error
+	}{
+		{"class", func(fields string) string {
+			return `{"total":{"classes":{"input":{` + fields + `}}}}`
+		}, func(rsp *http.Response) error {
+			_, err := ParseGetUsageResponse(rsp)
+			return err
+		}},
+		{"unit", func(fields string) string {
+			return `{"units":[{` + fields + `}]}`
+		}, func(rsp *http.Response) error {
+			_, err := ParseGetKeysIdUsageResponse(rsp)
+			return err
+		}},
+	} {
+		for _, fields := range []string{
+			`"count":null`, `"count":"123"`, `"count":true`, "",
+			`"count":1,"count":2`,
+		} {
+			t.Run(endpoint.name+"/"+fields, func(t *testing.T) {
+				original := &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"application/json"}},
+					Body:       io.NopCloser(strings.NewReader(endpoint.wrap(fields))),
+				}
+				err := endpoint.parse(original)
+				var parse *ResponseParseError
+				if !errors.As(err, &parse) || parse.HTTPResponse != original {
+					t.Fatalf("malformed Count lost response context: %v", err)
+				}
+			})
+		}
 	}
 }
 
