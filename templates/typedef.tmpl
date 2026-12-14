@@ -11,6 +11,8 @@ type UpdateKeyReq struct {
 {{end}}
  // GroupNull sends an explicit JSON null for group. It must not be combined with Group.
  GroupNull bool `json:"-"`
+ // ExpiresAtNull sends an explicit JSON null for expires_at. It must not be combined with ExpiresAt.
+ ExpiresAtNull bool `json:"-"`
 }
 {{else}}{{ .DocComment }}
 type {{.TypeName}} {{if .IsAlias }}={{end}} {{.Schema.TypeDecl}}

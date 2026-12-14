@@ -133,6 +133,14 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
 {{$opid := .OperationId -}}
 {{$parent := . -}}
 {{$deprecationComment := .DeprecationComment -}}
+{{$streamsOK := false -}}
+{{range .Responses -}}
+    {{if eq .StatusCode "200" -}}
+        {{range .Contents -}}
+            {{if eq .ContentType "text/event-stream"}}{{$streamsOK = true}}{{end -}}
+        {{end -}}
+    {{end -}}
+{{end -}}
 {{/* Generate client methods (with responses)*/}}
 
 {{ if .HasBody }}
@@ -145,12 +153,27 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
 {{end -}}func (c *ClientWithResponses) {{$opid}}{{if .HasBody}}WithBody{{end}}WithResponse(ctx context.Context{{genParamArgs .PathParams}}{{if .RequiresParamObject}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}, reqEditors... RequestEditorFn) (*{{genResponseTypeName $opid}}, error){
     requireContext(ctx)
     ctx, cancel := context.WithCancel(ctx)
+    {{- if $streamsOK}}
+    streaming := false
+    defer func() {
+        if !streaming {
+            cancel()
+        }
+    }()
+    {{- else}}
     defer cancel()
+    {{- end}}
     rsp, err := c.{{$opid}}{{if .HasBody}}WithBody{{end}}(ctx{{genParamNames .PathParams}}{{if .RequiresParamObject}}, params{{end}}{{if .HasBody}}, contentType, body{{end}}, reqEditors...)
     if err != nil {
         return nil, err
     }
+    {{- if $streamsOK}}
+    response, err := parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel)
+    streaming = err == nil && rsp.StatusCode == http.StatusOK && rsp.Body != nil && rsp.Body != http.NoBody
+    return response, err
+    {{- else}}
     return parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel)
+    {{- end}}
 }
 
 {{$hasParams := .RequiresParamObject -}}
@@ -162,12 +185,27 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
 {{end -}}func (c *ClientWithResponses) {{$opid}}{{.Suffix}}WithResponse(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}, body {{$opid}}{{.NameTag}}RequestBody, reqEditors... RequestEditorFn) (*{{genResponseTypeName $opid}}, error) {
     requireContext(ctx)
     ctx, cancel := context.WithCancel(ctx)
+    {{- if $streamsOK}}
+    streaming := false
+    defer func() {
+        if !streaming {
+            cancel()
+        }
+    }()
+    {{- else}}
     defer cancel()
+    {{- end}}
     rsp, err := c.{{$opid}}{{.Suffix}}(ctx{{genParamNames $pathParams}}{{if $hasParams}}, params{{end}}, body, reqEditors...)
     if err != nil {
         return nil, err
     }
+    {{- if $streamsOK}}
+    response, err := parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel)
+    streaming = err == nil && rsp.StatusCode == http.StatusOK && rsp.Body != nil && rsp.Body != http.NoBody
+    return response, err
+    {{- else}}
     return parse{{genResponseTypeName $opid | ucFirst}}(rsp, cancel)
+    {{- end}}
 }
 {{end}}
 {{end}}
@@ -177,8 +215,19 @@ func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
 {{/* Generate parse functions for responses*/}}
 {{range .}}{{$opid := .OperationId}}
 {{$responseType := genResponseTypeName $opid | ucFirst}}
+{{$streamsOK := false -}}
+{{range .Responses -}}
+    {{if eq .StatusCode "200" -}}
+        {{range .Contents -}}
+            {{if eq .ContentType "text/event-stream"}}{{$streamsOK = true}}{{end -}}
+        {{end -}}
+    {{end -}}
+{{end -}}
 
 // Parse{{genResponseTypeName $opid | ucFirst}} parses the HTTP response returned by {{$opid}}{{if .HasBody}}WithBody{{end}}.
+{{if $streamsOK -}}
+// On HTTP 200, the caller reads and closes the stream in HTTPResponse.Body.
+{{end -}}
 // Standalone callers must supply a non-draining body Close or use WithResponseAbort.
 func Parse{{$responseType}}(rsp *http.Response) (*{{genResponseTypeName $opid}}, error) {
     return parse{{$responseType}}(rsp, nil)
@@ -188,10 +237,28 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
     defer func(original *http.Response) {
         if err != nil { err = &ResponseParseError{HTTPResponse: original, Err: err} }
     }(rsp)
+    {{- if $streamsOK}}
+    streaming := rsp != nil && rsp.StatusCode == http.StatusOK
+    bodyBytes, contentType, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
+    if err != nil {
+        return nil, err
+    }
+    if streaming && rsp.Body != nil && rsp.Body != http.NoBody {
+        defer func() {
+            if err != nil {
+                if abort != nil {
+                    abort()
+                }
+                _ = rsp.Body.Close()
+            }
+        }()
+    }
+    {{- else}}
     bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
     if err != nil {
         return nil, err
     }
+    {{- end}}
 
     response := {{genResponsePayload $opid}}
 
@@ -227,6 +294,12 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
     }
     {{- end}}
 
+
+{{if $streamsOK -}}
+    if streaming && abort != nil && rsp.Body != nil && rsp.Body != http.NoBody {
+        rsp.Body = streamResponseBody{ReadCloser: rsp.Body, cancel: abort}
+    }
+{{end -}}
     return response, nil
 }
 {{end}}{{/* range . $opid := .OperationId */}}

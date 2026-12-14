@@ -4243,8 +4243,8 @@ type ConfigSettingsView struct {
 
 // ConfigTreeView defines model for ConfigTreeView.
 type ConfigTreeView struct {
-	ConfigGeneration int `json:"config_generation"`
-	ConfigVersion    int `json:"config_version"`
+	ConfigGeneration uint64 `json:"config_generation"`
+	ConfigVersion    uint64 `json:"config_version"`
 
 	// Digest AR-20: sha256 over the projected document and each projected section
 	Digest *struct {
@@ -4470,7 +4470,7 @@ type Describe struct {
 		Detail interface{} `json:"detail"`
 
 		// ObservedAt When it was observed, Unix seconds
-		ObservedAt int `json:"observed_at"`
+		ObservedAt uint64 `json:"observed_at"`
 
 		// PluginDiag The plugin's diagnostic; null when it gave none
 		PluginDiag interface{} `json:"plugin_diag"`
@@ -7033,6 +7033,8 @@ type UpdateKeyReq struct {
 
 	// GroupNull sends an explicit JSON null for group. It must not be combined with Group.
 	GroupNull bool `json:"-"`
+	// ExpiresAtNull sends an explicit JSON null for expires_at. It must not be combined with ExpiresAt.
+	ExpiresAtNull bool `json:"-"`
 }
 
 // UsageBreakdown The raw consumption counts + the derived spend estimate: the one shape shared by `total`,
@@ -7155,7 +7157,7 @@ type VerifyView struct {
 // ViewPage defines model for ViewPage.
 type ViewPage struct {
 	// AsOf Unix milliseconds
-	AsOf       int                      `json:"as_of"`
+	AsOf       uint64                   `json:"as_of"`
 	Fields     []map[string]interface{} `json:"fields"`
 	NextCursor *string                  `json:"next_cursor"`
 	Rows       [][]interface{}          `json:"rows"`
@@ -7854,16 +7856,16 @@ type GetKindsKindInstancesParams struct {
 // GetKindsKindInstancesIdViewsViewParams defines parameters for GetKindsKindInstancesIdViewsView.
 type GetKindsKindInstancesIdViewsViewParams struct {
 	// FromMs Window start, Unix milliseconds.
-	FromMs *int `form:"from_ms,omitempty" json:"from_ms,omitempty"`
+	FromMs *uint64 `form:"from_ms,omitempty" json:"from_ms,omitempty"`
 
 	// ToMs Window end, Unix milliseconds.
-	ToMs *int `form:"to_ms,omitempty" json:"to_ms,omitempty"`
+	ToMs *uint64 `form:"to_ms,omitempty" json:"to_ms,omitempty"`
 
 	// StepS Bucket width in seconds, one of the view's `step_options`.
-	StepS *int `form:"step_s,omitempty" json:"step_s,omitempty"`
+	StepS *uint64 `form:"step_s,omitempty" json:"step_s,omitempty"`
 
 	// Filter `<field>:<value>`, repeatable: an exact match on a dimension or id field.
-	Filter *string `form:"filter,omitempty" json:"filter,omitempty"`
+	Filter *[]string `form:"filter,omitempty" json:"filter,omitempty"`
 
 	// Cursor Opaque continuation cursor from `next_cursor`.
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -12918,6 +12920,9 @@ func (c *Client) GetAdminAuth(ctx context.Context, reqEditors ...RequestEditorFn
 func (c *Client) PutAdminAuthWithBody(ctx context.Context, params *PutAdminAuthParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPutAdminAuthRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13050,6 +13055,9 @@ func (c *Client) GetAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*h
 func (c *Client) PostAuthCacheFlushWithBody(ctx context.Context, params *PostAuthCacheFlushParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostAuthCacheFlushRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13103,6 +13111,9 @@ func (c *Client) PostChainBreak(ctx context.Context, params *PostChainBreakParam
 func (c *Client) PostCommitUpgradeWithBody(ctx context.Context, params *PostCommitUpgradeParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostCommitUpgradeRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13154,6 +13165,9 @@ func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (
 func (c *Client) PostConfigApplyWithBody(ctx context.Context, params *PostConfigApplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostConfigApplyRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13218,6 +13232,9 @@ func (c *Client) PostConfigReload(ctx context.Context, params *PostConfigReloadP
 func (c *Client) PostConfigRollbackWithBody(ctx context.Context, params *PostConfigRollbackParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostConfigRollbackRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13267,6 +13284,9 @@ func (c *Client) GetConfigSettings(ctx context.Context, reqEditors ...RequestEdi
 func (c *Client) PutConfigSettingsWithBody(ctx context.Context, params *PutConfigSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPutConfigSettingsRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13318,6 +13338,9 @@ func (c *Client) GetConfigTree(ctx context.Context, params *GetConfigTreeParams,
 func (c *Client) PostConfigValidateWithBody(ctx context.Context, params *PostConfigValidateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostConfigValidateRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13397,6 +13420,9 @@ func (c *Client) GetGroups(ctx context.Context, params *GetGroupsParams, reqEdit
 func (c *Client) PostGroupsWithBody(ctx context.Context, params *PostGroupsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostGroupsRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13461,6 +13487,9 @@ func (c *Client) GetGroupsName(ctx context.Context, name string, reqEditors ...R
 func (c *Client) PatchGroupsNameWithBody(ctx context.Context, name string, params *PatchGroupsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPatchGroupsNameRequestWithBody(ctx, &c.serverURLs, c.Server, name, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13495,6 +13524,9 @@ func (c *Client) PatchGroupsName(ctx context.Context, name string, params *Patch
 func (c *Client) PutGroupsNameWithBody(ctx context.Context, name string, params *PutGroupsNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPutGroupsNameRequestWithBody(ctx, &c.serverURLs, c.Server, name, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13559,6 +13591,9 @@ func (c *Client) GetHooks(ctx context.Context, params *GetHooksParams, reqEditor
 func (c *Client) PostHooksWithBody(ctx context.Context, params *PostHooksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostHooksRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13623,6 +13658,9 @@ func (c *Client) GetHooksName(ctx context.Context, name string, reqEditors ...Re
 func (c *Client) PutHooksNameWithBody(ctx context.Context, name string, params *PutHooksNameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPutHooksNameRequestWithBody(ctx, &c.serverURLs, c.Server, name, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13676,6 +13714,9 @@ func (c *Client) DeleteHooksNameAttachmentsTarget(ctx context.Context, name stri
 func (c *Client) PutHooksNameAttachmentsTargetWithBody(ctx context.Context, name string, target string, params *PutHooksNameAttachmentsTargetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPutHooksNameAttachmentsTargetRequestWithBody(ctx, &c.serverURLs, c.Server, name, target, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13742,6 +13783,9 @@ func (c *Client) GetHooksNameSchema(ctx context.Context, name string, reqEditors
 func (c *Client) PatchHooksNameSettingsWithBody(ctx context.Context, name string, params *PatchHooksNameSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPatchHooksNameSettingsRequestWithBody(ctx, &c.serverURLs, c.Server, name, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13821,6 +13865,9 @@ func (c *Client) GetKeys(ctx context.Context, params *GetKeysParams, reqEditors 
 func (c *Client) PostKeysWithBody(ctx context.Context, params *PostKeysParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostKeysRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -13885,6 +13932,9 @@ func (c *Client) GetKeysId(ctx context.Context, id string, reqEditors ...Request
 func (c *Client) PatchKeysIdWithBody(ctx context.Context, id string, params *PatchKeysIdParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPatchKeysIdRequestWithBody(ctx, &c.serverURLs, c.Server, id, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -14034,6 +14084,9 @@ func (c *Client) GetKindsKindInstancesIdViewsView(ctx context.Context, kind stri
 func (c *Client) PostLedgerAmendRateHistoryWithBody(ctx context.Context, params *PostLedgerAmendRateHistoryParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostLedgerAmendRateHistoryRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -14204,6 +14257,9 @@ func (c *Client) DeleteOverlaySection(ctx context.Context, section DeleteOverlay
 func (c *Client) PostPlaneRecordWriteWithBody(ctx context.Context, params *PostPlaneRecordWriteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostPlaneRecordWriteRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -14255,6 +14311,9 @@ func (c *Client) GetPlugins(ctx context.Context, params *GetPluginsParams, reqEd
 func (c *Client) PostPluginsWithBody(ctx context.Context, params *PostPluginsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostPluginsRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -14289,6 +14348,9 @@ func (c *Client) PostPlugins(ctx context.Context, params *PostPluginsParams, bod
 func (c *Client) PostPluginsInspectWithBody(ctx context.Context, params *PostPluginsInspectParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostPluginsInspectRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -14338,6 +14400,9 @@ func (c *Client) PostPluginsReload(ctx context.Context, params *PostPluginsReloa
 func (c *Client) PostPluginsRollbackWithBody(ctx context.Context, params *PostPluginsRollbackParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostPluginsRollbackRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -14453,6 +14518,9 @@ func (c *Client) GetRecordsStream(ctx context.Context, params *GetRecordsStreamP
 func (c *Client) PostRestartWithBody(ctx context.Context, params *PostRestartParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostRestartRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -14506,6 +14574,9 @@ func (c *Client) GetTrust(ctx context.Context, params *GetTrustParams, reqEditor
 func (c *Client) PostTrustApproveWithBody(ctx context.Context, params *PostTrustApproveParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostTrustApproveRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -14544,6 +14615,9 @@ func (c *Client) PostTrustApprove(ctx context.Context, params *PostTrustApproveP
 func (c *Client) PostTrustRevokeWithBody(ctx context.Context, params *PostTrustRevokeParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostTrustRevokeRequestWithBody(ctx, &c.serverURLs, c.Server, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -14631,6 +14705,9 @@ func (c *Client) GetWhoami(ctx context.Context, reqEditors ...RequestEditorFn) (
 func (c *Client) PostTermNameApproveWithBody(ctx context.Context, term string, name string, params *PostTermNameApproveParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := newPostTermNameApproveRequestWithBody(ctx, &c.serverURLs, c.Server, term, name, params, contentType, body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	requireContext(ctx)
@@ -17984,7 +18061,7 @@ func newGetKindsKindInstancesIdViewsViewRequest(ctx context.Context, cache *serv
 
 		if params.FromMs != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from_ms", *params.FromMs, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from_ms", *params.FromMs, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "uint64"}); err != nil {
 				return nil, err
 			} else {
 				rawQueryFragments = append(rawQueryFragments, queryFrag)
@@ -17994,7 +18071,7 @@ func newGetKindsKindInstancesIdViewsViewRequest(ctx context.Context, cache *serv
 
 		if params.ToMs != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to_ms", *params.ToMs, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to_ms", *params.ToMs, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "uint64"}); err != nil {
 				return nil, err
 			} else {
 				rawQueryFragments = append(rawQueryFragments, queryFrag)
@@ -18004,7 +18081,7 @@ func newGetKindsKindInstancesIdViewsViewRequest(ctx context.Context, cache *serv
 
 		if params.StepS != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "step_s", *params.StepS, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "step_s", *params.StepS, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "uint64"}); err != nil {
 				return nil, err
 			} else {
 				rawQueryFragments = append(rawQueryFragments, queryFrag)
@@ -18014,7 +18091,7 @@ func newGetKindsKindInstancesIdViewsViewRequest(ctx context.Context, cache *serv
 
 		if params.Filter != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "filter", *params.Filter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "filter", *params.Filter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				rawQueryFragments = append(rawQueryFragments, queryFrag)
@@ -36610,12 +36687,19 @@ func (c *ClientWithResponses) GetAuditRangeWithResponse(ctx context.Context, par
 func (c *ClientWithResponses) GetAuditStreamWithResponse(ctx context.Context, params *GetAuditStreamParams, reqEditors ...RequestEditorFn) (*GetAuditStreamResponse, error) {
 	requireContext(ctx)
 	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	streaming := false
+	defer func() {
+		if !streaming {
+			cancel()
+		}
+	}()
 	rsp, err := c.GetAuditStream(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return parseGetAuditStreamResponse(rsp, cancel)
+	response, err := parseGetAuditStreamResponse(rsp, cancel)
+	streaming = err == nil && rsp.StatusCode == http.StatusOK && rsp.Body != nil && rsp.Body != http.NoBody
+	return response, err
 }
 
 // GetAuthWithResponse Ingress auth chain + upstream-credential mode
@@ -38034,12 +38118,19 @@ func (c *ClientWithResponses) GetRecordsWithResponse(ctx context.Context, params
 func (c *ClientWithResponses) GetRecordsStreamWithResponse(ctx context.Context, params *GetRecordsStreamParams, reqEditors ...RequestEditorFn) (*GetRecordsStreamResponse, error) {
 	requireContext(ctx)
 	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	streaming := false
+	defer func() {
+		if !streaming {
+			cancel()
+		}
+	}()
 	rsp, err := c.GetRecordsStream(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return parseGetRecordsStreamResponse(rsp, cancel)
+	response, err := parseGetRecordsStreamResponse(rsp, cancel)
+	streaming = err == nil && rsp.StatusCode == http.StatusOK && rsp.Body != nil && rsp.Body != http.NoBody
+	return response, err
 }
 
 // PostRestartWithBodyWithResponse Restart busbar to apply the restart-scoped settings (listen, admin_listen, tls, admin_tls, admin_require_mtls, store). Drains first; the supervisor brings it back
@@ -40355,6 +40446,7 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 }
 
 // ParseGetAuditStreamResponse parses the HTTP response returned by GetAuditStream.
+// On HTTP 200, the caller reads and closes the stream in HTTPResponse.Body.
 // Standalone callers must supply a non-draining body Close or use WithResponseAbort.
 func ParseGetAuditStreamResponse(rsp *http.Response) (*GetAuditStreamResponse, error) {
 	return parseGetAuditStreamResponse(rsp, nil)
@@ -40366,9 +40458,20 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	streaming := rsp != nil && rsp.StatusCode == http.StatusOK
+	bodyBytes, _, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
 	if err != nil {
 		return nil, err
+	}
+	if streaming && rsp.Body != nil && rsp.Body != http.NoBody {
+		defer func() {
+			if err != nil {
+				if abort != nil {
+					abort()
+				}
+				_ = rsp.Body.Close()
+			}
+		}()
 	}
 
 	response := &GetAuditStreamResponse{
@@ -40731,6 +40834,9 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 		response.HeadersDefault = &headers
 	}
 
+	if streaming && abort != nil && rsp.Body != nil && rsp.Body != http.NoBody {
+		rsp.Body = streamResponseBody{ReadCloser: rsp.Body, cancel: abort}
+	}
 	return response, nil
 }
 
@@ -66553,6 +66659,7 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 }
 
 // ParseGetRecordsStreamResponse parses the HTTP response returned by GetRecordsStream.
+// On HTTP 200, the caller reads and closes the stream in HTTPResponse.Body.
 // Standalone callers must supply a non-draining body Close or use WithResponseAbort.
 func ParseGetRecordsStreamResponse(rsp *http.Response) (*GetRecordsStreamResponse, error) {
 	return parseGetRecordsStreamResponse(rsp, nil)
@@ -66564,9 +66671,20 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	streaming := rsp != nil && rsp.StatusCode == http.StatusOK
+	bodyBytes, _, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
 	if err != nil {
 		return nil, err
+	}
+	if streaming && rsp.Body != nil && rsp.Body != http.NoBody {
+		defer func() {
+			if err != nil {
+				if abort != nil {
+					abort()
+				}
+				_ = rsp.Body.Close()
+			}
+		}()
 	}
 
 	response := &GetRecordsStreamResponse{
@@ -66929,6 +67047,9 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 		response.HeadersDefault = &headers
 	}
 
+	if streaming && abort != nil && rsp.Body != nil && rsp.Body != http.NoBody {
+		rsp.Body = streamResponseBody{ReadCloser: rsp.Body, cancel: abort}
+	}
 	return response, nil
 }
 

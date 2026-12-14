@@ -22,6 +22,45 @@ func TestUpdateKeyGroupThreeStates(t *testing.T) {
 	}
 }
 
+func TestUpdateKeyExpiryThreeStates(t *testing.T) {
+	const expiry uint64 = 1793836800
+	for _, tt := range []struct {
+		input string
+		null  bool
+		value *uint64
+	}{
+		{input: `{}`},
+		{input: `{"expires_at":null}`, null: true},
+		{input: `{"expires_at":1793836800}`, value: new(expiry)},
+	} {
+		t.Run(tt.input, func(t *testing.T) {
+			request := UpdateKeyReq{ExpiresAtNull: true}
+			if tt.null || tt.value == nil {
+				request = UpdateKeyReq{ExpiresAt: new(uint64)}
+			}
+			if err := json.Unmarshal([]byte(tt.input), &request); err != nil {
+				t.Fatal(err)
+			}
+			if request.ExpiresAtNull != tt.null || (request.ExpiresAt == nil) != (tt.value == nil) {
+				t.Fatalf("unexpected expiry state: %+v", request)
+			}
+			if tt.value != nil && *request.ExpiresAt != *tt.value {
+				t.Errorf("expires_at = %d, want %d", *request.ExpiresAt, *tt.value)
+			}
+			output, err := json.Marshal(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(output) != tt.input {
+				t.Errorf("round trip produced %s, want %s", output, tt.input)
+			}
+		})
+	}
+	if _, err := json.Marshal(UpdateKeyReq{ExpiresAt: new(expiry), ExpiresAtNull: true}); err == nil {
+		t.Fatal("contradictory expiry settings accepted")
+	}
+}
+
 func TestUpdateKeyUnmarshalPreservesAbsentFields(t *testing.T) {
 	enabled := true
 	request := UpdateKeyReq{Enabled: &enabled, GroupNull: true}
@@ -68,9 +107,9 @@ func TestUpdateKeyUnmarshalUpdatesExistingPointers(t *testing.T) {
 	}
 }
 
-func TestUpdateKeyUnbindRequest(t *testing.T) {
+func TestUpdateKeyClearGroupAndExpiryRequest(t *testing.T) {
 	enabled := false
-	request, err := NewPatchKeysIdRequest("https://example.test/", "key", nil, UpdateKeyReq{Enabled: &enabled, GroupNull: true})
+	request, err := NewPatchKeysIdRequest("https://example.test/", "key", nil, UpdateKeyReq{Enabled: &enabled, GroupNull: true, ExpiresAtNull: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,8 +122,9 @@ func TestUpdateKeyUnbindRequest(t *testing.T) {
 	if err := json.Unmarshal(body, &fields); err != nil {
 		t.Fatal(err)
 	}
-	group, present := fields["group"]
-	if !present || group != nil || fields["enabled"] != false {
+	group, groupPresent := fields["group"]
+	expiry, expiryPresent := fields["expires_at"]
+	if !groupPresent || group != nil || !expiryPresent || expiry != nil || fields["enabled"] != false {
 		t.Fatalf("unexpected patch: %s", body)
 	}
 	name := "team"

@@ -71,6 +71,17 @@ const responseBodyPresizeLimit int64 = 8 << 20
 
 var errResponseBodyTooLarge = fmt.Errorf("response body exceeds %d bytes", MaxResponseBodyBytes)
 
+// streamResponseBody transfers ownership of the request cancellation to the caller.
+type streamResponseBody struct {
+	io.ReadCloser
+	cancel context.CancelFunc
+}
+
+func (b streamResponseBody) Close() error {
+	b.cancel()
+	return b.ReadCloser.Close()
+}
+
 type abortableResponseBody struct {
 	io.ReadCloser
 	abort func()
@@ -85,6 +96,13 @@ func WithResponseAbort(body io.ReadCloser, abort func()) io.ReadCloser {
 		return body
 	}
 	return abortableResponseBody{ReadCloser: body, abort: abort}
+}
+
+func readStreamResponseForParsing(response *http.Response, abort context.CancelFunc, streaming bool) ([]byte, string, bool, error) {
+	if streaming {
+		return nil, "", false, nil
+	}
+	return readResponseForParsing(response, abort)
 }
 
 // readResponseForParsing captures the media type used for dispatch before the
