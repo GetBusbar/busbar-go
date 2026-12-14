@@ -208,19 +208,28 @@ func TestStaleGenerationCannotReplaceNewClient(t *testing.T) {
 	assertNoGenerationTemps(t, dir)
 }
 
-func TestCanceledPublicationLeavesExistingLock(t *testing.T) {
+func TestPublicationLockTimeoutReportsRecoveryAndLeavesExistingLock(t *testing.T) {
 	dir := t.TempDir()
 	unlock, err := lockPublication(t.Context(), dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer unlock()
+	path := filepath.Join(dir, publicationLockName)
+	before, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithTimeout(t.Context(), 25*time.Millisecond)
 	defer cancel()
-	if _, err := lockPublication(ctx, dir); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("publication lock ignored cancellation: %v", err)
+	_, err = lockPublication(ctx, dir)
+	if !errors.Is(err, context.DeadlineExceeded) ||
+		!strings.Contains(err.Error(), path) ||
+		!strings.Contains(err.Error(), "RELEASING.md") {
+		t.Fatalf("expected a timeout naming %s and RELEASING.md, got %v", path, err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, publicationLockName)); err != nil {
-		t.Fatalf("publication lock removed while held: %v", err)
+	after, err := os.Stat(path)
+	if err != nil || !os.SameFile(before, after) {
+		t.Fatalf("publication lock removed or replaced while held: %v", err)
 	}
 }

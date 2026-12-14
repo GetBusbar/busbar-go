@@ -8,8 +8,9 @@ run `make generate`, and validate the generated client with the repository's che
 specification and generated client together on `dev`, recording the source revision.
 The generator uses `.busbar-go-publication.lock` to serialize its schema check
 and client publication. A refresh that replaces the schema while generation
-is running must hold the same lock. If generation is forcibly killed while holding the lock, remove
-the leftover lock after confirming the generator has stopped.
+is running must hold the same lock. Generation waits up to 30 seconds for the lock.
+If a process is forcibly killed while holding it, remove the leftover lock
+only after confirming that the lock owner has stopped.
 
 When changing the pinned oapi-codegen version, regenerate the client in the
 same change. The internal pipeline should regenerate and run

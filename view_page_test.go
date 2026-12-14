@@ -30,6 +30,27 @@ func TestParseInstancesResponsePreservesWideStateSince(t *testing.T) {
 	}
 }
 
+func TestDescribeDecodesWideRouteIDs(t *testing.T) {
+	const routeID uint64 = 2147483648
+	var describe Describe
+	if err := json.Unmarshal([]byte(`{"runtime":{"plane":{"data_routes":[{"route":2147483648}],"routes":[{"route":2147483648}]}}}`), &describe); err != nil {
+		t.Fatal(err)
+	}
+	if describe.Runtime == nil {
+		t.Fatal("expected a runtime in the description")
+	}
+	plane := describe.Runtime.Plane
+	if plane == nil || len(plane.DataRoutes) != 1 || len(plane.Routes) != 1 {
+		t.Fatal("expected one data route and one admin route")
+	}
+	if got := plane.DataRoutes[0].Route; got != routeID {
+		t.Errorf("data route ID = %d, want %d", got, routeID)
+	}
+	if got := plane.Routes[0].Route; got != routeID {
+		t.Errorf("admin route ID = %d, want %d", got, routeID)
+	}
+}
+
 func TestMetricAccessorsPreservePrecision(t *testing.T) {
 	const want float64 = 16777217
 	var item MetricFamily_Series_Item

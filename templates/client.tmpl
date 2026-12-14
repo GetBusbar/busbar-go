@@ -280,7 +280,9 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, cach
         // per the OpenAPI spec (e.g. "color=blue,black,brown").
         rawQueryFragments := make([]string, 0, {{len .QueryParams}})
             {{range .QueryParams}}
-            {{if .RequiresNilCheck}} if params.{{.GoName}} != nil { {{end}}
+            {{if eq .SchemaType "array"}}
+            if {{if .HasOptionalPointer}}params.{{.GoName}} != nil && {{end}}len({{if .HasOptionalPointer}}*{{end}}params.{{.GoName}}) > 0 {
+            {{else if .RequiresNilCheck}} if params.{{.GoName}} != nil { {{end}}
             {{if .IsPassThrough}}
             queryValues.Add("{{.ParamName}}", {{if .HasOptionalPointer}}*{{end}}params.{{.GoName}})
             {{end}}
@@ -299,7 +301,7 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, cach
                 rawQueryFragments = append(rawQueryFragments, queryFrag)
             }
             {{end}}
-            {{if .RequiresNilCheck}}}{{end}}
+            {{if or .RequiresNilCheck (eq .SchemaType "array")}}}{{end}}
         {{end}}
         {{- if $needsValues}}
         if encoded := queryValues.Encode(); encoded != "" {

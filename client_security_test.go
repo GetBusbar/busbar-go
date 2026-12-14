@@ -216,10 +216,12 @@ func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			request := &http.Request{Method: tt.method}
-			header := http.Header{"Content-Type": {tt.contentType}}
+			header := http.Header{"Content-Type": {tt.contentType}, "Cache-Control": {"no-store"}}
 			body := &requestReuseBody{Reader: strings.NewReader(tt.payload), onClose: func() {
 				request.Method = tt.reusedMethod
 				header.Set("Content-Type", tt.reusedType)
+				header.Values("Cache-Control")[0] = "public"
+				header.Del("Cache-Control")
 			}}
 			original := &http.Response{
 				StatusCode:    http.StatusOK,
@@ -237,6 +239,9 @@ func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
 			}
 			if response.HTTPResponse != original || (response.JSON200 != nil) != tt.wantJSON {
 				t.Fatalf("expected original metadata and JSON presence %t, got %+v", tt.wantJSON, response)
+			}
+			if response.Headers200 == nil || response.Headers200.CacheControl == nil || *response.Headers200.CacheControl != "no-store" {
+				t.Fatalf("expected pre-close Cache-Control, got %+v", response.Headers200)
 			}
 		})
 	}
