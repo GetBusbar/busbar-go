@@ -393,6 +393,9 @@ func sameRequestBodyValue(first, second io.ReadCloser) bool {
 		return first == second
 	}
 	v1, v2 := reflect.ValueOf(first), reflect.ValueOf(second)
+	if v1 == v2 {
+		return true
+	}
 	if v1.Type() != v2.Type() {
 		return false
 	}
@@ -427,10 +430,13 @@ func sameReflectValue(a, b reflect.Value) bool {
 	case reflect.Pointer, reflect.UnsafePointer, reflect.Chan, reflect.Map:
 		return a.IsNil() == b.IsNil() && a.Pointer() == b.Pointer()
 	case reflect.Func:
+		if a.IsNil() || b.IsNil() {
+			return a.IsNil() && b.IsNil()
+		}
 		if a.CanInterface() && b.CanInterface() {
 			return reflect.ValueOf(a.Interface()) == reflect.ValueOf(b.Interface())
 		}
-		return a.IsNil() == b.IsNil() && a.Pointer() == b.Pointer()
+		return false
 	case reflect.Slice:
 		return a.IsNil() == b.IsNil() && a.Len() == b.Len() && a.Cap() == b.Cap() && a.Pointer() == b.Pointer()
 	case reflect.Interface:

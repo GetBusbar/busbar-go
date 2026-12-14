@@ -584,7 +584,8 @@ func TestDefaultClientRejectsSchemeChangeOnSameHostAndPort(t *testing.T) {
 func TestDefaultClientRedirectLimit(t *testing.T) {
 	client := newDefaultHTTPClient()
 	origin := &url.URL{Scheme: "https", Host: "example.test"}
-	to := &http.Request{URL: origin}
+	replay := &countingBody{remaining: 4}
+	to := &http.Request{URL: origin, Body: replay}
 	via := make([]*http.Request, 10)
 	for i := range via {
 		via[i] = &http.Request{URL: origin}
@@ -592,8 +593,14 @@ func TestDefaultClientRedirectLimit(t *testing.T) {
 	if err := client.CheckRedirect(to, via[:9]); err != nil {
 		t.Errorf("CheckRedirect with 9 prior requests returned %v, want nil", err)
 	}
+	if replay.closes != 0 {
+		t.Fatalf("allowed redirect closed replay body %d times, want 0", replay.closes)
+	}
 	if err := client.CheckRedirect(to, via); err == nil {
 		t.Error("CheckRedirect with 10 prior requests returned nil, want an error")
+	}
+	if replay.closes != 1 {
+		t.Fatalf("rejected redirect closed replay body %d times, want 1", replay.closes)
 	}
 }
 
@@ -1084,6 +1091,60 @@ func TestDefaultClientClosesUnusedReplayBodyOnRejectedCrossOriginRedirect(t *tes
 	}
 	if replay.closes != 1 {
 		t.Fatalf("unused replay body closed %d times, want 1", replay.closes)
+	}
+}
+
+type opaqueFuncRequestBody struct {
+	read  func([]byte) (int, error)
+	close func() error
+}
+
+func (b opaqueFuncRequestBody) Read(p []byte) (int, error) { return b.read(p) }
+func (b opaqueFuncRequestBody) Close() error               { return b.close() }
+
+func newOpaqueFuncRequestBody(payload string, closed *int) opaqueFuncRequestBody {
+	r := strings.NewReader(payload)
+	return opaqueFuncRequestBody{
+		read:  func(p []byte) (int, error) { return r.Read(p) },
+		close: func() error { *closed++; return nil },
+	}
+}
+
+func TestRequestEditorReplacementWithOpaqueFuncBodiesAreDistinct(t *testing.T) {
+	var firstCloses, secondCloses int
+	first := newOpaqueFuncRequestBody("first", &firstCloses)
+	second := newOpaqueFuncRequestBody("second", &secondCloses)
+	doer := requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+		got, err := io.ReadAll(req.Body)
+		if err != nil {
+			t.Fatalf("ReadAll(req.Body) error = %v", err)
+		}
+		if string(got) != "second" {
+			t.Fatalf("sent body = %q, want %q", got, "second")
+		}
+		return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, req.Body.Close()
+	})
+	client, err := NewClient(
+		"https://example.test",
+		WithHTTPClient(doer),
+		WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+			SetRequestBody(req, first, 5, nil)
+			return nil
+		}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", nil, func(_ context.Context, req *http.Request) error {
+		req.Body = second
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("request error = %v", err)
+	}
+	_ = response.Body.Close()
+	if firstCloses != 1 || secondCloses != 1 {
+		t.Fatalf("closes = (first:%d, second:%d), want (1, 1)", firstCloses, secondCloses)
 	}
 }
 
