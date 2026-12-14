@@ -32,7 +32,7 @@ awk -v spec="$spec_version" '
 	history || index($0, "version-check: ignore") { next }
 	{
 		line = $0
-		while (match(line, /(^|[^0-9A-Za-z_.])1\.[0-9]+\.[0-9]+([^0-9A-Za-z_]|$)/)) {
+		while (match(line, /(^|[^0-9A-Za-z_.])[vV]?1\.[0-9]+\.[0-9]+([^0-9A-Za-z_]|$)/)) {
 			tok = substr(line, RSTART, RLENGTH)
 			sub(/^[^0-9]*/, "", tok)
 			sub(/[^0-9]*$/, "", tok)
