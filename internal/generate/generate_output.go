@@ -108,10 +108,9 @@ func generateOutput(ctx context.Context, dir string, schemaDigest [sha256.Size]b
 	return os.Rename(output, filepath.Join(dir, "client.gen.go"))
 }
 
-const (
-	publicationLockName = ".busbar-go-publication.lock"
-	publishLockTimeout  = 30 * time.Second
-)
+const publicationLockName = ".busbar-go-publication.lock"
+
+var publishLockTimeout = 30 * time.Second
 
 // Hold this lock across the schema check and client rename. A schema refresh
 // that replaces openapi.json concurrently must use the same lock.
