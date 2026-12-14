@@ -63,8 +63,15 @@ if ! awk -v marker="$marker" '
 		sub(/[[:space:]]+$/, "", heading)
 		sub(/[[:space:]]+#+$/, "", heading)
 		sub(/[[:space:]]+$/, "", heading)
-		if (heading == "## Versioning") { versioning = 1; next }
-		if (heading ~ /^(#|##)([[:space:]]|$)/ || heading == "### History") { versioning = 0 }
+		if (heading == "## Versioning") { versioning = 1; prev_text = ""; next }
+		if (heading ~ /^(#|##)([[:space:]]|$)/ || heading == "### History") { versioning = 0; prev_text = ""; next }
+		if (prev_text != "" && $0 ~ /^ ? ? ?(=+|-+)[[:space:]]*$/) {
+			if (prev_text == "Versioning" && $0 ~ /^ ? ? ?-+[[:space:]]*$/) versioning = 1
+			else versioning = 0
+			prev_text = ""
+			next
+		}
+		prev_text = ($0 ~ /^[[:space:]]*$/) ? "" : heading
 	}
 	versioning && index($0, marker) == 1 { found = 1 }
 	END { exit !found }
@@ -119,8 +126,10 @@ awk -v spec="$spec_version" '
 		sub(/[[:space:]]+$/, "", heading)
 		sub(/[[:space:]]+#+$/, "", heading)
 		sub(/[[:space:]]+$/, "", heading)
-		if (heading == "### History") { history = 1; next }
-		if (heading ~ /^(#|##|###)([[:space:]]|$)/) { history = 0 }
+		if (heading == "### History") { history = 1; prev_text = ""; next }
+		if (heading ~ /^(#|##|###)([[:space:]]|$)/) { history = 0; prev_text = "" }
+		else if (prev_text != "" && visible ~ /^ ? ? ?(=+|-+)[[:space:]]*$/) { history = 0; prev_text = ""; next }
+		else { prev_text = (visible ~ /^[[:space:]]*$/) ? "" : heading }
 	}
 	history || index($0, "version-check: ignore") { next }
 	{

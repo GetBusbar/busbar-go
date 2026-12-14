@@ -295,13 +295,23 @@ type ResponseParseError struct {
 	statusCode   *int
 }
 
-func (e *ResponseParseError) Error() string {
-	var code int
-	if e.statusCode != nil {
-		code = *e.statusCode
-	} else if e.HTTPResponse != nil {
-		code = e.HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code captured before closing the response
+// body, or HTTPResponse.StatusCode when constructed directly.
+func (e *ResponseParseError) StatusCode() int {
+	if e == nil {
+		return 0
 	}
+	if e.statusCode != nil {
+		return *e.statusCode
+	}
+	if e.HTTPResponse != nil {
+		return e.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+func (e *ResponseParseError) Error() string {
+	code := e.StatusCode()
 	if code == 0 {
 		return "parse HTTP response"
 	}

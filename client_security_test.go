@@ -466,7 +466,7 @@ func TestParseErrorKeepsStatusAfterClosingBody(t *testing.T) {
 	_, err := ParseGetInfoResponse(original)
 	var parse *ResponseParseError
 	var syntax *json.SyntaxError
-	if !errors.As(err, &parse) || !errors.As(err, &syntax) || parse.HTTPResponse != original || parse.Error() != "parse HTTP response (status 200)" {
+	if !errors.As(err, &parse) || !errors.As(err, &syntax) || parse.HTTPResponse != original || parse.StatusCode() != http.StatusOK || parse.Error() != "parse HTTP response (status 200)" {
 		t.Fatalf("expected a JSON parse error for the original response and status, got %v", err)
 	}
 }

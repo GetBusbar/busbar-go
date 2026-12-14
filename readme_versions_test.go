@@ -35,28 +35,29 @@ func TestReadmeVersionMarkerIgnoresHTMLComments(t *testing.T) {
 	write(filepath.Join(root, "openapi.json"), []byte(`{"info":{"version":"1.6.0"}}`))
 
 	for _, tc := range []struct {
-		name string
-		body string
-		pass bool
+		name    string
+		body    string
+		wantErr string
 	}{
-		{"marker inside multiline comment", "<!--\n" + marker + "-->\n", false},
-		{"marker inside single-line comment", "<!-- " + strings.TrimSpace(marker) + " -->\n", false},
-		{"heading inside comment", "<!--\n## History\n-->\n" + marker, true},
-		{"fence inside comment", "<!--\n```\n-->\n" + marker, true},
-		{"comment inside fence", "```md\n<!--\n" + marker + "```\n" + marker, true},
-		{"commented history heading cannot hide stale version", marker + "<!--\n### History\n-->\nBuilt for 1.5.0.\n", false},
-		{"closing hashes on history heading exempt old versions", marker + "\n### History ###\n\nPreviously 1.5.0.\n", true},
-		{"indented heading ends history section", marker + "\n### History\n\nPreviously 1.5.0.\n\n ## Usage\n\nUse Engine 1.5.0.\n", false},
+		{"marker inside multiline comment", "<!--\n" + marker + "-->\n", "missing the marker under Versioning"},
+		{"marker inside single-line comment", "<!-- " + strings.TrimSpace(marker) + " -->\n", "missing the marker under Versioning"},
+		{"heading inside comment", "<!--\n## History\n-->\n" + marker, ""},
+		{"fence inside comment", "<!--\n```\n-->\n" + marker, ""},
+		{"comment inside fence", "```md\n<!--\n" + marker + "```\n" + marker, ""},
+		{"commented history heading cannot hide stale version", marker + "<!--\n### History\n-->\nBuilt for 1.5.0.\n", "outside the History section"},
+		{"closing hashes on history heading exempt old versions", marker + "\n### History ###\n\nPreviously 1.5.0.\n", ""},
+		{"indented heading ends history section", marker + "\n### History\n\nPreviously 1.5.0.\n\n ## Usage\n\nUse Engine 1.5.0.\n", "outside the History section"},
+		{"underlined heading ends history section", marker + "\n### History\n\nPreviously 1.5.0.\n\nUsage\n-----\n\nUse Engine 1.5.0.\n", "outside the History section"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			write(filepath.Join(root, "README.md"), []byte("## Versioning\n\n"+tc.body))
 			output, err := exec.Command("sh", scriptPath).CombinedOutput()
-			if tc.pass {
+			if tc.wantErr == "" {
 				if err != nil {
 					t.Fatalf("visible marker rejected: %v\n%s", err, output)
 				}
-			} else if err == nil || (!strings.Contains(string(output), "missing the marker under Versioning") && !strings.Contains(string(output), "outside the History section")) {
-				t.Fatalf("hidden marker or stale version did not trigger the expected failure: %v\n%s", err, output)
+			} else if err == nil || !strings.Contains(string(output), tc.wantErr) {
+				t.Fatalf("expected error containing %q, got err=%v\n%s", tc.wantErr, err, output)
 			}
 		})
 	}
