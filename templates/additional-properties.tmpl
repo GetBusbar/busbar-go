@@ -42,11 +42,7 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
     }
 {{end}}
     if len(object) != 0 {
-        properties := make(map[string]busbarAdditionalPropertyValue, len(staged.AdditionalProperties)+len(object))
-        for name, value := range staged.AdditionalProperties {
-            properties[name] = value
-        }
-        staged.AdditionalProperties = properties
+        decoded := make(map[string]busbarAdditionalPropertyValue, len(object))
         for _, fieldName := range sortedRawObjectKeys(object) {
             fieldBuf := object[fieldName]
             {{- if $createKey}}
@@ -57,16 +53,27 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
             {{- if and (eq .TypeName "AuditChainRecordView") (eq .Schema.AdditionalPropertiesType.TypeDecl "AuditRecipeValue")}}
             // RawMessage already owns a copy of the value. The audit union
             // stores the same bytes verbatim.
-            staged.AdditionalProperties[fieldName] = AuditRecipeValue{union: fieldBuf}
+            decoded[fieldName] = AuditRecipeValue{union: fieldBuf}
             {{- else}}
             var fieldVal busbarAdditionalPropertyValue
             err := json.Unmarshal(fieldBuf, &fieldVal)
             if err != nil {
                 return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
             }
-            staged.AdditionalProperties[fieldName] = fieldVal
+            decoded[fieldName] = fieldVal
             {{- end}}
         }
+        {{- if $record}}
+        staged.AdditionalProperties = decoded
+        {{- else}}
+        if staged.AdditionalProperties == nil {
+            staged.AdditionalProperties = decoded
+        } else {
+            for fieldName, fieldVal := range decoded {
+                staged.AdditionalProperties[fieldName] = fieldVal
+            }
+        }
+        {{- end}}
     }
     *a = staged
 	return nil

@@ -8265,17 +8265,14 @@ func (a *AuditChainRecordView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		properties := make(map[string]AuditRecipeValue, len(staged.AdditionalProperties)+len(object))
-		for name, value := range staged.AdditionalProperties {
-			properties[name] = value
-		}
-		staged.AdditionalProperties = properties
+		decoded := make(map[string]AuditRecipeValue, len(object))
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			// RawMessage already owns a copy of the value. The audit union
 			// stores the same bytes verbatim.
-			staged.AdditionalProperties[fieldName] = AuditRecipeValue{union: fieldBuf}
+			decoded[fieldName] = AuditRecipeValue{union: fieldBuf}
 		}
+		staged.AdditionalProperties = decoded
 	}
 	*a = staged
 	return nil
@@ -8421,11 +8418,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		properties := make(map[string]*[]string, len(staged.AdditionalProperties)+len(object))
-		for name, value := range staged.AdditionalProperties {
-			properties[name] = value
-		}
-		staged.AdditionalProperties = properties
+		decoded := make(map[string]*[]string, len(object))
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			if !isKeyGrantName(fieldName) {
@@ -8436,7 +8429,14 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			staged.AdditionalProperties[fieldName] = fieldVal
+			decoded[fieldName] = fieldVal
+		}
+		if staged.AdditionalProperties == nil {
+			staged.AdditionalProperties = decoded
+		} else {
+			for fieldName, fieldVal := range decoded {
+				staged.AdditionalProperties[fieldName] = fieldVal
+			}
 		}
 	}
 	*a = staged
@@ -8751,11 +8751,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		properties := make(map[string]*[]string, len(staged.AdditionalProperties)+len(object))
-		for name, value := range staged.AdditionalProperties {
-			properties[name] = value
-		}
-		staged.AdditionalProperties = properties
+		decoded := make(map[string]*[]string, len(object))
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal *[]string
@@ -8763,7 +8759,14 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			staged.AdditionalProperties[fieldName] = fieldVal
+			decoded[fieldName] = fieldVal
+		}
+		if staged.AdditionalProperties == nil {
+			staged.AdditionalProperties = decoded
+		} else {
+			for fieldName, fieldVal := range decoded {
+				staged.AdditionalProperties[fieldName] = fieldVal
+			}
 		}
 	}
 	*a = staged
@@ -9113,11 +9116,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		properties := make(map[string]*[]string, len(staged.AdditionalProperties)+len(object))
-		for name, value := range staged.AdditionalProperties {
-			properties[name] = value
-		}
-		staged.AdditionalProperties = properties
+		decoded := make(map[string]*[]string, len(object))
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal *[]string
@@ -9125,7 +9124,14 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			staged.AdditionalProperties[fieldName] = fieldVal
+			decoded[fieldName] = fieldVal
+		}
+		if staged.AdditionalProperties == nil {
+			staged.AdditionalProperties = decoded
+		} else {
+			for fieldName, fieldVal := range decoded {
+				staged.AdditionalProperties[fieldName] = fieldVal
+			}
 		}
 	}
 	*a = staged
@@ -9474,11 +9480,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		properties := make(map[string]*[]string, len(staged.AdditionalProperties)+len(object))
-		for name, value := range staged.AdditionalProperties {
-			properties[name] = value
-		}
-		staged.AdditionalProperties = properties
+		decoded := make(map[string]*[]string, len(object))
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal *[]string
@@ -9486,7 +9488,14 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			staged.AdditionalProperties[fieldName] = fieldVal
+			decoded[fieldName] = fieldVal
+		}
+		if staged.AdditionalProperties == nil {
+			staged.AdditionalProperties = decoded
+		} else {
+			for fieldName, fieldVal := range decoded {
+				staged.AdditionalProperties[fieldName] = fieldVal
+			}
 		}
 	}
 	*a = staged
@@ -9700,11 +9709,7 @@ func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		properties := make(map[string]interface{}, len(staged.AdditionalProperties)+len(object))
-		for name, value := range staged.AdditionalProperties {
-			properties[name] = value
-		}
-		staged.AdditionalProperties = properties
+		decoded := make(map[string]interface{}, len(object))
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal interface{}
@@ -9712,7 +9717,14 @@ func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			staged.AdditionalProperties[fieldName] = fieldVal
+			decoded[fieldName] = fieldVal
+		}
+		if staged.AdditionalProperties == nil {
+			staged.AdditionalProperties = decoded
+		} else {
+			for fieldName, fieldVal := range decoded {
+				staged.AdditionalProperties[fieldName] = fieldVal
+			}
 		}
 	}
 	*a = staged
@@ -9782,11 +9794,7 @@ func (a *PutGroupsNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		properties := make(map[string]interface{}, len(staged.AdditionalProperties)+len(object))
-		for name, value := range staged.AdditionalProperties {
-			properties[name] = value
-		}
-		staged.AdditionalProperties = properties
+		decoded := make(map[string]interface{}, len(object))
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal interface{}
@@ -9794,7 +9802,14 @@ func (a *PutGroupsNameJSONBody) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			staged.AdditionalProperties[fieldName] = fieldVal
+			decoded[fieldName] = fieldVal
+		}
+		if staged.AdditionalProperties == nil {
+			staged.AdditionalProperties = decoded
+		} else {
+			for fieldName, fieldVal := range decoded {
+				staged.AdditionalProperties[fieldName] = fieldVal
+			}
 		}
 	}
 	*a = staged
@@ -9867,11 +9882,7 @@ func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		properties := make(map[string]interface{}, len(staged.AdditionalProperties)+len(object))
-		for name, value := range staged.AdditionalProperties {
-			properties[name] = value
-		}
-		staged.AdditionalProperties = properties
+		decoded := make(map[string]interface{}, len(object))
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal interface{}
@@ -9879,7 +9890,14 @@ func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			staged.AdditionalProperties[fieldName] = fieldVal
+			decoded[fieldName] = fieldVal
+		}
+		if staged.AdditionalProperties == nil {
+			staged.AdditionalProperties = decoded
+		} else {
+			for fieldName, fieldVal := range decoded {
+				staged.AdditionalProperties[fieldName] = fieldVal
+			}
 		}
 	}
 	*a = staged
@@ -9949,11 +9967,7 @@ func (a *PutHooksNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		properties := make(map[string]interface{}, len(staged.AdditionalProperties)+len(object))
-		for name, value := range staged.AdditionalProperties {
-			properties[name] = value
-		}
-		staged.AdditionalProperties = properties
+		decoded := make(map[string]interface{}, len(object))
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal interface{}
@@ -9961,7 +9975,14 @@ func (a *PutHooksNameJSONBody) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			staged.AdditionalProperties[fieldName] = fieldVal
+			decoded[fieldName] = fieldVal
+		}
+		if staged.AdditionalProperties == nil {
+			staged.AdditionalProperties = decoded
+		} else {
+			for fieldName, fieldVal := range decoded {
+				staged.AdditionalProperties[fieldName] = fieldVal
+			}
 		}
 	}
 	*a = staged
