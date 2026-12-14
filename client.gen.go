@@ -20310,6 +20310,7 @@ func newGetReadyzRequest(ctx context.Context, cache *serverURLCache, server stri
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
 		for i, edit := range editors {
+			previousBody := req.Body
 			var err error
 			if edit == nil {
 				err = fmt.Errorf("request editor at index %d is nil", i)
@@ -20318,9 +20319,7 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 			}
 			if err != nil {
 				// No doer will receive the request and close its body.
-				if body := req.Body; body != nil {
-					_ = body.Close()
-				}
+				closeUnsentBodies(previousBody, req.Body)
 				return err
 			}
 		}

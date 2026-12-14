@@ -312,3 +312,20 @@ func requireContext(ctx context.Context) {
 		panic("nil context")
 	}
 }
+
+func closeUnsentBodies(previous, current io.ReadCloser) {
+	if current != nil {
+		_ = current.Close()
+	}
+	if previous == nil {
+		return
+	}
+	if current == nil {
+		_ = previous.Close()
+		return
+	}
+	prevType, curType := reflect.TypeOf(previous), reflect.TypeOf(current)
+	if prevType != curType || (prevType.Comparable() && previous != current) {
+		_ = previous.Close()
+	}
+}

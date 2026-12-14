@@ -421,15 +421,30 @@ func TestResponseParseErrorMessageKeepsReaderDetailsInCause(t *testing.T) {
 
 func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 	for _, tt := range []struct {
-		name    string
-		perCall bool
+		name      string
+		perCall   bool
+		clearBody bool
+		swapBody  bool
 	}{
-		{"client editor", false},
-		{"call editor", true},
+		{"client editor", false, false, false},
+		{"call editor", true, false, false},
+		{"client editor clears body", false, true, false},
+		{"call editor clears body", true, true, false},
+		{"call editor replaces body", true, false, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			editorErr := errors.New("request editor declined")
-			editor := func(context.Context, *http.Request) error { return editorErr }
+			var replacement *countingBody
+			editor := func(_ context.Context, req *http.Request) error {
+				if tt.clearBody {
+					req.Body = nil
+				}
+				if tt.swapBody {
+					replacement = &countingBody{remaining: 1}
+					req.Body = replacement
+				}
+				return editorErr
+			}
 			options := []ClientOption{WithHTTPClient(unexpectedRequestDoer{t})}
 			var callEditors []RequestEditorFn
 			if tt.perCall {
@@ -448,6 +463,9 @@ func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 			}
 			if body.closes != 1 {
 				t.Fatalf("request body closed %d times, want once", body.closes)
+			}
+			if replacement != nil && replacement.closes != 1 {
+				t.Fatalf("replacement request body closed %d times, want once", replacement.closes)
 			}
 		})
 	}
