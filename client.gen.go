@@ -20021,11 +20021,11 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 			} else {
 				err = edit(ctx, req)
 			}
-			bodyChanged := req.Body != before
 			if current := state.trackBody(req.Body); current != nil {
 				req.Body = current
 			}
-			if tracked != nil && req.Body != before {
+			bodyChanged := req.Body != before
+			if tracked != nil && bodyChanged {
 				displaced = append(displaced, tracked)
 			}
 			displaced = append(displaced, state.displaced...)

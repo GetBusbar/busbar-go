@@ -981,6 +981,50 @@ func TestRequestEditorsCloseRestoredBodiesOnce(t *testing.T) {
 	}
 }
 
+func TestRequestEditorDirectSameBodyReassignmentPreservesGetBody(t *testing.T) {
+	raw := &countingBody{remaining: 4}
+	replay := func() (io.ReadCloser, error) {
+		return io.NopCloser(strings.NewReader("replayed")), nil
+	}
+	doer := requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+		if req.GetBody == nil {
+			t.Fatal("req.GetBody was cleared after direct reassignment of the same body")
+		}
+		replayed, err := req.GetBody()
+		if err != nil {
+			t.Fatalf("req.GetBody() error = %v", err)
+		}
+		defer replayed.Close()
+		got, err := io.ReadAll(replayed)
+		if err != nil || string(got) != "replayed" {
+			t.Fatalf("replayed body = %q (%v), want %q", got, err, "replayed")
+		}
+		return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, req.Body.Close()
+	})
+	client, err := NewClient(
+		"https://example.test",
+		WithHTTPClient(doer),
+		WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+			SetRequestBody(req, raw, 4, replay)
+			return nil
+		}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", nil, func(_ context.Context, req *http.Request) error {
+		req.Body = raw
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("request error = %v", err)
+	}
+	_ = response.Body.Close()
+	if raw.closes != 1 {
+		t.Fatalf("raw body closed %d times, want once", raw.closes)
+	}
+}
+
 func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 	for _, tt := range []struct {
 		name      string
