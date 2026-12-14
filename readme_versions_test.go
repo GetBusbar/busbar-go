@@ -48,6 +48,8 @@ func TestReadmeVersionMarkerIgnoresHTMLComments(t *testing.T) {
 		{"closing hashes on history heading exempt old versions", marker + "\n### History ###\n\nPreviously 1.5.0.\n", ""},
 		{"indented heading ends history section", marker + "\n### History\n\nPreviously 1.5.0.\n\n ## Usage\n\nUse Engine 1.5.0.\n", "outside the History section"},
 		{"underlined heading ends history section", marker + "\n### History\n\nPreviously 1.5.0.\n\nUsage\n-----\n\nUse Engine 1.5.0.\n", "outside the History section"},
+		{"extra closing backtick on marker is rejected", strings.TrimSuffix(marker, "\n") + "`\n", "missing the marker under Versioning"},
+		{"thematic break after blockquote keeps history section open", marker + "\n### History\n\n> Historical note\n---\n\nPreviously 1.5.0.\n", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			write(filepath.Join(root, "README.md"), []byte("## Versioning\n\n"+tc.body))

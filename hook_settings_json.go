@@ -1,6 +1,7 @@
 package busbar
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -202,8 +203,21 @@ func mergeSettingsEdit(currentEdit, patchEdit map[string]any) (map[string]any, e
 			if err != nil {
 				return nil, err
 			}
-			if err := json.Unmarshal(data, &currentRemove); err != nil {
+			var rawRemove []json.RawMessage
+			if err := json.Unmarshal(data, &rawRemove); err != nil {
 				return nil, err
+			}
+			currentRemove = make([]string, 0, len(rawRemove))
+			for _, elem := range rawRemove {
+				trimmed := bytes.TrimSpace(elem)
+				if len(trimmed) == 0 || trimmed[0] != '"' {
+					return nil, fmt.Errorf("settings edit remove entry must be a string, got %s", string(trimmed))
+				}
+				var name string
+				if err := json.Unmarshal(trimmed, &name); err != nil {
+					return nil, err
+				}
+				currentRemove = append(currentRemove, name)
 			}
 		}
 		remove := make([]string, 0, len(currentRemove)+len(patchRemove))
