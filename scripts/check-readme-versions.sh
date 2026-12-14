@@ -2,7 +2,7 @@
 # Fail if README.md's version claims have drifted from what this repo ships.
 #
 # Source of truth: openapi.json's info.version. Two checks:
-#   1. The marker bullet in README.md must name exactly the spec version.
+#   1. The marker bullet under Versioning must name exactly the spec version.
 #   2. Outside the `### History` section (where old version numbers are the
 #      point), no busbar-shaped `1.x.y` token may disagree with the spec
 #      version. Put `version-check: ignore` on a line to exempt it.
@@ -19,8 +19,13 @@ fi
 
 status=0
 marker="- **Generated from:** busbar OpenAPI \`info.version\` \`$spec_version\`"
-if ! awk -v marker="$marker" 'index($0, marker) == 1 { found = 1 } END { exit !found }' "$root/README.md"; then
-	echo "::error::spec version: README.md is missing the exact line: $marker" >&2
+if ! awk -v marker="$marker" '
+	/^## Versioning[[:space:]]*$/ { versioning = 1; next }
+	/^(#|##) / || /^### History[[:space:]]*$/ { versioning = 0 }
+	versioning && index($0, marker) == 1 { found = 1 }
+	END { exit !found }
+' "$root/README.md"; then
+	echo "::error::spec version: README.md is missing the marker under Versioning before History: $marker" >&2
 	status=1
 fi
 

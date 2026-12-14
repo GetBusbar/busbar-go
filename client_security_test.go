@@ -850,6 +850,59 @@ func TestRequestEditorsCloseAllReplacedBodies(t *testing.T) {
 	}
 }
 
+func TestRequestEditorClosesBodiesFromRepeatedSetRequestBody(t *testing.T) {
+	editorErr := errors.New("request editor declined")
+	for _, tt := range []struct {
+		name string
+		err  error
+	}{
+		{name: "success"},
+		{name: "editor error", err: editorErr},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			original := &countingBody{remaining: 1}
+			intermediate := &countingBody{remaining: 2}
+			final := &countingBody{remaining: 3}
+			var doer HttpRequestDoer = unexpectedRequestDoer{t}
+			if tt.err == nil {
+				doer = requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+					if original.closes != 0 || intermediate.closes != 0 || final.closes != 0 {
+						t.Fatal("request bodies closed before the doer received the request")
+					}
+					body, err := io.ReadAll(req.Body)
+					if err != nil || string(body) != "xxx" {
+						t.Fatalf("body = %q, %v, want %q", body, err, "xxx")
+					}
+					if err := req.Body.Close(); err != nil {
+						t.Fatal(err)
+					}
+					return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, nil
+				})
+			}
+			client, err := NewClient("https://example.test", WithHTTPClient(doer))
+			if err != nil {
+				t.Fatal(err)
+			}
+			response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", original, func(_ context.Context, req *http.Request) error {
+				SetRequestBody(req, sliceFieldRequestBody{ReadCloser: intermediate}, 2, nil)
+				SetRequestBody(req, sliceFieldRequestBody{ReadCloser: final}, 3, nil)
+				return tt.err
+			})
+			if err != tt.err {
+				t.Fatalf("request error = %v, want %v", err, tt.err)
+			}
+			if response != nil {
+				_ = response.Body.Close()
+			}
+			for name, body := range map[string]*countingBody{"original": original, "intermediate": intermediate, "final": final} {
+				if body.closes != 1 {
+					t.Errorf("%s body closed %d times, want once", name, body.closes)
+				}
+			}
+		})
+	}
+}
+
 func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 	for _, tt := range []struct {
 		name      string

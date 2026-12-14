@@ -346,6 +346,8 @@ func (b *editorTrackedBody) Close() error {
 
 type requestBodyEditState struct {
 	getBodySet bool
+	initial    *editorTrackedBody
+	displaced  []*editorTrackedBody
 }
 
 var activeRequestBodyEdits sync.Map // map[*http.Request]*requestBodyEditState
@@ -361,10 +363,28 @@ func SetRequestBody(req *http.Request, body io.ReadCloser, contentLength int64, 
 	if body == nil || body == http.NoBody {
 		contentLength, getBody = 0, nil
 	}
-	req.Body, req.ContentLength, req.GetBody = body, contentLength, getBody
-	if state, ok := activeRequestBodyEdits.Load(req); ok {
-		state.(*requestBodyEditState).getBodySet = true
+	if active, ok := activeRequestBodyEdits.Load(req); ok {
+		state := active.(*requestBodyEditState)
+		state.getBodySet = true
+		prev := req.Body
+		tracked, _ := prev.(*editorTrackedBody)
+		sameBody := reflect.ValueOf(body).Comparable() && prev == body
+		if tracked != nil && reflect.ValueOf(body).Comparable() && tracked.ReadCloser == body {
+			body, sameBody = tracked, true
+		}
+		if prev != nil && prev != http.NoBody && !sameBody {
+			if tracked == nil {
+				tracked = &editorTrackedBody{ReadCloser: prev}
+			}
+			if tracked != state.initial && !slices.Contains(state.displaced, tracked) {
+				state.displaced = append(state.displaced, tracked)
+			}
+		}
+		if _, tracked := body.(*editorTrackedBody); !tracked && body != nil && body != http.NoBody {
+			body = &editorTrackedBody{ReadCloser: body}
+		}
 	}
+	req.Body, req.ContentLength, req.GetBody = body, contentLength, getBody
 }
 
 type editedRequestBody struct {

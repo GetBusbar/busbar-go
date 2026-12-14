@@ -20014,19 +20014,22 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 				req.GetBody = sentinel
 			}
 			state.getBodySet = false
+			state.initial = tracked
+			state.displaced = nil
 			var err error
 			if edit == nil {
 				err = fmt.Errorf("request editor at index %d is nil", i)
 			} else {
 				err = edit(ctx, req)
 			}
+			if tracked != nil && req.Body != before {
+				displaced = append(displaced, tracked)
+			}
+			displaced = append(displaced, state.displaced...)
 			if err != nil {
 				// No doer will receive the request and close its body.
-				if req.Body != nil && req.Body != before {
+				if req.Body != nil {
 					_ = req.Body.Close()
-				}
-				if tracked != nil {
-					_ = tracked.Close()
 				}
 				_ = closeDisplacedBodies(displaced)
 				return nil, err
@@ -20048,10 +20051,7 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 						req.GetBody = nil
 					}
 				}
-				if tracked != nil {
-					displaced = append(displaced, tracked)
-				}
-			} else if tracked != nil {
+			} else if tracked != nil && len(state.displaced) == 0 {
 				req.Body = tracked.ReadCloser
 			}
 		}
