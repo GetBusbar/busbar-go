@@ -684,6 +684,11 @@ func TestDefaultClientRejectsRedirectDroppingHostOverride(t *testing.T) {
 	if err := newDefaultHTTPClient().CheckRedirect(to, []*http.Request{fromExplicitDefaultPort}); err != nil {
 		t.Fatalf("redirect matching URL host and default port returned %v, want nil", err)
 	}
+	crossOriginPreservingHost, _ := http.NewRequest(http.MethodGet, "https://attacker.example/next", nil)
+	crossOriginPreservingHost.Host = "tenant-a.internal"
+	if err := newDefaultHTTPClient().CheckRedirect(crossOriginPreservingHost, []*http.Request{from}); err != http.ErrUseLastResponse {
+		t.Fatalf("cross-origin redirect preserving Host override returned %v, want http.ErrUseLastResponse", err)
+	}
 }
 
 func TestRedirectDefaultPortIsSameOrigin(t *testing.T) {
