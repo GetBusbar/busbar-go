@@ -69,6 +69,10 @@ type {{genResponseTypeName $opid | ucFirst}}{{.StatusCode | ucFirst}}Headers str
 type {{genResponseTypeName $opid | ucFirst}} struct {
     Body         []byte
 	HTTPResponse *http.Response
+    {{- if not opts.OutputOptions.SkipClientResponseContentType}}
+    contentType string
+    contentTypeSet bool
+    {{- end}}
     {{- range $responseTypeDefinitions}}
     // {{.TypeName}} the response for an HTTP {{ .ResponseName }} `{{ .ContentTypeName }}` response
     {{.TypeName}} *{{.Schema.TypeDecl}}
@@ -119,6 +123,9 @@ func (r {{genResponseTypeName $opid | ucFirst}}) Bytes() []byte {
 {{ if not opts.OutputOptions.SkipClientResponseContentType }}
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r {{genResponseTypeName $opid | ucFirst}}) ContentType() string {
+    if r.contentTypeSet {
+        return r.contentType
+    }
     if r.HTTPResponse != nil {
         return r.HTTPResponse.Header.Get("Content-Type")
     }
@@ -269,6 +276,10 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
     {{- end}}
 
     response := {{genResponsePayload $opid}}
+    {{- if not opts.OutputOptions.SkipClientResponseContentType}}
+    response.contentType = contentType
+    response.contentTypeSet = true
+    {{- end}}
 
     {{genResponseUnmarshal .}}
     {{- /* Bind declared response headers into the typed Headers<StatusCode>

@@ -9,14 +9,13 @@ import (
 )
 
 // Only rewrite media predicates in parsers that use our response template.
-// The captured content type is empty for bodyless responses.
 func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, source []byte) {
 	if function.Recv != nil || function.Body == nil {
 		return
 	}
 
 	var contentType, isJSON *ast.Ident
-	var usesContentType, usesJSON bool
+	var usesJSON bool
 	sourceOf := func(expr ast.Expr) string {
 		return string(source[sourceFile.Offset(expr.Pos()):sourceFile.Offset(expr.End())])
 	}
@@ -52,7 +51,6 @@ func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, s
 						usesJSON = true
 					} else {
 						check.Args[0] = &ast.Ident{NamePos: check.Args[0].Pos(), Name: contentType.Name}
-						usesContentType = true
 					}
 				case *ast.BinaryExpr:
 					if check.Op != token.EQL || sourceOf(check.X) != header {
@@ -63,7 +61,6 @@ func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, s
 						continue
 					}
 					check.X = &ast.Ident{NamePos: check.X.Pos(), Name: contentType.Name}
-					usesContentType = true
 					if mediaType == "text/x-json" || util.IsMediaTypeJson(mediaType) {
 						flag := &ast.Ident{NamePos: check.Pos(), Name: isJSON.Name}
 						condition.X = &ast.BinaryExpr{X: flag, Op: token.LAND, Y: check}
@@ -73,8 +70,17 @@ func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, s
 			}
 		}
 	}
-	if contentType != nil && !usesContentType {
-		contentType.Name = "_"
+	if contentType != nil {
+		used := false
+		ast.Inspect(function.Body, func(node ast.Node) bool {
+			if ident, ok := node.(*ast.Ident); ok && ident != contentType && ident.Name == contentType.Name {
+				used = true
+			}
+			return !used
+		})
+		if !used {
+			contentType.Name = "_"
+		}
 	}
 	if isJSON != nil && !usesJSON {
 		isJSON.Name = "_"

@@ -392,7 +392,11 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, cach
 func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
     for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
         for i, edit := range editors {
-            previousBody := req.Body
+            var tracked *editorTrackedBody
+            if req.Body != nil {
+                tracked = &editorTrackedBody{ReadCloser: req.Body}
+                req.Body = tracked
+            }
             var err error
             if edit == nil {
                 err = fmt.Errorf("request editor at index %d is nil", i)
@@ -401,8 +405,16 @@ func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Requ
             }
             if err != nil {
                 // No doer will receive the request and close its body.
-                closeUnsentBodies(previousBody, req.Body)
+                if req.Body != nil && req.Body != tracked {
+                    _ = req.Body.Close()
+                }
+                if tracked != nil {
+                    _ = tracked.Close()
+                }
                 return err
+            }
+            if req.Body == tracked {
+                req.Body = tracked.ReadCloser
             }
         }
     }

@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 )
 
@@ -100,7 +101,7 @@ func WithResponseAbort(body io.ReadCloser, abort func()) io.ReadCloser {
 
 func readStreamResponseForParsing(response *http.Response, abort context.CancelFunc, streaming bool) ([]byte, string, bool, error) {
 	if streaming {
-		return nil, "", false, nil
+		return nil, response.Header.Get("Content-Type"), false, nil
 	}
 	return readResponseForParsing(response, abort)
 }
@@ -112,6 +113,7 @@ func readResponseForParsing(response *http.Response, abort context.CancelFunc) (
 	if response == nil {
 		return nil, "", false, fmt.Errorf("missing HTTP response")
 	}
+	contentType := response.Header.Get("Content-Type")
 	bodyless := responseMustBeBodyless(response)
 	bodyBytes := []byte{}
 	if body := response.Body; body != nil && body != http.NoBody {
@@ -136,9 +138,8 @@ func readResponseForParsing(response *http.Response, abort context.CancelFunc) (
 		return nil, "", false, io.ErrUnexpectedEOF
 	}
 	if bodyless {
-		return bodyBytes, "", false, nil
+		return bodyBytes, contentType, false, nil
 	}
-	contentType := response.Header.Get("Content-Type")
 	return bodyBytes, contentType, isJSONResponseMediaType(contentType), nil
 }
 
@@ -313,19 +314,13 @@ func requireContext(ctx context.Context) {
 	}
 }
 
-func closeUnsentBodies(previous, current io.ReadCloser) {
-	if current != nil {
-		_ = current.Close()
-	}
-	if previous == nil {
-		return
-	}
-	if current == nil {
-		_ = previous.Close()
-		return
-	}
-	prevType, curType := reflect.TypeOf(previous), reflect.TypeOf(current)
-	if prevType != curType || (prevType.Comparable() && previous != current) {
-		_ = previous.Close()
-	}
+type editorTrackedBody struct {
+	io.ReadCloser
+	once     sync.Once
+	closeErr error
+}
+
+func (b *editorTrackedBody) Close() error {
+	b.once.Do(func() { b.closeErr = b.ReadCloser.Close() })
+	return b.closeErr
 }
