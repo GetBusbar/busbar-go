@@ -107,7 +107,7 @@ The default HTTP client follows redirects only within the original origin
 A client supplied with `WithHTTPClient` owns its own redirect and timeout policy.
 Use a context deadline for each operation.
 
-Typed `WithResponse` calls and standalone response parsers accept bodies up to
+Buffered `WithResponse` calls and standalone response parsers accept bodies up to
 `MaxResponseBodyBytes` (64 MiB) and may read one extra byte to detect an oversized
 body. For larger responses, use the raw client methods and stream and close the
 response body.
@@ -115,9 +115,18 @@ response body.
 failures. Its message reports the HTTP status code when available. Use
 `errors.Is` and `errors.As` to inspect the original error.
 
+`GetAuditStreamWithResponse` and `GetRecordsStreamWithResponse` return on HTTP
+200 with an open, unread `resp.HTTPResponse.Body`. Read SSE events as they
+arrive and close the body when finished. The request context remains active
+while you read, and the typed response's `Body` byte slice is empty. Non-200
+responses still use the bounded response parser and decode declared JSON errors.
+
 To unbind a key's group, pass `UpdateKeyReq{GroupNull: true}`. Leaving both
 `Group` and `GroupNull` unset preserves the existing binding; a non-nil `Group`
-rebinds it. Setting both returns a JSON encoding error.
+rebinds it. To clear expiry, pass `UpdateKeyReq{ExpiresAtNull: true}`. Leaving
+both `ExpiresAt` and `ExpiresAtNull` unset preserves expiry, and a non-nil
+`ExpiresAt` sets it in Unix seconds. Setting the pointer and its corresponding
+null flag together returns a JSON encoding error.
 
 For trust approval or revocation, set `TrustKeyReq.ExpectedDigest` to the digest
 reviewed in `GET /trust`. A nil pointer sends an explicit JSON null. Use it only
@@ -181,9 +190,9 @@ make generate     # adapts Count fields, then runs the pinned oapi-codegen
 
 The generator is a Go tool dependency pinned in `go.mod`. Local templates in
 `templates/`, based on that pinned generator, preserve the SDK safeguards and
-the three-state key-group patch and config request union JSON methods when
-regenerating. To check for drift after regeneration, run
-`git diff --exit-code -- client.gen.go`.
+the three-state key patch and config request union JSON methods when
+regenerating. Run `make check-drift` to regenerate and compare the client
+with the committed version.
 
 `internal/generate` reads the canonical `openapi.json` without modifying it.
 Generation follows `x-busbar-count-scale: 6` and the declared

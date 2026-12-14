@@ -127,6 +127,11 @@ type ClientInterface interface {
 {{end -}}func (c *{{ $clientTypeName }}) {{$opid}}{{if .HasBody}}WithBody{{end}}(ctx context.Context{{genParamArgs $pathParams}}{{if $hasParams}}, params *{{$opid}}Params{{end}}{{if .HasBody}}, contentType string, body io.Reader{{end}}, reqEditors... RequestEditorFn) (*http.Response, error) {
     req, err := new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx, &c.serverURLs, c.Server{{genParamNames .PathParams}}{{if $hasParams}}, params{{end}}{{if .HasBody}}, contentType, body{{end}})
     if err != nil {
+        {{- if .HasBody}}
+        if closer, ok := body.(io.Closer); ok {
+            _ = closer.Close()
+        }
+        {{- end}}
         return nil, err
     }
     requireContext(ctx)

@@ -15,13 +15,16 @@ func isKeyGrantName(name string) bool {
 	return keyGrantName.MatchString(name)
 }
 
-// MarshalJSON preserves the absent, null, and string states of the group patch.
+// MarshalJSON preserves the absent, null, and string states of the group and expiry patches.
 func (r UpdateKeyReq) MarshalJSON() ([]byte, error) {
 	type plain UpdateKeyReq
 	if r.GroupNull && r.Group != nil {
 		return nil, fmt.Errorf("group and GroupNull cannot both be set")
 	}
-	if !r.GroupNull && len(r.AdditionalProperties) == 0 {
+	if r.ExpiresAtNull && r.ExpiresAt != nil {
+		return nil, fmt.Errorf("expires_at and ExpiresAtNull cannot both be set")
+	}
+	if !r.GroupNull && !r.ExpiresAtNull && len(r.AdditionalProperties) == 0 {
 		return json.Marshal(plain(r))
 	}
 	raw, err := json.Marshal(plain(r))
@@ -34,6 +37,9 @@ func (r UpdateKeyReq) MarshalJSON() ([]byte, error) {
 	}
 	if r.GroupNull {
 		fields["group"] = json.RawMessage("null")
+	}
+	if r.ExpiresAtNull {
+		fields["expires_at"] = json.RawMessage("null")
 	}
 	for name, grant := range r.AdditionalProperties {
 		if !isKeyGrantName(name) {
@@ -67,14 +73,19 @@ func (r *UpdateKeyReq) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &parsed); err != nil {
 		return err
 	}
-	var group struct {
-		Value json.RawMessage `json:"group"`
+	var patch struct {
+		Group     json.RawMessage `json:"group"`
+		ExpiresAt json.RawMessage `json:"expires_at"`
 	}
-	if err := json.Unmarshal(data, &group); err != nil {
+	if err := json.Unmarshal(data, &patch); err != nil {
 		return err
 	}
-	if len(group.Value) != 0 {
-		parsed.GroupNull = bytes.Equal(bytes.TrimSpace(group.Value), []byte("null"))
+	if len(patch.Group) != 0 {
+		parsed.GroupNull = bytes.Equal(bytes.TrimSpace(patch.Group), []byte("null"))
+	}
+	parsed.ExpiresAtNull = bytes.Equal(bytes.TrimSpace(patch.ExpiresAt), []byte("null"))
+	if len(patch.ExpiresAt) == 0 {
+		parsed.ExpiresAt = nil
 	}
 
 	var fields map[string]json.RawMessage

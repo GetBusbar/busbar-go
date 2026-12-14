@@ -23,9 +23,12 @@ func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, s
 	const header = `rsp.Header.Get("Content-Type")`
 	for _, statement := range function.Body.List {
 		if assign, ok := statement.(*ast.AssignStmt); ok && len(assign.Lhs) == 4 && len(assign.Rhs) == 1 {
-			if call, ok := assign.Rhs[0].(*ast.CallExpr); ok && sourceOf(call.Fun) == "readResponseForParsing" {
-				contentType, _ = assign.Lhs[1].(*ast.Ident)
-				isJSON, _ = assign.Lhs[2].(*ast.Ident)
+			if call, ok := assign.Rhs[0].(*ast.CallExpr); ok {
+				switch sourceOf(call.Fun) {
+				case "readResponseForParsing", "readStreamResponseForParsing":
+					contentType, _ = assign.Lhs[1].(*ast.Ident)
+					isJSON, _ = assign.Lhs[2].(*ast.Ident)
+				}
 			}
 		}
 		dispatch, ok := statement.(*ast.SwitchStmt)

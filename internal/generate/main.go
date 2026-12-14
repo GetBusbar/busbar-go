@@ -81,6 +81,8 @@ func deriveSchema(input []byte) ([]byte, error) {
 		return nil, fmt.Errorf("expected one OpenAPI JSON document: %w", err)
 	}
 	annotateUnsignedParameters(schema)
+	annotateUnsignedModels(schema)
+	adaptViewFilters(schema)
 	adaptKeyGrantMaps(schema)
 	if err := adaptCounts(schema); err != nil {
 		return nil, err
@@ -112,6 +114,8 @@ func protectedGeneratorInputs() ([]string, error) {
 	return append([]string{"openapi.json", "client.gen.go", config, "go.mod", "go.sum", publicationLockName}, templates...), nil
 }
 
+const instanceViewPath = "/api/v1/admin/kinds/{kind}/instances/{id}/views/{view}"
+
 func annotateUnsignedParameters(document any) {
 	root, _ := document.(map[string]any)
 	paths, _ := root["paths"].(map[string]any)
@@ -124,6 +128,7 @@ func annotateUnsignedParameters(document any) {
 		{"/api/v1/admin/config/versions/{v}", "path", []string{"v"}},
 		{"/api/v1/admin/records", "query", []string{"from_ms", "to_ms"}},
 		{"/api/v1/admin/records/stream", "query", []string{"from_ms", "to_ms"}},
+		{instanceViewPath, "query", []string{"from_ms", "to_ms", "step_s"}},
 	} {
 		path, _ := paths[target.path].(map[string]any)
 		get, _ := path["get"].(map[string]any)
@@ -138,6 +143,43 @@ func annotateUnsignedParameters(document any) {
 			if schemaHasType(schema, "integer") {
 				setGoType(schema, "uint64")
 			}
+		}
+	}
+}
+
+func adaptViewFilters(document any) {
+	root, _ := document.(map[string]any)
+	paths, _ := root["paths"].(map[string]any)
+	view, _ := paths[instanceViewPath].(map[string]any)
+	get, _ := view["get"].(map[string]any)
+	parameters, _ := get["parameters"].([]any)
+	for _, value := range parameters {
+		parameter, _ := value.(map[string]any)
+		schema, _ := parameter["schema"].(map[string]any)
+		if parameter["in"] == "query" && parameter["name"] == "filter" && schemaHasType(schema, "string") {
+			parameter["schema"] = map[string]any{"type": "array", "items": schema}
+			parameter["style"] = "form"
+			parameter["explode"] = true
+		}
+	}
+}
+
+func annotateUnsignedModels(document any) {
+	root, _ := document.(map[string]any)
+	components, _ := root["components"].(map[string]any)
+	schemas, _ := components["schemas"].(map[string]any)
+	for _, path := range [][]string{
+		{"ViewPage", "properties", "as_of"},
+		{"ConfigTreeView", "properties", "config_generation"},
+		{"ConfigTreeView", "properties", "config_version"},
+		{"Describe", "properties", "health", "items", "properties", "observed_at"},
+	} {
+		schema := schemas
+		for _, key := range path {
+			schema, _ = schema[key].(map[string]any)
+		}
+		if schemaHasType(schema, "integer") {
+			setGoType(schema, "uint64")
 		}
 	}
 }

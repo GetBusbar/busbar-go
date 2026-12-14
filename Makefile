@@ -4,7 +4,7 @@
 # `go get` without regenerating. `make generate` re-derives it via the
 # oapi-codegen tool version pinned in go.mod.
 
-.PHONY: generate build vet verify
+.PHONY: generate build vet test check-readme check-drift verify
 
 generate:
 	go generate ./...
@@ -15,5 +15,14 @@ build:
 vet:
 	go vet ./...
 
-verify: build vet
-	@echo "build + vet OK"
+test:
+	go test ./...
+
+check-readme:
+	sh scripts/check-readme-versions.sh
+
+check-drift: generate
+	git diff --exit-code HEAD -- client.gen.go
+
+verify: check-drift check-readme
+	$(MAKE) build vet test

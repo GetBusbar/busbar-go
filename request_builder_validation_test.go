@@ -171,3 +171,55 @@ func TestRecordTimeBoundsRetainFullUint64(t *testing.T) {
 		}
 	}
 }
+
+func TestViewQueryPreservesWideTimeBoundsAndRepeatedFilters(t *testing.T) {
+	const timestamp uint64 = 1793836800123
+	params := &GetKindsKindInstancesIdViewsViewParams{
+		FromMs: new(timestamp),
+		ToMs:   new(timestamp),
+		StepS:  new(uint64(60)),
+		Filter: &[]string{"a:b", "c:d"},
+	}
+	req, err := NewGetKindsKindInstancesIdViewsViewRequest("https://example.test", "kind", "id", "view", params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := url.Values{
+		"from_ms": {"1793836800123"},
+		"to_ms":   {"1793836800123"},
+		"step_s":  {"60"},
+		"filter":  {"a:b", "c:d"},
+	}
+	if got := req.URL.Query(); !reflect.DeepEqual(got, want) {
+		t.Errorf("query = %v, want %v", got, want)
+	}
+}
+
+func TestBuilderErrorClosesUnsentRequestBody(t *testing.T) {
+	client := &Client{Server: "https://%zz", Client: unexpectedRequestDoer{t}}
+	withResponses := &ClientWithResponses{ClientInterface: client}
+	for _, tt := range []struct {
+		name string
+		send func(*countingBody) error
+	}{
+		{"WithBody", func(body *countingBody) error {
+			_, err := client.PostGroupsWithBody(t.Context(), nil, "application/json", body)
+			return err
+		}},
+		{"WithBodyWithResponse", func(body *countingBody) error {
+			_, err := withResponses.PostGroupsWithBodyWithResponse(t.Context(), nil, "application/json", body)
+			return err
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			body := &countingBody{remaining: 1}
+			var parseErr *url.Error
+			if err := tt.send(body); !errors.As(err, &parseErr) {
+				t.Fatalf("error = %v, want a URL parse error", err)
+			}
+			if body.closes != 1 {
+				t.Errorf("request body closed %d times, want once", body.closes)
+			}
+		})
+	}
+}
