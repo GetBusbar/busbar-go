@@ -58,9 +58,14 @@ if ! awk -v marker="$marker" '
 			comment = 1
 		}
 		$0 = visible
+		heading = $0
+		sub(/^ ? ? ?/, "", heading)
+		sub(/[[:space:]]+$/, "", heading)
+		sub(/[[:space:]]+#+$/, "", heading)
+		sub(/[[:space:]]+$/, "", heading)
+		if (heading == "## Versioning") { versioning = 1; next }
+		if (heading ~ /^(#|##)([[:space:]]|$)/ || heading == "### History") { versioning = 0 }
 	}
-	/^## Versioning[[:space:]]*$/ { versioning = 1; next }
-	/^(#|##) / || /^### History[[:space:]]*$/ { versioning = 0 }
 	versioning && index($0, marker) == 1 { found = 1 }
 	END { exit !found }
 ' "$root/README.md"; then
@@ -108,8 +113,15 @@ awk -v spec="$spec_version" '
 			comment = 1
 		}
 	}
-	fence == "" && visible ~ /^### History[[:space:]]*$/ { history = 1; next }
-	fence == "" && visible ~ /^(#|##|###) / { history = 0 }
+	fence == "" {
+		heading = visible
+		sub(/^ ? ? ?/, "", heading)
+		sub(/[[:space:]]+$/, "", heading)
+		sub(/[[:space:]]+#+$/, "", heading)
+		sub(/[[:space:]]+$/, "", heading)
+		if (heading == "### History") { history = 1; next }
+		if (heading ~ /^(#|##|###)([[:space:]]|$)/) { history = 0 }
+	}
 	history || index($0, "version-check: ignore") { next }
 	{
 		line = $0
