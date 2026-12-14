@@ -344,22 +344,27 @@ func (b *editorTrackedBody) Close() error {
 	return b.closeErr
 }
 
-type editorGetBodySentinel struct {
-	orig func() (io.ReadCloser, error)
+type requestBodyEditState struct {
+	getBodySet bool
 }
 
-func (s *editorGetBodySentinel) getBody() (io.ReadCloser, error) {
-	return s.orig()
+var activeRequestBodyEdits sync.Map // map[*http.Request]*requestBodyEditState
+
+func sameEditorGetBody(first, second func() (io.ReadCloser, error)) bool {
+	return reflect.ValueOf(first) == reflect.ValueOf(second)
 }
 
-// Identify the private bound method wrapper used during editor calls.
-var editorGetBodySentinelPtr = getBodyPointer((&editorGetBodySentinel{}).getBody)
-
-func getBodyPointer(fn func() (io.ReadCloser, error)) uintptr {
-	if fn == nil {
-		return 0
+// SetRequestBody sets the request body, its length, and its replay factory.
+// During a request editor call, getBody is treated as an explicit choice.
+// A nil or http.NoBody body clears the length and replay factory.
+func SetRequestBody(req *http.Request, body io.ReadCloser, contentLength int64, getBody func() (io.ReadCloser, error)) {
+	if body == nil || body == http.NoBody {
+		contentLength, getBody = 0, nil
 	}
-	return reflect.ValueOf(fn).Pointer()
+	req.Body, req.ContentLength, req.GetBody = body, contentLength, getBody
+	if state, ok := activeRequestBodyEdits.Load(req); ok {
+		state.(*requestBodyEditState).getBodySet = true
+	}
 }
 
 type editedRequestBody struct {
