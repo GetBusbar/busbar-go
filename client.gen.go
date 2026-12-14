@@ -20311,7 +20311,7 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 	for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
 		for i, edit := range editors {
 			var tracked *editorTrackedBody
-			if req.Body != nil {
+			if req.Body != nil && req.Body != http.NoBody {
 				tracked = &editorTrackedBody{ReadCloser: req.Body}
 				req.Body = tracked
 			}

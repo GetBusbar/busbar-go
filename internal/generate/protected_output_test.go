@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -33,8 +34,9 @@ func TestDiagnosticRejectsDanglingClientLink(t *testing.T) {
 }
 
 func TestDiagnosticRejectsGeneratorConfig(t *testing.T) {
+	schema := readCanonicalSchema(t)
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "openapi.json"), []byte(`{"openapi":"3.1.0","info":{"title":"test","version":"0.1.0"},"paths":{}}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "openapi.json"), schema, 0600); err != nil {
 		t.Fatal(err)
 	}
 	cfg := filepath.Join(dir, "oapi-codegen.yaml")
@@ -44,8 +46,9 @@ func TestDiagnosticRejectsGeneratorConfig(t *testing.T) {
 	}
 	t.Chdir(dir)
 	t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", "oapi-codegen.yaml")
-	if err := generate(); err == nil {
-		t.Fatal("generate overwrote protected oapi-codegen.yaml via BUSBAR_GO_DERIVED_SCHEMA")
+	err := generate()
+	if err == nil || !strings.Contains(err.Error(), "derived schema output aliases protected file oapi-codegen.yaml") {
+		t.Fatalf("expected protected config alias error, got %v", err)
 	}
 	got, err := os.ReadFile(cfg)
 	if err != nil || string(got) != string(original) {
