@@ -56,7 +56,7 @@ func TestGenerateExportsDerivedSchemaAndRunsStagedTool(t *testing.T) {
 	writeDiagnosticFixtures(t)
 	installFakeGo(t, stagedToolFixture)
 	t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", "diagnostic.json")
-	// The fake host query leaves stdout open in a descendant for 30 seconds.
+	// The fake host query briefly leaves stdout open in a descendant.
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	if err := generateContext(ctx); err != nil {
@@ -112,7 +112,7 @@ const stagedToolFixture = `#!/bin/sh
 set -eu
 case "$1" in
 env)
-	/bin/sleep 30 &
+	/bin/sleep 1 &
 	printf '%s\n' linux amd64
 	;;
 build)

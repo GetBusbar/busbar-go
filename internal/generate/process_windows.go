@@ -137,7 +137,7 @@ func runSubprocess(ctx context.Context, cmd *exec.Cmd) error {
 		case <-ctx.Done():
 		case <-finished:
 		}
-		stopErr := stopJob(job)
+		stopErr := stopJob(ctx, job)
 		// Closing also kills the tree if explicit termination failed.
 		jobDone <- errors.Join(stopErr, closeJob())
 	}()
@@ -190,11 +190,15 @@ func resumeJobProcess(pid uint32) error {
 	return nil
 }
 
-func stopJob(job uintptr) error {
+func stopJob(ctx context.Context, job uintptr) error {
 	if ok, _, err := terminateJobObject.Call(job, 1); ok == 0 {
 		return fmt.Errorf("TerminateJobObject: %w", err)
 	}
 	// Wait for descendant exit before the caller removes the staging directory.
+	deadline, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	poll := time.NewTicker(10 * time.Millisecond)
+	defer poll.Stop()
 	for {
 		var accounting jobAccounting
 		ok, _, err := queryJobInformation.Call(job, jobObjectBasicAccountingInformation,
@@ -205,6 +209,10 @@ func stopJob(job uintptr) error {
 		if accounting.activeProcesses == 0 {
 			return nil
 		}
-		time.Sleep(10 * time.Millisecond)
+		select {
+		case <-deadline.Done():
+			return fmt.Errorf("wait for generator job processes to terminate: %w", deadline.Err())
+		case <-poll.C:
+		}
 	}
 }

@@ -47,7 +47,7 @@ func TestCanceledToolCommandStopsChildProcess(t *testing.T) {
 	}
 }
 
-func TestExitedParentDoesNotLeaveDescendantHoldingStdout(t *testing.T) {
+func TestSubprocessWithDescendantHoldingStdout(t *testing.T) {
 	if _, err := exec.LookPath("sleep"); err != nil {
 		t.Skip("requires the sleep command")
 	}
@@ -60,7 +60,15 @@ func TestExitedParentDoesNotLeaveDescendantHoldingStdout(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer reader.Close()
-		cmd := exec.Command("/bin/sh", "-c", "sleep 20 & exit 0")
+		defer writer.Close()
+		childInput, inputWriter, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer childInput.Close()
+		defer inputWriter.Close()
+		cmd := exec.Command("/bin/sh", "-c", "(read -r line && printf '%s\\n' \"$line\") <&3 & exit 0")
+		cmd.ExtraFiles = []*os.File{childInput}
 		cmd.Stdout = writer
 		runErr := runSubprocess(ctx, cmd)
 		if err := errors.Join(runErr, writer.Close()); err != nil {
@@ -69,8 +77,12 @@ func TestExitedParentDoesNotLeaveDescendantHoldingStdout(t *testing.T) {
 		if err := reader.SetReadDeadline(time.Now().Add(3 * time.Second)); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := reader.Read(make([]byte, 1)); err != io.EOF {
-			t.Fatalf("expected stdout EOF after completion, got %v", err)
+		if _, err := io.WriteString(inputWriter, "descendant running\n"); err != nil {
+			t.Fatal(err)
+		}
+		line, err := bufio.NewReader(reader).ReadString('\n')
+		if err != nil || line != "descendant running\n" {
+			t.Fatalf("expected the descendant to survive normal exit, got %q (%v)", line, err)
 		}
 	})
 

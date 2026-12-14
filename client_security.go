@@ -15,8 +15,8 @@ import (
 	"sync/atomic"
 )
 
-// The admin token uses a custom header that net/http otherwise forwards even
-// across origins. Keep redirects within the original origin, including its port.
+// Keep redirects within the original origin to protect Bearer Authorization
+// and custom authentication headers, including across scheme or port changes.
 func newDefaultHTTPClient() *http.Client {
 	return &http.Client{CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {

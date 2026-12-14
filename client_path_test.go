@@ -133,3 +133,16 @@ func TestAuditRangeRequestUsesUint64Bounds(t *testing.T) {
 		t.Fatalf("incorrect audit bounds: %v", got)
 	}
 }
+
+func TestGroupRequestsRejectEmptyName(t *testing.T) {
+	client, err := NewClient("https://example.test", WithHTTPClient(unexpectedRequestDoer{t: t}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response, err := client.GetGroupsName(t.Context(), ""); err == nil || response != nil {
+		t.Fatalf("GET with empty name returned %v, %v", response, err)
+	}
+	if response, err := client.PutGroupsName(t.Context(), "", nil, PutGroupsNameJSONRequestBody{}); err == nil || response != nil {
+		t.Fatalf("PUT with empty name returned %v, %v", response, err)
+	}
+}

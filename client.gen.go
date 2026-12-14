@@ -5214,7 +5214,7 @@ type InstancesPage struct {
 		} `json:"plugin"`
 		State struct {
 			Reason *map[string]interface{} `json:"reason"`
-			Since  int                     `json:"since"`
+			Since  uint64                  `json:"since"`
 			Status string                  `json:"status"`
 		} `json:"state"`
 	} `json:"items"`
@@ -5397,7 +5397,7 @@ type KindsPage struct {
 
 		// GrantField A plane kind only: the key member that grants it, `allowed_<root term>` (POST /keys, role bindings); null when the plane declares no kind a grant can name. Absent on any other kind
 		GrantField    *string `json:"grant_field,omitempty"`
-		InstanceCount int     `json:"instance_count"`
+		InstanceCount uint64  `json:"instance_count"`
 		Kind          string  `json:"kind"`
 
 		// Plane A plane kind only: the plane's registry key as declared, which `kind` folds to the kind grammar. Absent on any other kind
@@ -5848,18 +5848,18 @@ type MetricFamily_Series_Item struct {
 type MetricHistogram struct {
 	Buckets []struct {
 		// Count The recorded value; null when it is not a finite number
-		Count *float32 `json:"count"`
+		Count *float64 `json:"count"`
 		Le    string   `json:"le"`
 	} `json:"buckets"`
 
 	// Count The recorded value; null when it is not a finite number
-	Count *float32 `json:"count"`
+	Count *float64 `json:"count"`
 
 	// Labels The series' label pairs
 	Labels map[string]string `json:"labels"`
 
 	// Sum The recorded value; null when it is not a finite number
-	Sum *float32 `json:"sum"`
+	Sum *float64 `json:"sum"`
 }
 
 // MetricSample One series of a counter, gauge, summary or untyped family.
@@ -5871,7 +5871,7 @@ type MetricSample struct {
 	Name *string `json:"name,omitempty"`
 
 	// Value The recorded value; null when it is not a finite number
-	Value *float32 `json:"value"`
+	Value *float64 `json:"value"`
 }
 
 // MetricsDocument `GET /metrics` and `GET /metrics/hooks` as JSON: every family in one answer.
@@ -8232,8 +8232,8 @@ func (a *AuditChainRecordView) Set(fieldName string, value AuditRecipeValue) {
 }
 
 // Override default JSON handling for AuditChainRecordView to handle AdditionalProperties
-func (target *AuditChainRecordView) UnmarshalJSON(b []byte) error {
-	var a AuditChainRecordView
+func (a *AuditChainRecordView) UnmarshalJSON(b []byte) error {
+	var staged AuditChainRecordView
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -8241,7 +8241,7 @@ func (target *AuditChainRecordView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["hash"]; found {
-		err = unmarshalJSONExact(raw, &a.Hash)
+		err = decodeReplacementField(raw, &staged.Hash)
 		if err != nil {
 			return fmt.Errorf("error reading 'hash': %w", err)
 		}
@@ -8249,7 +8249,7 @@ func (target *AuditChainRecordView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["key_id"]; found {
-		err = unmarshalJSONExact(raw, &a.KeyId)
+		err = decodeReplacementField(raw, &staged.KeyId)
 		if err != nil {
 			return fmt.Errorf("error reading 'key_id': %w", err)
 		}
@@ -8257,7 +8257,7 @@ func (target *AuditChainRecordView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["signature"]; found {
-		err = unmarshalJSONExact(raw, &a.Signature)
+		err = decodeReplacementField(raw, &staged.Signature)
 		if err != nil {
 			return fmt.Errorf("error reading 'signature': %w", err)
 		}
@@ -8265,17 +8265,19 @@ func (target *AuditChainRecordView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		if a.AdditionalProperties == nil {
-			a.AdditionalProperties = make(map[string]AuditRecipeValue, len(object))
+		properties := make(map[string]AuditRecipeValue, len(staged.AdditionalProperties)+len(object))
+		for name, value := range staged.AdditionalProperties {
+			properties[name] = value
 		}
+		staged.AdditionalProperties = properties
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			// RawMessage already owns a copy of the value. The audit union
 			// stores the same bytes verbatim.
-			a.AdditionalProperties[fieldName] = AuditRecipeValue{union: fieldBuf}
+			staged.AdditionalProperties[fieldName] = AuditRecipeValue{union: fieldBuf}
 		}
 	}
-	*target = a
+	*a = staged
 	return nil
 }
 
@@ -8331,6 +8333,7 @@ func (a *CreateKeyReq) Set(fieldName string, value *[]string) {
 
 // Override default JSON handling for CreateKeyReq to handle AdditionalProperties
 func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
+	staged := *a
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -8338,7 +8341,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["admin"]; found {
-		err = unmarshalJSONExact(raw, &a.Admin)
+		err = decodeReplacementField(raw, &staged.Admin)
 		if err != nil {
 			return fmt.Errorf("error reading 'admin': %w", err)
 		}
@@ -8346,7 +8349,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["allow_caller_credential"]; found {
-		err = unmarshalJSONExact(raw, &a.AllowCallerCredential)
+		err = decodeReplacementField(raw, &staged.AllowCallerCredential)
 		if err != nil {
 			return fmt.Errorf("error reading 'allow_caller_credential': %w", err)
 		}
@@ -8354,7 +8357,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["audience"]; found {
-		err = unmarshalJSONExact(raw, &a.Audience)
+		err = decodeReplacementField(raw, &staged.Audience)
 		if err != nil {
 			return fmt.Errorf("error reading 'audience': %w", err)
 		}
@@ -8362,7 +8365,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["expires_at"]; found {
-		err = unmarshalJSONExact(raw, &a.ExpiresAt)
+		err = decodeReplacementField(raw, &staged.ExpiresAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'expires_at': %w", err)
 		}
@@ -8370,7 +8373,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["expires_in"]; found {
-		err = unmarshalJSONExact(raw, &a.ExpiresIn)
+		err = decodeReplacementField(raw, &staged.ExpiresIn)
 		if err != nil {
 			return fmt.Errorf("error reading 'expires_in': %w", err)
 		}
@@ -8378,7 +8381,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["group"]; found {
-		err = unmarshalJSONExact(raw, &a.Group)
+		err = decodeReplacementField(raw, &staged.Group)
 		if err != nil {
 			return fmt.Errorf("error reading 'group': %w", err)
 		}
@@ -8386,7 +8389,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["issue"]; found {
-		err = unmarshalJSONExact(raw, &a.Issue)
+		err = decodeReplacementField(raw, &staged.Issue)
 		if err != nil {
 			return fmt.Errorf("error reading 'issue': %w", err)
 		}
@@ -8394,7 +8397,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["labels"]; found {
-		err = unmarshalJSONExact(raw, &a.Labels)
+		err = decodeReplacementField(raw, &staged.Labels)
 		if err != nil {
 			return fmt.Errorf("error reading 'labels': %w", err)
 		}
@@ -8402,7 +8405,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["name"]; found {
-		err = unmarshalJSONExact(raw, &a.Name)
+		err = decodeReplacementField(raw, &staged.Name)
 		if err != nil {
 			return fmt.Errorf("error reading 'name': %w", err)
 		}
@@ -8410,7 +8413,7 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["parent"]; found {
-		err = unmarshalJSONExact(raw, &a.Parent)
+		err = decodeReplacementField(raw, &staged.Parent)
 		if err != nil {
 			return fmt.Errorf("error reading 'parent': %w", err)
 		}
@@ -8418,9 +8421,11 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		if a.AdditionalProperties == nil {
-			a.AdditionalProperties = make(map[string]*[]string, len(object))
+		properties := make(map[string]*[]string, len(staged.AdditionalProperties)+len(object))
+		for name, value := range staged.AdditionalProperties {
+			properties[name] = value
 		}
+		staged.AdditionalProperties = properties
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			if !isKeyGrantName(fieldName) {
@@ -8431,9 +8436,10 @@ func (a *CreateKeyReq) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			a.AdditionalProperties[fieldName] = fieldVal
+			staged.AdditionalProperties[fieldName] = fieldVal
 		}
 	}
+	*a = staged
 	return nil
 }
 
@@ -8545,6 +8551,7 @@ func (a *CreatedKeyView) Set(fieldName string, value *[]string) {
 
 // Override default JSON handling for CreatedKeyView to handle AdditionalProperties
 func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
+	staged := *a
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -8552,7 +8559,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["admin"]; found {
-		err = unmarshalJSONExact(raw, &a.Admin)
+		err = decodeReplacementField(raw, &staged.Admin)
 		if err != nil {
 			return fmt.Errorf("error reading 'admin': %w", err)
 		}
@@ -8560,7 +8567,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["allow_caller_credential"]; found {
-		err = unmarshalJSONExact(raw, &a.AllowCallerCredential)
+		err = decodeReplacementField(raw, &staged.AllowCallerCredential)
 		if err != nil {
 			return fmt.Errorf("error reading 'allow_caller_credential': %w", err)
 		}
@@ -8568,7 +8575,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["aud"]; found {
-		err = unmarshalJSONExact(raw, &a.Aud)
+		err = decodeReplacementField(raw, &staged.Aud)
 		if err != nil {
 			return fmt.Errorf("error reading 'aud': %w", err)
 		}
@@ -8576,7 +8583,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["binding_mode"]; found {
-		err = unmarshalJSONExact(raw, &a.BindingMode)
+		err = decodeReplacementField(raw, &staged.BindingMode)
 		if err != nil {
 			return fmt.Errorf("error reading 'binding_mode': %w", err)
 		}
@@ -8584,7 +8591,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["created_at"]; found {
-		err = unmarshalJSONExact(raw, &a.CreatedAt)
+		err = decodeReplacementField(raw, &staged.CreatedAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'created_at': %w", err)
 		}
@@ -8592,7 +8599,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["credentials"]; found {
-		err = unmarshalJSONExact(raw, &a.Credentials)
+		err = decodeReplacementField(raw, &staged.Credentials)
 		if err != nil {
 			return fmt.Errorf("error reading 'credentials': %w", err)
 		}
@@ -8600,7 +8607,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["deleted_at"]; found {
-		err = unmarshalJSONExact(raw, &a.DeletedAt)
+		err = decodeReplacementField(raw, &staged.DeletedAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'deleted_at': %w", err)
 		}
@@ -8608,7 +8615,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["enabled"]; found {
-		err = unmarshalJSONExact(raw, &a.Enabled)
+		err = decodeReplacementField(raw, &staged.Enabled)
 		if err != nil {
 			return fmt.Errorf("error reading 'enabled': %w", err)
 		}
@@ -8616,7 +8623,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["etag"]; found {
-		err = unmarshalJSONExact(raw, &a.Etag)
+		err = decodeReplacementField(raw, &staged.Etag)
 		if err != nil {
 			return fmt.Errorf("error reading 'etag': %w", err)
 		}
@@ -8624,7 +8631,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["expires_at"]; found {
-		err = unmarshalJSONExact(raw, &a.ExpiresAt)
+		err = decodeReplacementField(raw, &staged.ExpiresAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'expires_at': %w", err)
 		}
@@ -8632,7 +8639,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["group"]; found {
-		err = unmarshalJSONExact(raw, &a.Group)
+		err = decodeReplacementField(raw, &staged.Group)
 		if err != nil {
 			return fmt.Errorf("error reading 'group': %w", err)
 		}
@@ -8640,7 +8647,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["group_provisioned"]; found {
-		err = unmarshalJSONExact(raw, &a.GroupProvisioned)
+		err = decodeReplacementField(raw, &staged.GroupProvisioned)
 		if err != nil {
 			return fmt.Errorf("error reading 'group_provisioned': %w", err)
 		}
@@ -8648,7 +8655,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["id"]; found {
-		err = unmarshalJSONExact(raw, &a.Id)
+		err = decodeReplacementField(raw, &staged.Id)
 		if err != nil {
 			return fmt.Errorf("error reading 'id': %w", err)
 		}
@@ -8656,7 +8663,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["idp_subject"]; found {
-		err = unmarshalJSONExact(raw, &a.IdpSubject)
+		err = decodeReplacementField(raw, &staged.IdpSubject)
 		if err != nil {
 			return fmt.Errorf("error reading 'idp_subject': %w", err)
 		}
@@ -8664,7 +8671,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["issued"]; found {
-		err = unmarshalJSONExact(raw, &a.Issued)
+		err = decodeReplacementField(raw, &staged.Issued)
 		if err != nil {
 			return fmt.Errorf("error reading 'issued': %w", err)
 		}
@@ -8672,7 +8679,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["labels"]; found {
-		err = unmarshalJSONExact(raw, &a.Labels)
+		err = decodeReplacementField(raw, &staged.Labels)
 		if err != nil {
 			return fmt.Errorf("error reading 'labels': %w", err)
 		}
@@ -8680,7 +8687,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["minted_by"]; found {
-		err = unmarshalJSONExact(raw, &a.MintedBy)
+		err = decodeReplacementField(raw, &staged.MintedBy)
 		if err != nil {
 			return fmt.Errorf("error reading 'minted_by': %w", err)
 		}
@@ -8688,7 +8695,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["minted_via"]; found {
-		err = unmarshalJSONExact(raw, &a.MintedVia)
+		err = decodeReplacementField(raw, &staged.MintedVia)
 		if err != nil {
 			return fmt.Errorf("error reading 'minted_via': %w", err)
 		}
@@ -8696,7 +8703,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["name"]; found {
-		err = unmarshalJSONExact(raw, &a.Name)
+		err = decodeReplacementField(raw, &staged.Name)
 		if err != nil {
 			return fmt.Errorf("error reading 'name': %w", err)
 		}
@@ -8704,7 +8711,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["origin"]; found {
-		err = unmarshalJSONExact(raw, &a.Origin)
+		err = decodeReplacementField(raw, &staged.Origin)
 		if err != nil {
 			return fmt.Errorf("error reading 'origin': %w", err)
 		}
@@ -8712,7 +8719,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["revocation"]; found {
-		err = unmarshalJSONExact(raw, &a.Revocation)
+		err = decodeReplacementField(raw, &staged.Revocation)
 		if err != nil {
 			return fmt.Errorf("error reading 'revocation': %w", err)
 		}
@@ -8720,7 +8727,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["rotation"]; found {
-		err = unmarshalJSONExact(raw, &a.Rotation)
+		err = decodeReplacementField(raw, &staged.Rotation)
 		if err != nil {
 			return fmt.Errorf("error reading 'rotation': %w", err)
 		}
@@ -8728,7 +8735,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["state"]; found {
-		err = unmarshalJSONExact(raw, &a.State)
+		err = decodeReplacementField(raw, &staged.State)
 		if err != nil {
 			return fmt.Errorf("error reading 'state': %w", err)
 		}
@@ -8736,7 +8743,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["token"]; found {
-		err = unmarshalJSONExact(raw, &a.Token)
+		err = decodeReplacementField(raw, &staged.Token)
 		if err != nil {
 			return fmt.Errorf("error reading 'token': %w", err)
 		}
@@ -8744,9 +8751,11 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		if a.AdditionalProperties == nil {
-			a.AdditionalProperties = make(map[string]*[]string, len(object))
+		properties := make(map[string]*[]string, len(staged.AdditionalProperties)+len(object))
+		for name, value := range staged.AdditionalProperties {
+			properties[name] = value
 		}
+		staged.AdditionalProperties = properties
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal *[]string
@@ -8754,9 +8763,10 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			a.AdditionalProperties[fieldName] = fieldVal
+			staged.AdditionalProperties[fieldName] = fieldVal
 		}
 	}
+	*a = staged
 	return nil
 }
 
@@ -8927,6 +8937,7 @@ func (a *KeyView) Set(fieldName string, value *[]string) {
 
 // Override default JSON handling for KeyView to handle AdditionalProperties
 func (a *KeyView) UnmarshalJSON(b []byte) error {
+	staged := *a
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -8934,7 +8945,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["admin"]; found {
-		err = unmarshalJSONExact(raw, &a.Admin)
+		err = decodeReplacementField(raw, &staged.Admin)
 		if err != nil {
 			return fmt.Errorf("error reading 'admin': %w", err)
 		}
@@ -8942,7 +8953,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["allow_caller_credential"]; found {
-		err = unmarshalJSONExact(raw, &a.AllowCallerCredential)
+		err = decodeReplacementField(raw, &staged.AllowCallerCredential)
 		if err != nil {
 			return fmt.Errorf("error reading 'allow_caller_credential': %w", err)
 		}
@@ -8950,7 +8961,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["aud"]; found {
-		err = unmarshalJSONExact(raw, &a.Aud)
+		err = decodeReplacementField(raw, &staged.Aud)
 		if err != nil {
 			return fmt.Errorf("error reading 'aud': %w", err)
 		}
@@ -8958,7 +8969,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["binding_mode"]; found {
-		err = unmarshalJSONExact(raw, &a.BindingMode)
+		err = decodeReplacementField(raw, &staged.BindingMode)
 		if err != nil {
 			return fmt.Errorf("error reading 'binding_mode': %w", err)
 		}
@@ -8966,7 +8977,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["created_at"]; found {
-		err = unmarshalJSONExact(raw, &a.CreatedAt)
+		err = decodeReplacementField(raw, &staged.CreatedAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'created_at': %w", err)
 		}
@@ -8974,7 +8985,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["credentials"]; found {
-		err = unmarshalJSONExact(raw, &a.Credentials)
+		err = decodeReplacementField(raw, &staged.Credentials)
 		if err != nil {
 			return fmt.Errorf("error reading 'credentials': %w", err)
 		}
@@ -8982,7 +8993,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["deleted_at"]; found {
-		err = unmarshalJSONExact(raw, &a.DeletedAt)
+		err = decodeReplacementField(raw, &staged.DeletedAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'deleted_at': %w", err)
 		}
@@ -8990,7 +9001,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["enabled"]; found {
-		err = unmarshalJSONExact(raw, &a.Enabled)
+		err = decodeReplacementField(raw, &staged.Enabled)
 		if err != nil {
 			return fmt.Errorf("error reading 'enabled': %w", err)
 		}
@@ -8998,7 +9009,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["etag"]; found {
-		err = unmarshalJSONExact(raw, &a.Etag)
+		err = decodeReplacementField(raw, &staged.Etag)
 		if err != nil {
 			return fmt.Errorf("error reading 'etag': %w", err)
 		}
@@ -9006,7 +9017,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["expires_at"]; found {
-		err = unmarshalJSONExact(raw, &a.ExpiresAt)
+		err = decodeReplacementField(raw, &staged.ExpiresAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'expires_at': %w", err)
 		}
@@ -9014,7 +9025,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["group"]; found {
-		err = unmarshalJSONExact(raw, &a.Group)
+		err = decodeReplacementField(raw, &staged.Group)
 		if err != nil {
 			return fmt.Errorf("error reading 'group': %w", err)
 		}
@@ -9022,7 +9033,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["id"]; found {
-		err = unmarshalJSONExact(raw, &a.Id)
+		err = decodeReplacementField(raw, &staged.Id)
 		if err != nil {
 			return fmt.Errorf("error reading 'id': %w", err)
 		}
@@ -9030,7 +9041,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["idp_subject"]; found {
-		err = unmarshalJSONExact(raw, &a.IdpSubject)
+		err = decodeReplacementField(raw, &staged.IdpSubject)
 		if err != nil {
 			return fmt.Errorf("error reading 'idp_subject': %w", err)
 		}
@@ -9038,7 +9049,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["labels"]; found {
-		err = unmarshalJSONExact(raw, &a.Labels)
+		err = decodeReplacementField(raw, &staged.Labels)
 		if err != nil {
 			return fmt.Errorf("error reading 'labels': %w", err)
 		}
@@ -9046,7 +9057,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["minted_by"]; found {
-		err = unmarshalJSONExact(raw, &a.MintedBy)
+		err = decodeReplacementField(raw, &staged.MintedBy)
 		if err != nil {
 			return fmt.Errorf("error reading 'minted_by': %w", err)
 		}
@@ -9054,7 +9065,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["minted_via"]; found {
-		err = unmarshalJSONExact(raw, &a.MintedVia)
+		err = decodeReplacementField(raw, &staged.MintedVia)
 		if err != nil {
 			return fmt.Errorf("error reading 'minted_via': %w", err)
 		}
@@ -9062,7 +9073,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["name"]; found {
-		err = unmarshalJSONExact(raw, &a.Name)
+		err = decodeReplacementField(raw, &staged.Name)
 		if err != nil {
 			return fmt.Errorf("error reading 'name': %w", err)
 		}
@@ -9070,7 +9081,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["origin"]; found {
-		err = unmarshalJSONExact(raw, &a.Origin)
+		err = decodeReplacementField(raw, &staged.Origin)
 		if err != nil {
 			return fmt.Errorf("error reading 'origin': %w", err)
 		}
@@ -9078,7 +9089,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["revocation"]; found {
-		err = unmarshalJSONExact(raw, &a.Revocation)
+		err = decodeReplacementField(raw, &staged.Revocation)
 		if err != nil {
 			return fmt.Errorf("error reading 'revocation': %w", err)
 		}
@@ -9086,7 +9097,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["rotation"]; found {
-		err = unmarshalJSONExact(raw, &a.Rotation)
+		err = decodeReplacementField(raw, &staged.Rotation)
 		if err != nil {
 			return fmt.Errorf("error reading 'rotation': %w", err)
 		}
@@ -9094,7 +9105,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["state"]; found {
-		err = unmarshalJSONExact(raw, &a.State)
+		err = decodeReplacementField(raw, &staged.State)
 		if err != nil {
 			return fmt.Errorf("error reading 'state': %w", err)
 		}
@@ -9102,9 +9113,11 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		if a.AdditionalProperties == nil {
-			a.AdditionalProperties = make(map[string]*[]string, len(object))
+		properties := make(map[string]*[]string, len(staged.AdditionalProperties)+len(object))
+		for name, value := range staged.AdditionalProperties {
+			properties[name] = value
 		}
+		staged.AdditionalProperties = properties
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal *[]string
@@ -9112,9 +9125,10 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			a.AdditionalProperties[fieldName] = fieldVal
+			staged.AdditionalProperties[fieldName] = fieldVal
 		}
 	}
+	*a = staged
 	return nil
 }
 
@@ -9268,6 +9282,7 @@ func (a *RotatedKeyView) Set(fieldName string, value *[]string) {
 
 // Override default JSON handling for RotatedKeyView to handle AdditionalProperties
 func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
+	staged := *a
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -9275,7 +9290,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["admin"]; found {
-		err = unmarshalJSONExact(raw, &a.Admin)
+		err = decodeReplacementField(raw, &staged.Admin)
 		if err != nil {
 			return fmt.Errorf("error reading 'admin': %w", err)
 		}
@@ -9283,7 +9298,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["allow_caller_credential"]; found {
-		err = unmarshalJSONExact(raw, &a.AllowCallerCredential)
+		err = decodeReplacementField(raw, &staged.AllowCallerCredential)
 		if err != nil {
 			return fmt.Errorf("error reading 'allow_caller_credential': %w", err)
 		}
@@ -9291,7 +9306,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["aud"]; found {
-		err = unmarshalJSONExact(raw, &a.Aud)
+		err = decodeReplacementField(raw, &staged.Aud)
 		if err != nil {
 			return fmt.Errorf("error reading 'aud': %w", err)
 		}
@@ -9299,7 +9314,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["binding_mode"]; found {
-		err = unmarshalJSONExact(raw, &a.BindingMode)
+		err = decodeReplacementField(raw, &staged.BindingMode)
 		if err != nil {
 			return fmt.Errorf("error reading 'binding_mode': %w", err)
 		}
@@ -9307,7 +9322,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["created_at"]; found {
-		err = unmarshalJSONExact(raw, &a.CreatedAt)
+		err = decodeReplacementField(raw, &staged.CreatedAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'created_at': %w", err)
 		}
@@ -9315,7 +9330,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["credentials"]; found {
-		err = unmarshalJSONExact(raw, &a.Credentials)
+		err = decodeReplacementField(raw, &staged.Credentials)
 		if err != nil {
 			return fmt.Errorf("error reading 'credentials': %w", err)
 		}
@@ -9323,7 +9338,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["deleted_at"]; found {
-		err = unmarshalJSONExact(raw, &a.DeletedAt)
+		err = decodeReplacementField(raw, &staged.DeletedAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'deleted_at': %w", err)
 		}
@@ -9331,7 +9346,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["enabled"]; found {
-		err = unmarshalJSONExact(raw, &a.Enabled)
+		err = decodeReplacementField(raw, &staged.Enabled)
 		if err != nil {
 			return fmt.Errorf("error reading 'enabled': %w", err)
 		}
@@ -9339,7 +9354,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["etag"]; found {
-		err = unmarshalJSONExact(raw, &a.Etag)
+		err = decodeReplacementField(raw, &staged.Etag)
 		if err != nil {
 			return fmt.Errorf("error reading 'etag': %w", err)
 		}
@@ -9347,7 +9362,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["expires_at"]; found {
-		err = unmarshalJSONExact(raw, &a.ExpiresAt)
+		err = decodeReplacementField(raw, &staged.ExpiresAt)
 		if err != nil {
 			return fmt.Errorf("error reading 'expires_at': %w", err)
 		}
@@ -9355,7 +9370,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["group"]; found {
-		err = unmarshalJSONExact(raw, &a.Group)
+		err = decodeReplacementField(raw, &staged.Group)
 		if err != nil {
 			return fmt.Errorf("error reading 'group': %w", err)
 		}
@@ -9363,7 +9378,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["id"]; found {
-		err = unmarshalJSONExact(raw, &a.Id)
+		err = decodeReplacementField(raw, &staged.Id)
 		if err != nil {
 			return fmt.Errorf("error reading 'id': %w", err)
 		}
@@ -9371,7 +9386,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["idp_subject"]; found {
-		err = unmarshalJSONExact(raw, &a.IdpSubject)
+		err = decodeReplacementField(raw, &staged.IdpSubject)
 		if err != nil {
 			return fmt.Errorf("error reading 'idp_subject': %w", err)
 		}
@@ -9379,7 +9394,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["labels"]; found {
-		err = unmarshalJSONExact(raw, &a.Labels)
+		err = decodeReplacementField(raw, &staged.Labels)
 		if err != nil {
 			return fmt.Errorf("error reading 'labels': %w", err)
 		}
@@ -9387,7 +9402,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["minted_by"]; found {
-		err = unmarshalJSONExact(raw, &a.MintedBy)
+		err = decodeReplacementField(raw, &staged.MintedBy)
 		if err != nil {
 			return fmt.Errorf("error reading 'minted_by': %w", err)
 		}
@@ -9395,7 +9410,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["minted_via"]; found {
-		err = unmarshalJSONExact(raw, &a.MintedVia)
+		err = decodeReplacementField(raw, &staged.MintedVia)
 		if err != nil {
 			return fmt.Errorf("error reading 'minted_via': %w", err)
 		}
@@ -9403,7 +9418,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["name"]; found {
-		err = unmarshalJSONExact(raw, &a.Name)
+		err = decodeReplacementField(raw, &staged.Name)
 		if err != nil {
 			return fmt.Errorf("error reading 'name': %w", err)
 		}
@@ -9411,7 +9426,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["origin"]; found {
-		err = unmarshalJSONExact(raw, &a.Origin)
+		err = decodeReplacementField(raw, &staged.Origin)
 		if err != nil {
 			return fmt.Errorf("error reading 'origin': %w", err)
 		}
@@ -9419,7 +9434,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["revocation"]; found {
-		err = unmarshalJSONExact(raw, &a.Revocation)
+		err = decodeReplacementField(raw, &staged.Revocation)
 		if err != nil {
 			return fmt.Errorf("error reading 'revocation': %w", err)
 		}
@@ -9427,7 +9442,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["rotation"]; found {
-		err = unmarshalJSONExact(raw, &a.Rotation)
+		err = decodeReplacementField(raw, &staged.Rotation)
 		if err != nil {
 			return fmt.Errorf("error reading 'rotation': %w", err)
 		}
@@ -9435,7 +9450,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["secret"]; found {
-		err = unmarshalJSONExact(raw, &a.Secret)
+		err = decodeReplacementField(raw, &staged.Secret)
 		if err != nil {
 			return fmt.Errorf("error reading 'secret': %w", err)
 		}
@@ -9443,7 +9458,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["state"]; found {
-		err = unmarshalJSONExact(raw, &a.State)
+		err = decodeReplacementField(raw, &staged.State)
 		if err != nil {
 			return fmt.Errorf("error reading 'state': %w", err)
 		}
@@ -9451,7 +9466,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["token"]; found {
-		err = unmarshalJSONExact(raw, &a.Token)
+		err = decodeReplacementField(raw, &staged.Token)
 		if err != nil {
 			return fmt.Errorf("error reading 'token': %w", err)
 		}
@@ -9459,9 +9474,11 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		if a.AdditionalProperties == nil {
-			a.AdditionalProperties = make(map[string]*[]string, len(object))
+		properties := make(map[string]*[]string, len(staged.AdditionalProperties)+len(object))
+		for name, value := range staged.AdditionalProperties {
+			properties[name] = value
 		}
+		staged.AdditionalProperties = properties
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal *[]string
@@ -9469,9 +9486,10 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			a.AdditionalProperties[fieldName] = fieldVal
+			staged.AdditionalProperties[fieldName] = fieldVal
 		}
 	}
+	*a = staged
 	return nil
 }
 
@@ -9658,6 +9676,7 @@ func (a *PostGroupsJSONBody) Set(fieldName string, value interface{}) {
 
 // Override default JSON handling for PostGroupsJSONBody to handle AdditionalProperties
 func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
+	staged := *a
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -9665,7 +9684,7 @@ func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["config"]; found {
-		err = unmarshalJSONExact(raw, &a.Config)
+		err = decodeReplacementField(raw, &staged.Config)
 		if err != nil {
 			return fmt.Errorf("error reading 'config': %w", err)
 		}
@@ -9673,7 +9692,7 @@ func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["name"]; found {
-		err = unmarshalJSONExact(raw, &a.Name)
+		err = decodeReplacementField(raw, &staged.Name)
 		if err != nil {
 			return fmt.Errorf("error reading 'name': %w", err)
 		}
@@ -9681,9 +9700,11 @@ func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		if a.AdditionalProperties == nil {
-			a.AdditionalProperties = make(map[string]interface{}, len(object))
+		properties := make(map[string]interface{}, len(staged.AdditionalProperties)+len(object))
+		for name, value := range staged.AdditionalProperties {
+			properties[name] = value
 		}
+		staged.AdditionalProperties = properties
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal interface{}
@@ -9691,9 +9712,10 @@ func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			a.AdditionalProperties[fieldName] = fieldVal
+			staged.AdditionalProperties[fieldName] = fieldVal
 		}
 	}
+	*a = staged
 	return nil
 }
 
@@ -9744,6 +9766,7 @@ func (a *PutGroupsNameJSONBody) Set(fieldName string, value interface{}) {
 
 // Override default JSON handling for PutGroupsNameJSONBody to handle AdditionalProperties
 func (a *PutGroupsNameJSONBody) UnmarshalJSON(b []byte) error {
+	staged := *a
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -9751,7 +9774,7 @@ func (a *PutGroupsNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["config"]; found {
-		err = unmarshalJSONExact(raw, &a.Config)
+		err = decodeReplacementField(raw, &staged.Config)
 		if err != nil {
 			return fmt.Errorf("error reading 'config': %w", err)
 		}
@@ -9759,9 +9782,11 @@ func (a *PutGroupsNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		if a.AdditionalProperties == nil {
-			a.AdditionalProperties = make(map[string]interface{}, len(object))
+		properties := make(map[string]interface{}, len(staged.AdditionalProperties)+len(object))
+		for name, value := range staged.AdditionalProperties {
+			properties[name] = value
 		}
+		staged.AdditionalProperties = properties
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal interface{}
@@ -9769,9 +9794,10 @@ func (a *PutGroupsNameJSONBody) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			a.AdditionalProperties[fieldName] = fieldVal
+			staged.AdditionalProperties[fieldName] = fieldVal
 		}
 	}
+	*a = staged
 	return nil
 }
 
@@ -9817,6 +9843,7 @@ func (a *PostHooksJSONBody) Set(fieldName string, value interface{}) {
 
 // Override default JSON handling for PostHooksJSONBody to handle AdditionalProperties
 func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
+	staged := *a
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -9824,7 +9851,7 @@ func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["config"]; found {
-		err = unmarshalJSONExact(raw, &a.Config)
+		err = decodeReplacementField(raw, &staged.Config)
 		if err != nil {
 			return fmt.Errorf("error reading 'config': %w", err)
 		}
@@ -9832,7 +9859,7 @@ func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["name"]; found {
-		err = unmarshalJSONExact(raw, &a.Name)
+		err = decodeReplacementField(raw, &staged.Name)
 		if err != nil {
 			return fmt.Errorf("error reading 'name': %w", err)
 		}
@@ -9840,9 +9867,11 @@ func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		if a.AdditionalProperties == nil {
-			a.AdditionalProperties = make(map[string]interface{}, len(object))
+		properties := make(map[string]interface{}, len(staged.AdditionalProperties)+len(object))
+		for name, value := range staged.AdditionalProperties {
+			properties[name] = value
 		}
+		staged.AdditionalProperties = properties
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal interface{}
@@ -9850,9 +9879,10 @@ func (a *PostHooksJSONBody) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			a.AdditionalProperties[fieldName] = fieldVal
+			staged.AdditionalProperties[fieldName] = fieldVal
 		}
 	}
+	*a = staged
 	return nil
 }
 
@@ -9903,6 +9933,7 @@ func (a *PutHooksNameJSONBody) Set(fieldName string, value interface{}) {
 
 // Override default JSON handling for PutHooksNameJSONBody to handle AdditionalProperties
 func (a *PutHooksNameJSONBody) UnmarshalJSON(b []byte) error {
+	staged := *a
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -9910,7 +9941,7 @@ func (a *PutHooksNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if raw, found := object["config"]; found {
-		err = unmarshalJSONExact(raw, &a.Config)
+		err = decodeReplacementField(raw, &staged.Config)
 		if err != nil {
 			return fmt.Errorf("error reading 'config': %w", err)
 		}
@@ -9918,9 +9949,11 @@ func (a *PutHooksNameJSONBody) UnmarshalJSON(b []byte) error {
 	}
 
 	if len(object) != 0 {
-		if a.AdditionalProperties == nil {
-			a.AdditionalProperties = make(map[string]interface{}, len(object))
+		properties := make(map[string]interface{}, len(staged.AdditionalProperties)+len(object))
+		for name, value := range staged.AdditionalProperties {
+			properties[name] = value
 		}
+		staged.AdditionalProperties = properties
 		for _, fieldName := range sortedRawObjectKeys(object) {
 			fieldBuf := object[fieldName]
 			var fieldVal interface{}
@@ -9928,9 +9961,10 @@ func (a *PutHooksNameJSONBody) UnmarshalJSON(b []byte) error {
 			if err != nil {
 				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
 			}
-			a.AdditionalProperties[fieldName] = fieldVal
+			staged.AdditionalProperties[fieldName] = fieldVal
 		}
 	}
+	*a = staged
 	return nil
 }
 
@@ -10013,11 +10047,12 @@ func (t AuditEvidenceView) MarshalJSON() ([]byte, error) {
 }
 
 func (t *AuditEvidenceView) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -10066,11 +10101,12 @@ func (t AuditRecipeElement) MarshalJSON() ([]byte, error) {
 }
 
 func (t *AuditRecipeElement) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -10119,11 +10155,12 @@ func (t AuditRecipeValue) MarshalJSON() ([]byte, error) {
 }
 
 func (t *AuditRecipeValue) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11288,11 +11325,12 @@ func (t ConfigInputLimit) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ConfigInputLimit) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11335,11 +11373,12 @@ func (t ConfigSettingsMutationView) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ConfigSettingsMutationView) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11382,11 +11421,12 @@ func (t HookPosition) MarshalJSON() ([]byte, error) {
 }
 
 func (t *HookPosition) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11446,11 +11486,12 @@ func (t LibraryCredentialView) MarshalJSON() ([]byte, error) {
 }
 
 func (t *LibraryCredentialView) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11493,11 +11534,12 @@ func (t MetricFamily_Series_Item) MarshalJSON() ([]byte, error) {
 }
 
 func (t *MetricFamily_Series_Item) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11557,11 +11599,12 @@ func (t PutConfigSettingsJSONBody) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PutConfigSettingsJSONBody) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11604,11 +11647,12 @@ func (t PutConfigSettingsJSONBody_0_AdminTls) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PutConfigSettingsJSONBody_0_AdminTls) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11651,11 +11695,12 @@ func (t PutConfigSettingsJSONBody_0_Advanced) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PutConfigSettingsJSONBody_0_Advanced) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11698,11 +11743,12 @@ func (t PutConfigSettingsJSONBody_0_Health) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PutConfigSettingsJSONBody_0_Health) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11745,11 +11791,12 @@ func (t PutConfigSettingsJSONBody_0_Limits) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PutConfigSettingsJSONBody_0_Limits) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11792,11 +11839,12 @@ func (t PutConfigSettingsJSONBody_0_Routing) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PutConfigSettingsJSONBody_0_Routing) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11839,11 +11887,12 @@ func (t PutConfigSettingsJSONBody_0_Security) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PutConfigSettingsJSONBody_0_Security) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11886,11 +11935,12 @@ func (t PutConfigSettingsJSONBody_0_Store) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PutConfigSettingsJSONBody_0_Store) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11933,11 +11983,12 @@ func (t PutConfigSettingsJSONBody_0_Tls) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PutConfigSettingsJSONBody_0_Tls) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -11980,11 +12031,12 @@ func (t DeleteKeysId409JSONResponseBody) MarshalJSON() ([]byte, error) {
 }
 
 func (t *DeleteKeysId409JSONResponseBody) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -12027,11 +12079,12 @@ func (t PatchKeysId409JSONResponseBody) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PatchKeysId409JSONResponseBody) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -12074,11 +12127,12 @@ func (t PostKeysIdRotate409JSONResponseBody) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PostKeysIdRotate409JSONResponseBody) UnmarshalJSON(b []byte) error {
-	raw := t.union[:0:0]
-	if err := raw.UnmarshalJSON(b); err != nil {
+	staged := *t
+	staged.union = t.union[:0:0]
+	if err := staged.union.UnmarshalJSON(b); err != nil {
 		return err
 	}
-	t.union = raw
+	*t = staged
 	return nil
 }
 
@@ -16156,6 +16210,9 @@ func newGetConfigVersionsVRequest(ctx context.Context, cache *serverURLCache, se
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "v")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -16333,6 +16390,9 @@ func newDeleteGroupsNameRequest(ctx context.Context, cache *serverURLCache, serv
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -16396,6 +16456,9 @@ func newGetGroupsNameRequest(ctx context.Context, cache *serverURLCache, server 
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -16453,6 +16516,9 @@ func newPatchGroupsNameRequestWithBody(ctx context.Context, cache *serverURLCach
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -16538,6 +16604,9 @@ func newPutGroupsNameRequestWithBody(ctx context.Context, cache *serverURLCache,
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -16603,6 +16672,9 @@ func newGetGroupsNameUsageRequest(ctx context.Context, cache *serverURLCache, se
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -16780,6 +16852,9 @@ func newDeleteHooksNameRequest(ctx context.Context, cache *serverURLCache, serve
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -16843,6 +16918,9 @@ func newGetHooksNameRequest(ctx context.Context, cache *serverURLCache, server s
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -16900,6 +16978,9 @@ func newPutHooksNameRequestWithBody(ctx context.Context, cache *serverURLCache, 
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -16965,6 +17046,9 @@ func newDeleteHooksNameAttachmentsTargetRequest(ctx context.Context, cache *serv
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	var pathParam1 string
@@ -16974,6 +17058,9 @@ func newDeleteHooksNameAttachmentsTargetRequest(ctx context.Context, cache *serv
 		return nil, err
 	}
 
+	if pathParam1 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "target")
+	}
 	pathParam1 = escapeDotPathParameter(pathParam1)
 
 	serverURL, err := cache.parse(server)
@@ -17046,6 +17133,9 @@ func newPutHooksNameAttachmentsTargetRequestWithBody(ctx context.Context, cache 
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	var pathParam1 string
@@ -17055,6 +17145,9 @@ func newPutHooksNameAttachmentsTargetRequestWithBody(ctx context.Context, cache 
 		return nil, err
 	}
 
+	if pathParam1 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "target")
+	}
 	pathParam1 = escapeDotPathParameter(pathParam1)
 
 	serverURL, err := cache.parse(server)
@@ -17109,6 +17202,9 @@ func newGetHooksNameHealthRequest(ctx context.Context, cache *serverURLCache, se
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17146,6 +17242,9 @@ func newGetHooksNameSchemaRequest(ctx context.Context, cache *serverURLCache, se
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17203,6 +17302,9 @@ func newPatchHooksNameSettingsRequestWithBody(ctx context.Context, cache *server
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17268,6 +17370,9 @@ func newGetHooksNameStatusRequest(ctx context.Context, cache *serverURLCache, se
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17502,6 +17607,9 @@ func newDeleteKeysIdRequest(ctx context.Context, cache *serverURLCache, server s
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "id")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17565,6 +17673,9 @@ func newGetKeysIdRequest(ctx context.Context, cache *serverURLCache, server stri
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "id")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17622,6 +17733,9 @@ func newPatchKeysIdRequestWithBody(ctx context.Context, cache *serverURLCache, s
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "id")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17687,6 +17801,9 @@ func newPostKeysIdRevokeRequest(ctx context.Context, cache *serverURLCache, serv
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "id")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17739,6 +17856,9 @@ func newPostKeysIdRotateRequest(ctx context.Context, cache *serverURLCache, serv
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "id")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17791,6 +17911,9 @@ func newGetKeysIdUsageRequest(ctx context.Context, cache *serverURLCache, server
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "id")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17902,6 +18025,9 @@ func newGetKindsKindInstancesRequest(ctx context.Context, cache *serverURLCache,
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "kind")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -17975,6 +18101,9 @@ func newGetKindsKindInstancesIdRequest(ctx context.Context, cache *serverURLCach
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "kind")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	var pathParam1 string
@@ -17984,6 +18113,9 @@ func newGetKindsKindInstancesIdRequest(ctx context.Context, cache *serverURLCach
 		return nil, err
 	}
 
+	if pathParam1 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "id")
+	}
 	pathParam1 = escapeDotPathParameter(pathParam1)
 
 	serverURL, err := cache.parse(server)
@@ -18021,6 +18153,9 @@ func newGetKindsKindInstancesIdViewsViewRequest(ctx context.Context, cache *serv
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "kind")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	var pathParam1 string
@@ -18030,6 +18165,9 @@ func newGetKindsKindInstancesIdViewsViewRequest(ctx context.Context, cache *serv
 		return nil, err
 	}
 
+	if pathParam1 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "id")
+	}
 	pathParam1 = escapeDotPathParameter(pathParam1)
 
 	var pathParam2 string
@@ -18039,6 +18177,9 @@ func newGetKindsKindInstancesIdViewsViewRequest(ctx context.Context, cache *serv
 		return nil, err
 	}
 
+	if pathParam2 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "view")
+	}
 	pathParam2 = escapeDotPathParameter(pathParam2)
 
 	serverURL, err := cache.parse(server)
@@ -18421,6 +18562,9 @@ func newGetOperationsKeyRequest(ctx context.Context, cache *serverURLCache, serv
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "key")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -18484,6 +18628,9 @@ func newDeleteOverlaySectionRequest(ctx context.Context, cache *serverURLCache, 
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "section")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -18935,6 +19082,9 @@ func newDeletePluginsFileRequest(ctx context.Context, cache *serverURLCache, ser
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "file")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -19013,6 +19163,9 @@ func newGetPluginsFileSchemaRequest(ctx context.Context, cache *serverURLCache, 
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "file")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	serverURL, err := cache.parse(server)
@@ -19086,6 +19239,9 @@ func newPostPluginsKindNameReopenRequest(ctx context.Context, cache *serverURLCa
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "kind")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	var pathParam1 string
@@ -19095,6 +19251,9 @@ func newPostPluginsKindNameReopenRequest(ctx context.Context, cache *serverURLCa
 		return nil, err
 	}
 
+	if pathParam1 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam1 = escapeDotPathParameter(pathParam1)
 
 	serverURL, err := cache.parse(server)
@@ -19930,6 +20089,9 @@ func newPostTermNameApproveRequestWithBody(ctx context.Context, cache *serverURL
 		return nil, err
 	}
 
+	if pathParam0 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "term")
+	}
 	pathParam0 = escapeDotPathParameter(pathParam0)
 
 	var pathParam1 string
@@ -19939,6 +20101,9 @@ func newPostTermNameApproveRequestWithBody(ctx context.Context, cache *serverURL
 		return nil, err
 	}
 
+	if pathParam1 == "" {
+		return nil, fmt.Errorf("required path parameter %q must not be empty", "name")
+	}
 	pathParam1 = escapeDotPathParameter(pathParam1)
 
 	serverURL, err := cache.parse(server)

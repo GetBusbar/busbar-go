@@ -171,12 +171,23 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 	return err
 }
 
+// Decode a present field into fresh storage so a failed decode cannot mutate
+// pointers, maps, or slices shared with the original receiver.
+func decodeReplacementField[T any](raw []byte, field *T) error {
+	var decoded T
+	if err := unmarshalJSONExact(raw, &decoded); err != nil {
+		return err
+	}
+	*field = decoded
+	return nil
+}
+
 // unmarshalJSONExact preserves number tokens in generic JSON values. Check
 // syntax first to retain json.Unmarshal's single-document and invalid-input
 // errors, including for union types with their own UnmarshalJSON methods.
 func unmarshalJSONExact(input []byte, output any) error {
 	if page, ok := output.(*AuditPageView); ok && page != nil {
-		return unmarshalAuditPage(input, page)
+		return unmarshalAuditPage(input, page, 0)
 	}
 	// encoding/json accepts quoted decimals and null into json.Number. A union
 	// accessor must distinguish those tokens from its numeric arm.

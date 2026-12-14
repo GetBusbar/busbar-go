@@ -53,14 +53,17 @@ func UnmarshalAuditEntry(data []byte, entry *AuditEntry) error {
 	return nil
 }
 
-// MaxAuditPageItems bounds the records decoded from one audit page.
+// MaxAuditPageItems is the opt-in item limit enforced by UnmarshalAuditPage.
 const MaxAuditPageItems = 1000
 
-type auditWireItems []AuditEntry
+type auditWireItems struct {
+	entries []AuditEntry
+	limit   int
+}
 
 func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 	if bytes.Equal(bytes.Trim(data, " \t\r\n"), []byte("null")) {
-		*items = nil
+		items.entries = nil
 		return nil
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
@@ -73,8 +76,8 @@ func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 	}
 	entries := make([]AuditEntry, 0)
 	for decoder.More() {
-		if len(entries) == MaxAuditPageItems {
-			return fmt.Errorf("audit page exceeds %d items", MaxAuditPageItems)
+		if items.limit > 0 && len(entries) == items.limit {
+			return fmt.Errorf("audit page exceeds %d items", items.limit)
 		}
 		var raw json.RawMessage
 		if err := decoder.Decode(&raw); err != nil {
@@ -92,30 +95,31 @@ func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 	if len(bytes.Trim(data[decoder.InputOffset():], " \t\r\n")) != 0 {
 		return errors.New("unexpected data after audit page items")
 	}
-	*items = entries
+	items.entries = entries
 	return nil
 }
 
-// UnmarshalAuditPage decodes an AuditPageView from JSON, applying the
-// MaxAuditPageItems bound and legacy scheme=1 default to each item.
+// UnmarshalAuditPage decodes an AuditPageView with an opt-in MaxAuditPageItems
+// limit and defaults omitted entry schemes to 1. HTTP response parsers use
+// MaxResponseBodyBytes as their limit.
 func UnmarshalAuditPage(data []byte, page *AuditPageView) error {
 	if page == nil {
 		return errors.New("audit page target must be non-nil")
 	}
-	return unmarshalAuditPage(data, page)
+	return unmarshalAuditPage(data, page, MaxAuditPageItems)
 }
 
-func unmarshalAuditPage(data []byte, page *AuditPageView) error {
+func unmarshalAuditPage(data []byte, page *AuditPageView, limit int) error {
 	type plain AuditPageView
 	var staged plain
 	fields := struct {
 		*plain
 		Items auditWireItems `json:"items"`
-	}{plain: &staged}
+	}{plain: &staged, Items: auditWireItems{limit: limit}}
 	if err := json.Unmarshal(data, &fields); err != nil {
 		return err
 	}
-	staged.Items = fields.Items
+	staged.Items = fields.Items.entries
 	*page = AuditPageView(staged)
 	return nil
 }

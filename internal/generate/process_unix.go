@@ -31,8 +31,16 @@ func runSubprocess(ctx context.Context, cmd *exec.Cmd) error {
 	groupDone := make(chan error, 1)
 	go func() {
 		select {
-		case <-ctx.Done():
 		case <-finished:
+			groupDone <- nil
+			return
+		case <-ctx.Done():
+		}
+		select {
+		case <-finished:
+			groupDone <- nil
+			return
+		default:
 		}
 		err := syscall.Kill(-pid, syscall.SIGKILL)
 		if errors.Is(err, syscall.ESRCH) {

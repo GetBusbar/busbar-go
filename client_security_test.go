@@ -15,7 +15,7 @@ import (
 	"testing/iotest"
 )
 
-func TestDefaultClientDoesNotForwardAdminTokenAcrossOrigins(t *testing.T) {
+func TestDefaultClientDoesNotForwardAuthenticationAcrossOrigins(t *testing.T) {
 	received := make(chan struct{}, 1)
 	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		received <- struct{}{}
@@ -23,12 +23,15 @@ func TestDefaultClientDoesNotForwardAdminTokenAcrossOrigins(t *testing.T) {
 	}))
 	defer target.Close()
 	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer secret" || r.Header.Get("X-Custom-Auth") != "secret" {
+			t.Error("credential missing on the original request")
+		}
 		http.Redirect(w, r, target.URL, http.StatusFound)
 	}))
 	defer source.Close()
 	client, err := NewClient(source.URL, WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
 		req.Header.Set("Authorization", "Bearer secret")
-		req.Header.Set("x-admin-token", "secret")
+		req.Header.Set("X-Custom-Auth", "secret")
 		return nil
 	}))
 	if err != nil {
@@ -273,7 +276,7 @@ func TestDefaultClientAllowsSameOriginRedirect(t *testing.T) {
 			http.Redirect(w, r, "/final", http.StatusFound)
 			return
 		}
-		if r.Header.Get("Authorization") != "Bearer secret" || r.Header.Get("x-admin-token") != "secret" {
+		if r.Header.Get("Authorization") != "Bearer secret" || r.Header.Get("X-Custom-Auth") != "secret" {
 			t.Error("credential missing on same-origin redirect")
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -281,7 +284,7 @@ func TestDefaultClientAllowsSameOriginRedirect(t *testing.T) {
 	defer server.Close()
 	client, err := NewClient(server.URL, WithRequestEditorFn(func(_ context.Context, r *http.Request) error {
 		r.Header.Set("Authorization", "Bearer secret")
-		r.Header.Set("x-admin-token", "secret")
+		r.Header.Set("X-Custom-Auth", "secret")
 		return nil
 	}))
 	if err != nil {
@@ -310,6 +313,16 @@ func TestParseResponseRecognizesJSONMediaType(t *testing.T) {
 		if response.HTTPResponse != original || original.Header.Get("Content-Type") != contentType {
 			t.Fatal("original response changed")
 		}
+	}
+}
+
+func TestDefaultClientRejectsSchemeChangeOnSameHostAndPort(t *testing.T) {
+	from, _ := http.NewRequest(http.MethodGet, "https://example.test:8443/info", nil)
+	to, _ := http.NewRequest(http.MethodGet, "http://example.test:8443/info", nil)
+	to.Header.Set("Authorization", "Bearer secret")
+	to.Header.Set("X-Custom-Auth", "secret")
+	if err := newDefaultHTTPClient().CheckRedirect(to, []*http.Request{from}); err != http.ErrUseLastResponse {
+		t.Fatalf("scheme change returned %v, want http.ErrUseLastResponse", err)
 	}
 }
 
