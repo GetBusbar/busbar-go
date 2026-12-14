@@ -69,6 +69,8 @@ type {{genResponseTypeName $opid | ucFirst}}{{.StatusCode | ucFirst}}Headers str
 type {{genResponseTypeName $opid | ucFirst}} struct {
     Body         []byte
 	HTTPResponse *http.Response
+    statusSnapshot responseStatus
+    statusSnapshotSet bool
     {{- if not opts.OutputOptions.SkipClientResponseContentType}}
     contentType string
     contentTypeSet bool
@@ -97,16 +99,22 @@ func (r {{genResponseTypeName $opid | ucFirst}}) GetBody() []byte {
 }
 {{end}}
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r {{genResponseTypeName $opid | ucFirst}}) Status() string {
+    if r.statusSnapshotSet {
+        return r.statusSnapshot.text
+    }
     if r.HTTPResponse != nil {
         return r.HTTPResponse.Status
     }
     return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r {{genResponseTypeName $opid | ucFirst}}) StatusCode() int {
+    if r.statusSnapshotSet {
+        return r.statusSnapshot.code
+    }
     if r.HTTPResponse != nil {
         return r.HTTPResponse.StatusCode
     }
@@ -241,8 +249,9 @@ func Parse{{$responseType}}(rsp *http.Response) (*{{genResponseTypeName $opid}},
 }
 
 func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (result *{{genResponseTypeName $opid}}, err error) {
+    status := snapshotResponseStatus(rsp)
     defer func(original *http.Response) {
-        if err != nil { err = &ResponseParseError{HTTPResponse: original, Err: err} }
+        if err != nil { err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code} }
     }(rsp)
     {{- $headerResponses := responsesWithHeaders .Responses}}
     {{- if $headerResponses}}
@@ -253,7 +262,7 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
     }
     {{- end}}
     {{- if $streamsOK}}
-    streaming := rsp != nil && rsp.StatusCode == http.StatusOK
+    streaming := status.code == http.StatusOK
     bodyBytes, contentType, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
     if err != nil {
         return nil, err
@@ -276,6 +285,8 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
     {{- end}}
 
     response := {{genResponsePayload $opid}}
+    response.statusSnapshot = status
+    response.statusSnapshotSet = true
     {{- if not opts.OutputOptions.SkipClientResponseContentType}}
     response.contentType = contentType
     response.contentTypeSet = true
@@ -290,7 +301,7 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc) (resul
     {{- if $headerResponses}}
     switch {
     {{- range $headerResponses}}
-    case {{getConditionOfResponseName "rsp.StatusCode" .StatusCode}}:
+    case {{getConditionOfResponseName "status.code" .StatusCode}}:
         var headers {{genResponseTypeName $opid | ucFirst}}{{.StatusCode | ucFirst}}Headers
         {{- range .Headers}}
         if values := headerSnapshot.Values({{.Name | toGoString}}); len(values) > 0 {

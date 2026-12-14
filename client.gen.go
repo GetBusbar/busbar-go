@@ -12160,12 +12160,16 @@ func (t *PostKeysIdRotate409JSONResponseBody) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// RequestEditorFn is the function signature for the RequestEditor callback function
+// RequestEditorFn modifies a request before it is sent. An editor may replace
+// req.Body or wrap the body it receives. The client closes displaced bodies
+// after use. To enable redirects that replay a replacement body, update
+// req.ContentLength and supply a new req.GetBody that opens the replacement.
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
 // Doer performs HTTP requests.
 //
-// The standard http.Client implements this interface.
+// The standard http.Client implements this interface. Custom doers must finish
+// using an editor-replaced request body before returning from Do.
 type HttpRequestDoer interface {
 	Do(req *http.Request) (*http.Response, error)
 }
@@ -12984,10 +12988,7 @@ func (c *Client) GetAdminAuth(ctx context.Context, reqEditors ...RequestEditorFn
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutAdminAuthWithBody Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must still pass under the NEW chain, else 409). Live until the next reload/restart
@@ -13004,10 +13005,7 @@ func (c *Client) PutAdminAuthWithBody(ctx context.Context, params *PutAdminAuthP
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutAdminAuth Replace the admin_auth chain at runtime, dry-run guarded (the calling credentials must still pass under the NEW chain, else 409). Live until the next reload/restart
@@ -13021,10 +13019,7 @@ func (c *Client) PutAdminAuth(ctx context.Context, params *PutAdminAuthParams, b
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetAudit Admin audit log: every mutation with its outcome (newest first). Page: ?limit=, ?cursor=; returns {items, next_cursor}
@@ -13036,10 +13031,7 @@ func (c *Client) GetAudit(ctx context.Context, params *GetAuditParams, reqEditor
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetAuditHead The audit record chain's tip: position, digest, signature, key identifier and clock
@@ -13053,10 +13045,7 @@ func (c *Client) GetAuditHead(ctx context.Context, reqEditors ...RequestEditorFn
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetAuditKeys The public keys the audit chain is signed with
@@ -13070,10 +13059,7 @@ func (c *Client) GetAuditKeys(ctx context.Context, params *GetAuditKeysParams, r
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetAuditRange Audit records by position, each with every field its digest was taken over
@@ -13087,10 +13073,7 @@ func (c *Client) GetAuditRange(ctx context.Context, params *GetAuditRangeParams,
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetAuditStream The admin audit log as a live event stream
@@ -13104,10 +13087,7 @@ func (c *Client) GetAuditStream(ctx context.Context, params *GetAuditStreamParam
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetAuth Ingress auth chain + upstream-credential mode
@@ -13119,10 +13099,7 @@ func (c *Client) GetAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*h
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostAuthCacheFlushWithBody Flush the credential cache: one module's partition (`{module}`) or everything (empty body). Instant revocation of the cached-allow window
@@ -13139,10 +13116,7 @@ func (c *Client) PostAuthCacheFlushWithBody(ctx context.Context, params *PostAut
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostAuthCacheFlush Flush the credential cache: one module's partition (`{module}`) or everything (empty body). Instant revocation of the cached-allow window
@@ -13156,10 +13130,7 @@ func (c *Client) PostAuthCacheFlush(ctx context.Context, params *PostAuthCacheFl
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostChainBreak Deliberately break the journal chain (disaster recovery)
@@ -13173,10 +13144,7 @@ func (c *Client) PostChainBreak(ctx context.Context, params *PostChainBreakParam
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostCommitUpgradeWithBody Commit the fleet to the release this node runs
@@ -13195,10 +13163,7 @@ func (c *Client) PostCommitUpgradeWithBody(ctx context.Context, params *PostComm
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostCommitUpgrade Commit the fleet to the release this node runs
@@ -13214,10 +13179,7 @@ func (c *Client) PostCommitUpgrade(ctx context.Context, params *PostCommitUpgrad
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetConfig Effective running config snapshot (redacted)
@@ -13229,10 +13191,7 @@ func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostConfigApplyWithBody Apply a full config from the request body, atomically (live until next reload/restart; health preserved by lane identity)
@@ -13249,10 +13208,7 @@ func (c *Client) PostConfigApplyWithBody(ctx context.Context, params *PostConfig
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostConfigApply Apply a full config from the request body, atomically (live until next reload/restart; health preserved by lane identity)
@@ -13266,10 +13222,7 @@ func (c *Client) PostConfigApply(ctx context.Context, params *PostConfigApplyPar
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetConfigDiff Structured hook-surface diff between two retained versions
@@ -13281,10 +13234,7 @@ func (c *Client) GetConfigDiff(ctx context.Context, params *GetConfigDiffParams,
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostConfigReload Re-read config.yaml/providers.yaml from disk and apply atomically (health state preserved by lane identity)
@@ -13296,10 +13246,7 @@ func (c *Client) PostConfigReload(ctx context.Context, params *PostConfigReloadP
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostConfigRollbackWithBody Restore a retained version's hook surface (re-validated; a NEW version)
@@ -13316,10 +13263,7 @@ func (c *Client) PostConfigRollbackWithBody(ctx context.Context, params *PostCon
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostConfigRollback Restore a retained version's hook surface (re-validated; a NEW version)
@@ -13333,10 +13277,7 @@ func (c *Client) PostConfigRollback(ctx context.Context, params *PostConfigRollb
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetConfigSettings Read the API-set single-value config overlay (root section: listen/tls/store/security/limits/…), only the operator's overrides; base config.yaml stands for the rest
@@ -13348,10 +13289,7 @@ func (c *Client) GetConfigSettings(ctx context.Context, reqEditors ...RequestEdi
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutConfigSettingsWithBody SET any single-value config section durably (1.5.0 full-config coverage): partial RootSettings merged onto the overlay, re-resolved + validated, swapped in. security/limits/… go live; listen/tls/admin_listen/admin_tls/admin_require_mtls/store are stored + flagged restart-to-apply (bound once at start / store reused across a hot reload). NEVER writes config.yaml
@@ -13368,10 +13306,7 @@ func (c *Client) PutConfigSettingsWithBody(ctx context.Context, params *PutConfi
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutConfigSettings SET any single-value config section durably (1.5.0 full-config coverage): partial RootSettings merged onto the overlay, re-resolved + validated, swapped in. security/limits/… go live; listen/tls/admin_listen/admin_tls/admin_require_mtls/store are stored + flagged restart-to-apply (bound once at start / store reused across a hot reload). NEVER writes config.yaml
@@ -13385,10 +13320,7 @@ func (c *Client) PutConfigSettings(ctx context.Context, params *PutConfigSetting
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetConfigTree The whole configuration, declared or effective, under the secret rule
@@ -13402,10 +13334,7 @@ func (c *Client) GetConfigTree(ctx context.Context, params *GetConfigTreeParams,
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostConfigValidateWithBody Dry-run validate a proposed config
@@ -13422,10 +13351,7 @@ func (c *Client) PostConfigValidateWithBody(ctx context.Context, params *PostCon
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostConfigValidate Dry-run validate a proposed config
@@ -13439,10 +13365,7 @@ func (c *Client) PostConfigValidate(ctx context.Context, params *PostConfigValid
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetConfigVersions Config version history (newest first; id/ts/principal/summary). Page: ?limit=, ?cursor=; returns {items, next_cursor}
@@ -13454,10 +13377,7 @@ func (c *Client) GetConfigVersions(ctx context.Context, params *GetConfigVersion
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetConfigVersionsV One retained config version, with its hook-surface snapshot
@@ -13469,10 +13389,7 @@ func (c *Client) GetConfigVersionsV(ctx context.Context, v uint64, reqEditors ..
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetGroups Group registry: the limit tree (parent chain, limits, child_default budget template)
@@ -13484,10 +13401,7 @@ func (c *Client) GetGroups(ctx context.Context, params *GetGroupsParams, reqEdit
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostGroupsWithBody Create (or replace) a group at runtime, live immediately (upsert)
@@ -13504,10 +13418,7 @@ func (c *Client) PostGroupsWithBody(ctx context.Context, params *PostGroupsParam
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostGroups Create (or replace) a group at runtime, live immediately (upsert)
@@ -13521,10 +13432,7 @@ func (c *Client) PostGroups(ctx context.Context, params *PostGroupsParams, body 
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // DeleteGroupsName Remove an overlay group at runtime, live immediately
@@ -13536,10 +13444,7 @@ func (c *Client) DeleteGroupsName(ctx context.Context, name string, params *Dele
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetGroupsName One group definition (parent, enabled, limits, child_default)
@@ -13551,10 +13456,7 @@ func (c *Client) GetGroupsName(ctx context.Context, name string, reqEditors ...R
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PatchGroupsNameWithBody Partial update: change only the fields present (e.g. raise a budget, freeze a group)
@@ -13571,10 +13473,7 @@ func (c *Client) PatchGroupsNameWithBody(ctx context.Context, name string, param
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PatchGroupsName Partial update: change only the fields present (e.g. raise a budget, freeze a group)
@@ -13588,10 +13487,7 @@ func (c *Client) PatchGroupsName(ctx context.Context, name string, params *Patch
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutGroupsNameWithBody Replace an overlay group definition, live immediately (limits rebuilt)
@@ -13608,10 +13504,7 @@ func (c *Client) PutGroupsNameWithBody(ctx context.Context, name string, params 
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutGroupsName Replace an overlay group definition, live immediately (limits rebuilt)
@@ -13625,10 +13518,7 @@ func (c *Client) PutGroupsName(ctx context.Context, name string, params *PutGrou
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetGroupsNameUsage The group's derived current-window usage per (window, member set) enforcement bucket vs its caps: the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read time)
@@ -13640,10 +13530,7 @@ func (c *Client) GetGroupsNameUsage(ctx context.Context, name string, reqEditors
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetHooks Hook registry (definitions)
@@ -13655,10 +13542,7 @@ func (c *Client) GetHooks(ctx context.Context, params *GetHooksParams, reqEditor
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostHooksWithBody Register (or replace) a hook at runtime, live immediately
@@ -13675,10 +13559,7 @@ func (c *Client) PostHooksWithBody(ctx context.Context, params *PostHooksParams,
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostHooks Register (or replace) a hook at runtime, live immediately
@@ -13692,10 +13573,7 @@ func (c *Client) PostHooks(ctx context.Context, params *PostHooksParams, body Po
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // DeleteHooksName Remove a hook at runtime, live immediately
@@ -13707,10 +13585,7 @@ func (c *Client) DeleteHooksName(ctx context.Context, name string, params *Delet
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetHooksName One hook definition
@@ -13722,10 +13597,7 @@ func (c *Client) GetHooksName(ctx context.Context, name string, reqEditors ...Re
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutHooksNameWithBody Replace an overlay hook definition, live immediately (grants immutable)
@@ -13742,10 +13614,7 @@ func (c *Client) PutHooksNameWithBody(ctx context.Context, name string, params *
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutHooksName Replace an overlay hook definition, live immediately (grants immutable)
@@ -13759,10 +13628,7 @@ func (c *Client) PutHooksName(ctx context.Context, name string, params *PutHooks
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // DeleteHooksNameAttachmentsTarget Detach a hook from one attach point
@@ -13776,10 +13642,7 @@ func (c *Client) DeleteHooksNameAttachmentsTarget(ctx context.Context, name stri
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutHooksNameAttachmentsTargetWithBody Attach a hook at one attach point
@@ -13798,10 +13661,7 @@ func (c *Client) PutHooksNameAttachmentsTargetWithBody(ctx context.Context, name
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PutHooksNameAttachmentsTarget Attach a hook at one attach point
@@ -13817,10 +13677,7 @@ func (c *Client) PutHooksNameAttachmentsTarget(ctx context.Context, name string,
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetHooksNameHealth Best-effort hook transport reachability
@@ -13832,10 +13689,7 @@ func (c *Client) GetHooksNameHealth(ctx context.Context, name string, reqEditors
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetHooksNameSchema Settings JSON Schema from the configured hook's plugin registry entry
@@ -13847,10 +13701,7 @@ func (c *Client) GetHooksNameSchema(ctx context.Context, name string, reqEditors
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PatchHooksNameSettingsWithBody Push an opaque settings map to the running hook; COMMIT ON ACK
@@ -13867,10 +13718,7 @@ func (c *Client) PatchHooksNameSettingsWithBody(ctx context.Context, name string
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PatchHooksNameSettings Push an opaque settings map to the running hook; COMMIT ON ACK
@@ -13884,10 +13732,7 @@ func (c *Client) PatchHooksNameSettings(ctx context.Context, name string, params
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetHooksNameStatus The hook's desired settings metadata and recorded metrics. Running settings and drift are unavailable.
@@ -13899,10 +13744,7 @@ func (c *Client) GetHooksNameStatus(ctx context.Context, name string, reqEditors
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetInfo Node identity: version, API revision, build, deployment, node, incarnation, warnings
@@ -13914,10 +13756,7 @@ func (c *Client) GetInfo(ctx context.Context, reqEditors ...RequestEditorFn) (*h
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetKeys List virtual keys (metadata only; never secrets). Filters: ?enabled=, ?prefix=, ?group= (keys bound to a group; a `user:<sub>` leaf's keys are one person's). Paginate: ?limit=, ?cursor= (opaque)
@@ -13929,10 +13768,7 @@ func (c *Client) GetKeys(ctx context.Context, params *GetKeysParams, reqEditors 
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostKeysWithBody Mint a virtual key. The secret is returned EXACTLY once. Honors an `Idempotency-Key` header (per-principal ~10min replay of a settled answer; a retry whose first attempt never settled is refused in flight, never minted again; a malformed header is refused, never ignored)
@@ -13949,10 +13785,7 @@ func (c *Client) PostKeysWithBody(ctx context.Context, params *PostKeysParams, c
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostKeys Mint a virtual key. The secret is returned EXACTLY once. Honors an `Idempotency-Key` header (per-principal ~10min replay of a settled answer; a retry whose first attempt never settled is refused in flight, never minted again; a malformed header is refused, never ignored)
@@ -13966,10 +13799,7 @@ func (c *Client) PostKeys(ctx context.Context, params *PostKeysParams, body Post
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // DeleteKeysId Revoke a key: it stops resolving immediately. Optional `If-Match` (the key's ETag)
@@ -13981,10 +13811,7 @@ func (c *Client) DeleteKeysId(ctx context.Context, id string, params *DeleteKeys
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetKeysId One key's metadata + `ETag` (never the secret/hash)
@@ -13996,10 +13823,7 @@ func (c *Client) GetKeysId(ctx context.Context, id string, reqEditors ...Request
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PatchKeysIdWithBody Enable/disable a key or rebind its group. Optional `If-Match` for optimistic concurrency
@@ -14016,10 +13840,7 @@ func (c *Client) PatchKeysIdWithBody(ctx context.Context, id string, params *Pat
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PatchKeysId Enable/disable a key or rebind its group. Optional `If-Match` for optimistic concurrency
@@ -14033,10 +13854,7 @@ func (c *Client) PatchKeysId(ctx context.Context, id string, params *PatchKeysId
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostKeysIdRevoke REVOKE a signed-token key: denylist it durably WITHOUT deleting the binding (GET /keys/{id} still shows the record; verify now fails). Idempotent: revoking an already-revoked key is 200. DELETE /keys/{id} tombstones the binding while retaining usage and audit attribution
@@ -14048,10 +13866,7 @@ func (c *Client) PostKeysIdRevoke(ctx context.Context, id string, params *PostKe
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostKeysIdRotate Mint a fresh secret in place (same id, budgets, usage). The new secret is shown once; the old stops resolving. Honors an `Idempotency-Key` header (per-principal, op+id-scoped, ~10min replay of a settled answer; a retry whose first attempt never settled is refused in flight, never rotated again; a malformed header is refused, never ignored)
@@ -14063,10 +13878,7 @@ func (c *Client) PostKeysIdRotate(ctx context.Context, id string, params *PostKe
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetKeysIdUsage Current-window usage for one key (spend / tokens / requests)
@@ -14078,10 +13890,7 @@ func (c *Client) GetKeysIdUsage(ctx context.Context, id string, reqEditors ...Re
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetKinds What exists: every kind, by category
@@ -14095,10 +13904,7 @@ func (c *Client) GetKinds(ctx context.Context, params *GetKindsParams, reqEditor
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetKindsKindInstances What is running: a kind's instances
@@ -14112,10 +13918,7 @@ func (c *Client) GetKindsKindInstances(ctx context.Context, kind string, params 
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetKindsKindInstancesId Describe one instance
@@ -14129,10 +13932,7 @@ func (c *Client) GetKindsKindInstancesId(ctx context.Context, kind string, id st
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetKindsKindInstancesIdViewsView One view of an instance: generic rows
@@ -14146,10 +13946,7 @@ func (c *Client) GetKindsKindInstancesIdViewsView(ctx context.Context, kind stri
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostLedgerAmendRateHistoryWithBody Append a back-dated correction to the dated rate-card history
@@ -14168,10 +13965,7 @@ func (c *Client) PostLedgerAmendRateHistoryWithBody(ctx context.Context, params 
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostLedgerAmendRateHistory Append a back-dated correction to the dated rate-card history
@@ -14187,10 +13981,7 @@ func (c *Client) PostLedgerAmendRateHistory(ctx context.Context, params *PostLed
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetLedgerCheckpoints The sealed checkpoint figures: always an empty list
@@ -14204,10 +13995,7 @@ func (c *Client) GetLedgerCheckpoints(ctx context.Context, reqEditors ...Request
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetLedgerMigration Whether a migration marker was sealed: never, on this release
@@ -14221,10 +14009,7 @@ func (c *Client) GetLedgerMigration(ctx context.Context, reqEditors ...RequestEd
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetLedgerRateHistory The dated rate-card history: every entry, its window and its rate card
@@ -14238,10 +14023,7 @@ func (c *Client) GetLedgerRateHistory(ctx context.Context, params *GetLedgerRate
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetLedgerReconciliation Whether the one ledger prices whole
@@ -14255,10 +14037,7 @@ func (c *Client) GetLedgerReconciliation(ctx context.Context, reqEditors ...Requ
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetLedgerTotals What the one ledger's counts come to, per key
@@ -14272,10 +14051,7 @@ func (c *Client) GetLedgerTotals(ctx context.Context, reqEditors ...RequestEdito
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetOpenapiJson This OpenAPI 3.1 document
@@ -14287,10 +14063,7 @@ func (c *Client) GetOpenapiJson(ctx context.Context, reqEditors ...RequestEditor
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetOperationsKey One idempotent operation, by its Idempotency-Key
@@ -14304,10 +14077,7 @@ func (c *Client) GetOperationsKey(ctx context.Context, key string, params *GetOp
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // DeleteOverlaySection DISCARD a section's overlay mutations and revert it to base config.yaml (section ∈ groups|hooks|root|plugin_versions|identity-providers|export). Per-section reset: the OTHER sections' overlay survives. A NEW config version; an already-empty section is an idempotent no-op (changed:false)
@@ -14319,10 +14089,7 @@ func (c *Client) DeleteOverlaySection(ctx context.Context, section DeleteOverlay
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPlaneRecordWriteWithBody Upsert one record of a plane this node serves
@@ -14341,10 +14108,7 @@ func (c *Client) PostPlaneRecordWriteWithBody(ctx context.Context, params *PostP
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPlaneRecordWrite Upsert one record of a plane this node serves
@@ -14360,10 +14124,7 @@ func (c *Client) PostPlaneRecordWrite(ctx context.Context, params *PostPlaneReco
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetPlugins Plugin catalog by type (compiled-in + external + dynamic-library)
@@ -14375,10 +14136,7 @@ func (c *Client) GetPlugins(ctx context.Context, params *GetPluginsParams, reqEd
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPluginsWithBody Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
@@ -14395,10 +14153,7 @@ func (c *Client) PostPluginsWithBody(ctx context.Context, params *PostPluginsPar
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPlugins Install a dynamic-library store plugin: upload the library (base64) + optional signed manifest; the engine RE-VERIFIES against the running trust posture, validates the store ABI, and writes it atomically into the plugins directory. Takes effect on the next store (re)load
@@ -14412,10 +14167,7 @@ func (c *Client) PostPlugins(ctx context.Context, params *PostPluginsParams, bod
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPluginsInspectWithBody Stateless read-only preview of a candidate plugin tarball: verify its signature, parse its manifest, and report its settings schema WITHOUT installing anything
@@ -14432,10 +14184,7 @@ func (c *Client) PostPluginsInspectWithBody(ctx context.Context, params *PostPlu
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPluginsInspect Stateless read-only preview of a candidate plugin tarball: verify its signature, parse its manifest, and report its settings schema WITHOUT installing anything
@@ -14449,10 +14198,7 @@ func (c *Client) PostPluginsInspect(ctx context.Context, params *PostPluginsInsp
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPluginsReload Re-scan the plugins directory and report the reconciled dynamic-library inventory (the sibling of config/reload). A store change takes effect on the next store (re)load
@@ -14464,10 +14210,7 @@ func (c *Client) PostPluginsReload(ctx context.Context, params *PostPluginsReloa
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPluginsRollbackWithBody EXPLICIT, authenticated, audited rollback of a plugin to a PRIOR version (1.5.0). Validates the target artifact (structure + trust) with the anti-downgrade floor lowered to EXACTLY the target's own version; a lower or untrusted artifact still fails (a rollback authenticates the OPERATOR, never the bytes). Persists the version pin to the overlay (survives restart) and hot-swaps via the same rebuild-and-swap path as plugins/reload
@@ -14484,10 +14227,7 @@ func (c *Client) PostPluginsRollbackWithBody(ctx context.Context, params *PostPl
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPluginsRollback EXPLICIT, authenticated, audited rollback of a plugin to a PRIOR version (1.5.0). Validates the target artifact (structure + trust) with the anti-downgrade floor lowered to EXACTLY the target's own version; a lower or untrusted artifact still fails (a rollback authenticates the OPERATOR, never the bytes). Persists the version pin to the overlay (survives restart) and hot-swaps via the same rebuild-and-swap path as plugins/reload
@@ -14501,10 +14241,7 @@ func (c *Client) PostPluginsRollback(ctx context.Context, params *PostPluginsRol
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // DeletePluginsFile Remove a dynamic-library plugin (library + manifest sidecar) from the plugins directory. A loaded store keeps running until the next store (re)load
@@ -14516,10 +14253,7 @@ func (c *Client) DeletePluginsFile(ctx context.Context, file string, params *Del
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetPluginsFileSchema Read the settings JSON Schema for a module or configured hook from the current registry. An installed_archive lookup reads the named disk artifact and accepts an optional expected_archive_sha256 fence. The linked_statement selector returns 404.
@@ -14531,10 +14265,7 @@ func (c *Client) GetPluginsFileSchema(ctx context.Context, file string, params *
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostPluginsKindNameReopen Reopen an open plugin instance now (skip the rest of its cooldown)
@@ -14548,10 +14279,7 @@ func (c *Client) PostPluginsKindNameReopen(ctx context.Context, kind string, nam
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetRecords Per-unit records: the sealed audit chain, one record per unit, as a feed
@@ -14565,10 +14293,7 @@ func (c *Client) GetRecords(ctx context.Context, params *GetRecordsParams, reqEd
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetRecordsStream Per-unit records as a live event stream
@@ -14582,10 +14307,7 @@ func (c *Client) GetRecordsStream(ctx context.Context, params *GetRecordsStreamP
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostRestartWithBody Restart busbar to apply the restart-scoped settings (listen, admin_listen, tls, admin_tls, admin_require_mtls, store). Drains first; the supervisor brings it back
@@ -14602,10 +14324,7 @@ func (c *Client) PostRestartWithBody(ctx context.Context, params *PostRestartPar
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostRestart Restart busbar to apply the restart-scoped settings (listen, admin_listen, tls, admin_tls, admin_require_mtls, store). Drains first; the supervisor brings it back
@@ -14619,10 +14338,7 @@ func (c *Client) PostRestart(ctx context.Context, params *PostRestartParams, bod
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetTrust Every trust key of the kernel's trust book and its state
@@ -14636,10 +14352,7 @@ func (c *Client) GetTrust(ctx context.Context, params *GetTrustParams, reqEditor
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostTrustApproveWithBody Approve one trust key at the digest the operator reviewed
@@ -14658,10 +14371,7 @@ func (c *Client) PostTrustApproveWithBody(ctx context.Context, params *PostTrust
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostTrustApprove Approve one trust key at the digest the operator reviewed
@@ -14677,10 +14387,7 @@ func (c *Client) PostTrustApprove(ctx context.Context, params *PostTrustApproveP
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostTrustRevokeWithBody Revoke one trust key
@@ -14699,10 +14406,7 @@ func (c *Client) PostTrustRevokeWithBody(ctx context.Context, params *PostTrustR
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostTrustRevoke Revoke one trust key
@@ -14718,10 +14422,7 @@ func (c *Client) PostTrustRevoke(ctx context.Context, params *PostTrustRevokePar
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetUsage Metering: current UTC-day bucket ({window, as_of, currency, total, by_member, by_key}), raw class counts + derived spend_micros
@@ -14733,10 +14434,7 @@ func (c *Client) GetUsage(ctx context.Context, params *GetUsageParams, reqEditor
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetVerify Verify this node's ledger: its priced counts, journal and audit chains
@@ -14750,10 +14448,7 @@ func (c *Client) GetVerify(ctx context.Context, reqEditors ...RequestEditorFn) (
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetWhoami Who the admin chain says the caller is, and what the caller may do
@@ -14767,10 +14462,7 @@ func (c *Client) GetWhoami(ctx context.Context, reqEditors ...RequestEditorFn) (
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostTermNameApproveWithBody Approve the item a plane sighted at one of its members, at the reviewed fingerprint
@@ -14789,10 +14481,7 @@ func (c *Client) PostTermNameApproveWithBody(ctx context.Context, term string, n
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // PostTermNameApprove Approve the item a plane sighted at one of its members, at the reviewed fingerprint
@@ -14808,10 +14497,7 @@ func (c *Client) PostTermNameApprove(ctx context.Context, term string, name stri
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetHealthz Serving health: judged from the live seats of this generation, every plane alike. No credential
@@ -14823,10 +14509,7 @@ func (c *Client) GetHealthz(ctx context.Context, reqEditors ...RequestEditorFn) 
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetLivez Process liveness, independent of readiness and of shutdown deregistration. No credential
@@ -14838,10 +14521,7 @@ func (c *Client) GetLivez(ctx context.Context, reqEditors ...RequestEditorFn) (*
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetMetrics Every metric family of the registry: core's and the plugins', in the representation `Accept` selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics text, or JSON
@@ -14853,10 +14533,7 @@ func (c *Client) GetMetrics(ctx context.Context, reqEditors ...RequestEditorFn) 
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetMetricsHooks The metric families the hooks reported through their declared METRIC records, in the representation `Accept` selects: text exposition 0.0.4 (absent, `*/*`, `text/plain` or nothing recognised), OpenMetrics text, or JSON
@@ -14868,10 +14545,7 @@ func (c *Client) GetMetricsHooks(ctx context.Context, reqEditors ...RequestEdito
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // GetReadyz Admission readiness: the process admits new work (not stopping, the money journal accepts, every configured plane opened, a walked member usable). No credential
@@ -14883,10 +14557,7 @@ func (c *Client) GetReadyz(ctx context.Context, reqEditors ...RequestEditorFn) (
 		return nil, err
 	}
 	requireContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
+	return c.doWithEditors(ctx, req, reqEditors)
 }
 
 // NewGetAdminAuthRequest constructs an http.Request for the GetAdminAuth method
@@ -20307,7 +19978,20 @@ func newGetReadyzRequest(ctx context.Context, cache *serverURLCache, server stri
 	return req, nil
 }
 
-func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
+func (c *Client) doWithEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*http.Response, error) {
+	cleanup, err := c.applyEditors(ctx, req, additionalEditors)
+	if err != nil {
+		return nil, err
+	}
+	// http.Client owns the body and may still be sending it when Do returns.
+	if _, standard := c.Client.(*http.Client); !standard && cleanup != nil {
+		defer cleanup.Close()
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*editorTrackedBody, error) {
+	var displaced []*editorTrackedBody
 	for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
 		for i, edit := range editors {
 			var tracked *editorTrackedBody
@@ -20315,6 +19999,8 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 				tracked = &editorTrackedBody{ReadCloser: req.Body}
 				req.Body = tracked
 			}
+			before := req.Body // Always nil, http.NoBody, or a tracker.
+			getBody := getBodyPointer(req.GetBody)
 			var err error
 			if edit == nil {
 				err = fmt.Errorf("request editor at index %d is nil", i)
@@ -20323,20 +20009,37 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 			}
 			if err != nil {
 				// No doer will receive the request and close its body.
-				if req.Body != nil && req.Body != tracked {
+				if req.Body != nil && req.Body != before {
 					_ = req.Body.Close()
 				}
 				if tracked != nil {
 					_ = tracked.Close()
 				}
-				return err
+				_ = closeDisplacedBodies(displaced)
+				return nil, err
 			}
-			if req.Body == tracked {
+			if req.Body != before {
+				if getBodyPointer(req.GetBody) == getBody {
+					req.GetBody = nil
+				}
+				if tracked != nil {
+					displaced = append(displaced, tracked)
+				}
+			} else if tracked != nil {
 				req.Body = tracked.ReadCloser
 			}
 		}
 	}
-	return nil
+	if len(displaced) == 0 {
+		return nil, nil
+	}
+	if req.Body == nil || req.Body == http.NoBody {
+		_ = closeDisplacedBodies(displaced)
+		return nil, nil
+	}
+	cleanup := &editorTrackedBody{ReadCloser: editedRequestBody{req.Body, displaced}}
+	req.Body = cleanup
+	return cleanup, nil
 }
 
 // ClientWithResponses builds on ClientInterface to offer response payloads
@@ -21282,10 +20985,12 @@ type GetAdminAuthResponseDefaultHeaders struct {
 }
 
 type GetAdminAuthResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AdminAuthView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -21356,16 +21061,22 @@ func (r GetAdminAuthResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetAdminAuthResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetAdminAuthResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -21469,10 +21180,12 @@ type PutAdminAuthResponseDefaultHeaders struct {
 }
 
 type PutAdminAuthResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AdminAuthPutView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -21570,16 +21283,22 @@ func (r PutAdminAuthResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PutAdminAuthResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PutAdminAuthResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -21665,10 +21384,12 @@ type GetAuditResponseDefaultHeaders struct {
 }
 
 type GetAuditResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuditPageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -21748,16 +21469,22 @@ func (r GetAuditResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetAuditResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetAuditResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -21826,10 +21553,12 @@ type GetAuditHeadResponseDefaultHeaders struct {
 }
 
 type GetAuditHeadResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuditChainHeadView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -21891,16 +21620,22 @@ func (r GetAuditHeadResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetAuditHeadResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetAuditHeadResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -21977,10 +21712,12 @@ type GetAuditKeysResponseDefaultHeaders struct {
 }
 
 type GetAuditKeysResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuditChainKeysView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -22051,16 +21788,22 @@ func (r GetAuditKeysResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetAuditKeysResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetAuditKeysResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -22137,10 +21880,12 @@ type GetAuditRangeResponseDefaultHeaders struct {
 }
 
 type GetAuditRangeResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuditChainRangeView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -22211,16 +21956,22 @@ func (r GetAuditRangeResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetAuditRangeResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetAuditRangeResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -22313,10 +22064,12 @@ type GetAuditStreamResponseDefaultHeaders struct {
 }
 
 type GetAuditStreamResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -22398,16 +22151,22 @@ func (r GetAuditStreamResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetAuditStreamResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetAuditStreamResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -22485,10 +22244,12 @@ type GetAuthResponseDefaultHeaders struct {
 }
 
 type GetAuthResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuthView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -22559,16 +22320,22 @@ func (r GetAuthResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetAuthResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetAuthResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -22663,10 +22430,12 @@ type PostAuthCacheFlushResponseDefaultHeaders struct {
 }
 
 type PostAuthCacheFlushResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *CacheFlushView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -22755,16 +22524,22 @@ func (r PostAuthCacheFlushResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostAuthCacheFlushResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostAuthCacheFlushResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -22851,10 +22626,12 @@ type PostChainBreakResponseDefaultHeaders struct {
 }
 
 type PostChainBreakResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
@@ -22927,16 +22704,22 @@ func (r PostChainBreakResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostChainBreakResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostChainBreakResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -23031,10 +22814,12 @@ type PostCommitUpgradeResponseDefaultHeaders struct {
 }
 
 type PostCommitUpgradeResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *CommitUpgradeView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -23123,16 +22908,22 @@ func (r PostCommitUpgradeResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostCommitUpgradeResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostCommitUpgradeResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -23211,10 +23002,12 @@ type GetConfigResponseDefaultHeaders struct {
 }
 
 type GetConfigResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *EffectiveConfigView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -23285,16 +23078,22 @@ func (r GetConfigResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetConfigResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetConfigResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -23398,10 +23197,12 @@ type PostConfigApplyResponseDefaultHeaders struct {
 }
 
 type PostConfigApplyResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigApplyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -23499,16 +23300,22 @@ func (r PostConfigApplyResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostConfigApplyResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostConfigApplyResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -23602,10 +23409,12 @@ type GetConfigDiffResponseDefaultHeaders struct {
 }
 
 type GetConfigDiffResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigDiffView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -23694,16 +23503,22 @@ func (r GetConfigDiffResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetConfigDiffResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetConfigDiffResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -23799,10 +23614,12 @@ type PostConfigReloadResponseDefaultHeaders struct {
 }
 
 type PostConfigReloadResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigReloadView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -23891,16 +23708,22 @@ func (r PostConfigReloadResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostConfigReloadResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostConfigReloadResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -24012,10 +23835,12 @@ type PostConfigRollbackResponseDefaultHeaders struct {
 }
 
 type PostConfigRollbackResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigRollbackView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -24122,16 +23947,22 @@ func (r PostConfigRollbackResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostConfigRollbackResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostConfigRollbackResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -24210,10 +24041,12 @@ type GetConfigSettingsResponseDefaultHeaders struct {
 }
 
 type GetConfigSettingsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigSettingsView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -24284,16 +24117,22 @@ func (r GetConfigSettingsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetConfigSettingsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetConfigSettingsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -24405,10 +24244,12 @@ type PutConfigSettingsResponseDefaultHeaders struct {
 }
 
 type PutConfigSettingsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigSettingsMutationView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -24515,16 +24356,22 @@ func (r PutConfigSettingsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PutConfigSettingsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PutConfigSettingsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -24601,10 +24448,12 @@ type GetConfigTreeResponseDefaultHeaders struct {
 }
 
 type GetConfigTreeResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigTreeView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -24675,16 +24524,22 @@ func (r GetConfigTreeResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetConfigTreeResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetConfigTreeResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -24787,10 +24642,12 @@ type PostConfigValidateResponseDefaultHeaders struct {
 }
 
 type PostConfigValidateResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigValidateView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -24888,16 +24745,22 @@ func (r PostConfigValidateResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostConfigValidateResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostConfigValidateResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -24983,10 +24846,12 @@ type GetConfigVersionsResponseDefaultHeaders struct {
 }
 
 type GetConfigVersionsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigVersionPageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -25066,16 +24931,22 @@ func (r GetConfigVersionsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetConfigVersionsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetConfigVersionsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -25169,10 +25040,12 @@ type GetConfigVersionsVResponseDefaultHeaders struct {
 }
 
 type GetConfigVersionsVResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigVersionDetailView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -25261,16 +25134,22 @@ func (r GetConfigVersionsVResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetConfigVersionsVResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetConfigVersionsVResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -25357,10 +25236,12 @@ type GetGroupsResponseDefaultHeaders struct {
 }
 
 type GetGroupsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PageGroupView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -25440,16 +25321,22 @@ func (r GetGroupsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetGroupsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetGroupsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -25562,10 +25449,12 @@ type PostGroupsResponseDefaultHeaders struct {
 }
 
 type PostGroupsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupView
 	// JSON201 the response for an HTTP 201 `application/json` response
@@ -25672,16 +25561,22 @@ func (r PostGroupsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostGroupsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostGroupsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -25793,10 +25688,12 @@ type DeleteGroupsNameResponseDefaultHeaders struct {
 }
 
 type DeleteGroupsNameResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -25896,16 +25793,22 @@ func (r DeleteGroupsNameResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r DeleteGroupsNameResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r DeleteGroupsNameResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -26000,10 +25903,12 @@ type GetGroupsNameResponseDefaultHeaders struct {
 }
 
 type GetGroupsNameResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -26092,16 +25997,22 @@ func (r GetGroupsNameResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetGroupsNameResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetGroupsNameResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -26213,10 +26124,12 @@ type PatchGroupsNameResponseDefaultHeaders struct {
 }
 
 type PatchGroupsNameResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -26323,16 +26236,22 @@ func (r PatchGroupsNameResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PatchGroupsNameResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PatchGroupsNameResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -26444,10 +26363,12 @@ type PutGroupsNameResponseDefaultHeaders struct {
 }
 
 type PutGroupsNameResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -26554,16 +26475,22 @@ func (r PutGroupsNameResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PutGroupsNameResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PutGroupsNameResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -26665,10 +26592,12 @@ type GetGroupsNameUsageResponseDefaultHeaders struct {
 }
 
 type GetGroupsNameUsageResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupUsageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -26766,16 +26695,22 @@ func (r GetGroupsNameUsageResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetGroupsNameUsageResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetGroupsNameUsageResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -26862,10 +26797,12 @@ type GetHooksResponseDefaultHeaders struct {
 }
 
 type GetHooksResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PageHookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -26945,16 +26882,22 @@ func (r GetHooksResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetHooksResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetHooksResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -27067,10 +27010,12 @@ type PostHooksResponseDefaultHeaders struct {
 }
 
 type PostHooksResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON201 the response for an HTTP 201 `application/json` response
@@ -27177,16 +27122,22 @@ func (r PostHooksResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostHooksResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostHooksResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -27298,10 +27249,12 @@ type DeleteHooksNameResponseDefaultHeaders struct {
 }
 
 type DeleteHooksNameResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -27401,16 +27354,22 @@ func (r DeleteHooksNameResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r DeleteHooksNameResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r DeleteHooksNameResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -27505,10 +27464,12 @@ type GetHooksNameResponseDefaultHeaders struct {
 }
 
 type GetHooksNameResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -27597,16 +27558,22 @@ func (r GetHooksNameResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetHooksNameResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetHooksNameResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -27718,10 +27685,12 @@ type PutHooksNameResponseDefaultHeaders struct {
 }
 
 type PutHooksNameResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -27828,16 +27797,22 @@ func (r PutHooksNameResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PutHooksNameResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PutHooksNameResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -27940,10 +27915,12 @@ type DeleteHooksNameAttachmentsTargetResponseDefaultHeaders struct {
 }
 
 type DeleteHooksNameAttachmentsTargetResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28041,16 +28018,22 @@ func (r DeleteHooksNameAttachmentsTargetResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r DeleteHooksNameAttachmentsTargetResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r DeleteHooksNameAttachmentsTargetResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -28153,10 +28136,12 @@ type PutHooksNameAttachmentsTargetResponseDefaultHeaders struct {
 }
 
 type PutHooksNameAttachmentsTargetResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28254,16 +28239,22 @@ func (r PutHooksNameAttachmentsTargetResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PutHooksNameAttachmentsTargetResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PutHooksNameAttachmentsTargetResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -28357,10 +28348,12 @@ type GetHooksNameHealthResponseDefaultHeaders struct {
 }
 
 type GetHooksNameHealthResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookHealthView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28449,16 +28442,22 @@ func (r GetHooksNameHealthResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetHooksNameHealthResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetHooksNameHealthResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -28552,10 +28551,12 @@ type GetHooksNameSchemaResponseDefaultHeaders struct {
 }
 
 type GetHooksNameSchemaResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookSchemaView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28644,16 +28645,22 @@ func (r GetHooksNameSchemaResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetHooksNameSchemaResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetHooksNameSchemaResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -28765,10 +28772,12 @@ type PatchHooksNameSettingsResponseDefaultHeaders struct {
 }
 
 type PatchHooksNameSettingsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28875,16 +28884,22 @@ func (r PatchHooksNameSettingsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PatchHooksNameSettingsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PatchHooksNameSettingsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -28978,10 +28993,12 @@ type GetHooksNameStatusResponseDefaultHeaders struct {
 }
 
 type GetHooksNameStatusResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookStatusView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -29070,16 +29087,22 @@ func (r GetHooksNameStatusResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetHooksNameStatusResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetHooksNameStatusResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -29157,10 +29180,12 @@ type GetInfoResponseDefaultHeaders struct {
 }
 
 type GetInfoResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *InfoView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -29231,16 +29256,22 @@ func (r GetInfoResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetInfoResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetInfoResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -29326,10 +29357,12 @@ type GetKeysResponseDefaultHeaders struct {
 }
 
 type GetKeysResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KeyPageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -29409,16 +29442,22 @@ func (r GetKeysResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetKeysResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetKeysResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -29521,10 +29560,12 @@ type PostKeysResponseDefaultHeaders struct {
 }
 
 type PostKeysResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON201 the response for an HTTP 201 `application/json` response
 	JSON201 *CreatedKeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -29622,16 +29663,22 @@ func (r PostKeysResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostKeysResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostKeysResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -29742,10 +29789,12 @@ type DeleteKeysIdResponseDefaultHeaders struct {
 }
 
 type DeleteKeysIdResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -29845,16 +29894,22 @@ func (r DeleteKeysIdResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r DeleteKeysIdResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r DeleteKeysIdResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -29949,10 +30004,12 @@ type GetKeysIdResponseDefaultHeaders struct {
 }
 
 type GetKeysIdResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30041,16 +30098,22 @@ func (r GetKeysIdResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetKeysIdResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetKeysIdResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -30161,10 +30224,12 @@ type PatchKeysIdResponseDefaultHeaders struct {
 }
 
 type PatchKeysIdResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30271,16 +30336,22 @@ func (r PatchKeysIdResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PatchKeysIdResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PatchKeysIdResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -30391,10 +30462,12 @@ type PostKeysIdRevokeResponseDefaultHeaders struct {
 }
 
 type PostKeysIdRevokeResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *RevokeView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30501,16 +30574,22 @@ func (r PostKeysIdRevokeResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostKeysIdRevokeResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostKeysIdRevokeResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -30621,10 +30700,12 @@ type PostKeysIdRotateResponseDefaultHeaders struct {
 }
 
 type PostKeysIdRotateResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *RotatedKeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30731,16 +30812,22 @@ func (r PostKeysIdRotateResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostKeysIdRotateResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostKeysIdRotateResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -30842,10 +30929,12 @@ type GetKeysIdUsageResponseDefaultHeaders struct {
 }
 
 type GetKeysIdUsageResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KeyMeteringView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30943,16 +31032,22 @@ func (r GetKeysIdUsageResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetKeysIdUsageResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetKeysIdUsageResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -31021,10 +31116,12 @@ type GetKindsResponseDefaultHeaders struct {
 }
 
 type GetKindsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KindsPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31086,16 +31183,22 @@ func (r GetKindsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetKindsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetKindsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -31172,10 +31275,12 @@ type GetKindsKindInstancesResponseDefaultHeaders struct {
 }
 
 type GetKindsKindInstancesResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *InstancesPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31246,16 +31351,22 @@ func (r GetKindsKindInstancesResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetKindsKindInstancesResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetKindsKindInstancesResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -31332,10 +31443,12 @@ type GetKindsKindInstancesIdResponseDefaultHeaders struct {
 }
 
 type GetKindsKindInstancesIdResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *Describe
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31406,16 +31519,22 @@ func (r GetKindsKindInstancesIdResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetKindsKindInstancesIdResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetKindsKindInstancesIdResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -31500,10 +31619,12 @@ type GetKindsKindInstancesIdViewsViewResponseDefaultHeaders struct {
 }
 
 type GetKindsKindInstancesIdViewsViewResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ViewPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31583,16 +31704,22 @@ func (r GetKindsKindInstancesIdViewsViewResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetKindsKindInstancesIdViewsViewResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetKindsKindInstancesIdViewsViewResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -31695,10 +31822,12 @@ type PostLedgerAmendRateHistoryResponseDefaultHeaders struct {
 }
 
 type PostLedgerAmendRateHistoryResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AmendRateHistoryView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31796,16 +31925,22 @@ func (r PostLedgerAmendRateHistoryResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostLedgerAmendRateHistoryResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostLedgerAmendRateHistoryResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -31866,10 +32001,12 @@ type GetLedgerCheckpointsResponseDefaultHeaders struct {
 }
 
 type GetLedgerCheckpointsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *LedgerCheckpoints
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -31922,16 +32059,22 @@ func (r GetLedgerCheckpointsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetLedgerCheckpointsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetLedgerCheckpointsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -31992,10 +32135,12 @@ type GetLedgerMigrationResponseDefaultHeaders struct {
 }
 
 type GetLedgerMigrationResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *LedgerMigration
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -32048,16 +32193,22 @@ func (r GetLedgerMigrationResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetLedgerMigrationResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetLedgerMigrationResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -32126,10 +32277,12 @@ type GetLedgerRateHistoryResponseDefaultHeaders struct {
 }
 
 type GetLedgerRateHistoryResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *RateHistoryPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -32191,16 +32344,22 @@ func (r GetLedgerRateHistoryResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetLedgerRateHistoryResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetLedgerRateHistoryResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -32261,10 +32420,12 @@ type GetLedgerReconciliationResponseDefaultHeaders struct {
 }
 
 type GetLedgerReconciliationResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *LedgerReconciliation
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -32317,16 +32478,22 @@ func (r GetLedgerReconciliationResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetLedgerReconciliationResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetLedgerReconciliationResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -32387,10 +32554,12 @@ type GetLedgerTotalsResponseDefaultHeaders struct {
 }
 
 type GetLedgerTotalsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *LedgerTotals
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -32443,16 +32612,22 @@ func (r GetLedgerTotalsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetLedgerTotalsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetLedgerTotalsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -32530,10 +32705,12 @@ type GetOpenapiJsonResponseDefaultHeaders struct {
 }
 
 type GetOpenapiJsonResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *map[string]interface{}
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -32604,16 +32781,22 @@ func (r GetOpenapiJsonResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetOpenapiJsonResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetOpenapiJsonResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -32699,10 +32882,12 @@ type GetOperationsKeyResponseDefaultHeaders struct {
 }
 
 type GetOperationsKeyResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *OperationView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -32782,16 +32967,22 @@ func (r GetOperationsKeyResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetOperationsKeyResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetOperationsKeyResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -32895,10 +33086,12 @@ type DeleteOverlaySectionResponseDefaultHeaders struct {
 }
 
 type DeleteOverlaySectionResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *OverlayResetView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -32996,16 +33189,22 @@ func (r DeleteOverlaySectionResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r DeleteOverlaySectionResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r DeleteOverlaySectionResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -33108,10 +33307,12 @@ type PostPlaneRecordWriteResponseDefaultHeaders struct {
 }
 
 type PostPlaneRecordWriteResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PlaneRecordWriteView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33209,16 +33410,22 @@ func (r PostPlaneRecordWriteResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostPlaneRecordWriteResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostPlaneRecordWriteResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -33304,10 +33511,12 @@ type GetPluginsResponseDefaultHeaders struct {
 }
 
 type GetPluginsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PagePluginView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33387,16 +33596,22 @@ func (r GetPluginsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetPluginsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetPluginsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -33499,10 +33714,12 @@ type PostPluginsResponseDefaultHeaders struct {
 }
 
 type PostPluginsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON201 the response for an HTTP 201 `application/json` response
 	JSON201 *PluginInstallView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33600,16 +33817,22 @@ func (r PostPluginsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostPluginsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostPluginsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -33704,10 +33927,12 @@ type PostPluginsInspectResponseDefaultHeaders struct {
 }
 
 type PostPluginsInspectResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PluginSchemaView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33796,16 +34021,22 @@ func (r PostPluginsInspectResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostPluginsInspectResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostPluginsInspectResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -33900,10 +34131,12 @@ type PostPluginsReloadResponseDefaultHeaders struct {
 }
 
 type PostPluginsReloadResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PluginReloadView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33992,16 +34225,22 @@ func (r PostPluginsReloadResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostPluginsReloadResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostPluginsReloadResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -34113,10 +34352,12 @@ type PostPluginsRollbackResponseDefaultHeaders struct {
 }
 
 type PostPluginsRollbackResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PluginRollbackView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -34223,16 +34464,22 @@ func (r PostPluginsRollbackResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostPluginsRollbackResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostPluginsRollbackResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -34343,10 +34590,12 @@ type DeletePluginsFileResponseDefaultHeaders struct {
 }
 
 type DeletePluginsFileResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -34446,16 +34695,22 @@ func (r DeletePluginsFileResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r DeletePluginsFileResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r DeletePluginsFileResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -34557,10 +34812,12 @@ type GetPluginsFileSchemaResponseDefaultHeaders struct {
 }
 
 type GetPluginsFileSchemaResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PluginSchemaView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -34658,16 +34915,22 @@ func (r GetPluginsFileSchemaResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetPluginsFileSchemaResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetPluginsFileSchemaResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -34770,10 +35033,12 @@ type PostPluginsKindNameReopenResponseDefaultHeaders struct {
 }
 
 type PostPluginsKindNameReopenResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -34864,16 +35129,22 @@ func (r PostPluginsKindNameReopenResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostPluginsKindNameReopenResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostPluginsKindNameReopenResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -34958,10 +35229,12 @@ type GetRecordsResponseDefaultHeaders struct {
 }
 
 type GetRecordsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *RecordsPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -35041,16 +35314,22 @@ func (r GetRecordsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetRecordsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetRecordsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -35143,10 +35422,12 @@ type GetRecordsStreamResponseDefaultHeaders struct {
 }
 
 type GetRecordsStreamResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -35228,16 +35509,22 @@ func (r GetRecordsStreamResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetRecordsStreamResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetRecordsStreamResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -35340,10 +35627,12 @@ type PostRestartResponseDefaultHeaders struct {
 }
 
 type PostRestartResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON202 the response for an HTTP 202 `application/json` response
 	JSON202 *RestartView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -35441,16 +35730,22 @@ func (r PostRestartResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostRestartResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostRestartResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -35519,10 +35814,12 @@ type GetTrustResponseDefaultHeaders struct {
 }
 
 type GetTrustResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *TrustListView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -35584,16 +35881,22 @@ func (r GetTrustResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetTrustResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetTrustResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -35710,10 +36013,12 @@ type PostTrustApproveResponseDefaultHeaders struct {
 }
 
 type PostTrustApproveResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *TrustKeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -35820,16 +36125,22 @@ func (r PostTrustApproveResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostTrustApproveResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostTrustApproveResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -35946,10 +36257,12 @@ type PostTrustRevokeResponseDefaultHeaders struct {
 }
 
 type PostTrustRevokeResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *TrustKeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -36056,16 +36369,22 @@ func (r PostTrustRevokeResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostTrustRevokeResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostTrustRevokeResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -36159,10 +36478,12 @@ type GetUsageResponseDefaultHeaders struct {
 }
 
 type GetUsageResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *UsageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -36251,16 +36572,22 @@ func (r GetUsageResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetUsageResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetUsageResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -36321,10 +36648,12 @@ type GetVerifyResponseDefaultHeaders struct {
 }
 
 type GetVerifyResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *VerifyView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -36377,16 +36706,22 @@ func (r GetVerifyResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetVerifyResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetVerifyResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -36447,10 +36782,12 @@ type GetWhoamiResponseDefaultHeaders struct {
 }
 
 type GetWhoamiResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *WhoamiView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -36503,16 +36840,22 @@ func (r GetWhoamiResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetWhoamiResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetWhoamiResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -36620,10 +36963,12 @@ type PostTermNameApproveResponseDefaultHeaders struct {
 }
 
 type PostTermNameApproveResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *MemberApproveView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -36721,16 +37066,22 @@ func (r PostTermNameApproveResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r PostTermNameApproveResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r PostTermNameApproveResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -36749,10 +37100,12 @@ func (r PostTermNameApproveResponse) ContentType() string {
 }
 
 type GetHealthzResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 }
 
 // GetBody returns the raw response body bytes
@@ -36760,16 +37113,22 @@ func (r GetHealthzResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetHealthzResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetHealthzResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -36788,10 +37147,12 @@ func (r GetHealthzResponse) ContentType() string {
 }
 
 type GetLivezResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 }
 
 // GetBody returns the raw response body bytes
@@ -36799,16 +37160,22 @@ func (r GetLivezResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetLivezResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetLivezResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -36887,10 +37254,12 @@ type GetMetricsResponseDefaultHeaders struct {
 }
 
 type GetMetricsResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *MetricsDocument
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -36961,16 +37330,22 @@ func (r GetMetricsResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetMetricsResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetMetricsResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -37049,10 +37424,12 @@ type GetMetricsHooksResponseDefaultHeaders struct {
 }
 
 type GetMetricsHooksResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *MetricsDocument
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -37123,16 +37500,22 @@ func (r GetMetricsHooksResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetMetricsHooksResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetMetricsHooksResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -37151,10 +37534,12 @@ func (r GetMetricsHooksResponse) ContentType() string {
 }
 
 type GetReadyzResponse struct {
-	Body           []byte
-	HTTPResponse   *http.Response
-	contentType    string
-	contentTypeSet bool
+	Body              []byte
+	HTTPResponse      *http.Response
+	statusSnapshot    responseStatus
+	statusSnapshotSet bool
+	contentType       string
+	contentTypeSet    bool
 }
 
 // GetBody returns the raw response body bytes
@@ -37162,16 +37547,22 @@ func (r GetReadyzResponse) GetBody() []byte {
 	return r.Body
 }
 
-// Status returns HTTPResponse.Status
+// Status returns the HTTP status text.
 func (r GetReadyzResponse) Status() string {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.text
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
 	return http.StatusText(0)
 }
 
-// StatusCode returns HTTPResponse.StatusCode
+// StatusCode returns the HTTP status code.
 func (r GetReadyzResponse) StatusCode() int {
+	if r.statusSnapshotSet {
+		return r.statusSnapshot.code
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -39060,9 +39451,10 @@ func ParseGetAdminAuthResponse(rsp *http.Response) (*GetAdminAuthResponse, error
 }
 
 func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (result *GetAdminAuthResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -39079,46 +39471,48 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest AdminAuthView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -39135,7 +39529,7 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetAdminAuthResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39168,7 +39562,7 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetAdminAuthResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39201,7 +39595,7 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetAdminAuthResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39234,7 +39628,7 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetAdminAuthResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39261,7 +39655,7 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetAdminAuthResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39288,7 +39682,7 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetAdminAuthResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39360,9 +39754,10 @@ func ParsePutAdminAuthResponse(rsp *http.Response) (*PutAdminAuthResponse, error
 }
 
 func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (result *PutAdminAuthResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -39379,67 +39774,69 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest AdminAuthPutView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -39456,7 +39853,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PutAdminAuthResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39489,7 +39886,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PutAdminAuthResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39516,7 +39913,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PutAdminAuthResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39549,7 +39946,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PutAdminAuthResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39582,7 +39979,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PutAdminAuthResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39609,7 +40006,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PutAdminAuthResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39636,7 +40033,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PutAdminAuthResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39669,7 +40066,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PutAdminAuthResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39696,7 +40093,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PutAdminAuthResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39768,9 +40165,10 @@ func ParseGetAuditResponse(rsp *http.Response) (*GetAuditResponse, error) {
 }
 
 func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result *GetAuditResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -39787,53 +40185,55 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest AuditPageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -39850,7 +40250,7 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetAuditResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39877,7 +40277,7 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetAuditResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39904,7 +40304,7 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetAuditResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39937,7 +40337,7 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetAuditResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39970,7 +40370,7 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetAuditResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -39997,7 +40397,7 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetAuditResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40024,7 +40424,7 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetAuditResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40096,9 +40496,10 @@ func ParseGetAuditHeadResponse(rsp *http.Response) (*GetAuditHeadResponse, error
 }
 
 func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (result *GetAuditHeadResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -40115,39 +40516,41 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest AuditChainHeadView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -40164,7 +40567,7 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetAuditHeadResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40191,7 +40594,7 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetAuditHeadResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40224,7 +40627,7 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetAuditHeadResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40251,7 +40654,7 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetAuditHeadResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40278,7 +40681,7 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetAuditHeadResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40350,9 +40753,10 @@ func ParseGetAuditKeysResponse(rsp *http.Response) (*GetAuditKeysResponse, error
 }
 
 func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (result *GetAuditKeysResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -40369,46 +40773,48 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest AuditChainKeysView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -40425,7 +40831,7 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetAuditKeysResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40452,7 +40858,7 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetAuditKeysResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40479,7 +40885,7 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetAuditKeysResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40512,7 +40918,7 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetAuditKeysResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40539,7 +40945,7 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetAuditKeysResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40566,7 +40972,7 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetAuditKeysResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40638,9 +41044,10 @@ func ParseGetAuditRangeResponse(rsp *http.Response) (*GetAuditRangeResponse, err
 }
 
 func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (result *GetAuditRangeResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -40657,46 +41064,48 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest AuditChainRangeView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -40713,7 +41122,7 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetAuditRangeResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40740,7 +41149,7 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetAuditRangeResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40767,7 +41176,7 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetAuditRangeResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40800,7 +41209,7 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetAuditRangeResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40827,7 +41236,7 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetAuditRangeResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40854,7 +41263,7 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetAuditRangeResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -40927,9 +41336,10 @@ func ParseGetAuditStreamResponse(rsp *http.Response) (*GetAuditStreamResponse, e
 }
 
 func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (result *GetAuditStreamResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -40937,7 +41347,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	streaming := rsp != nil && rsp.StatusCode == http.StatusOK
+	streaming := status.code == http.StatusOK
 	bodyBytes, contentType, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
 	if err != nil {
 		return nil, err
@@ -40957,53 +41367,55 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 410:
+	case isJSON && status.code == 410:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON410 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -41020,7 +41432,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetAuditStreamResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41047,7 +41459,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetAuditStreamResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41074,7 +41486,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetAuditStreamResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41107,7 +41519,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetAuditStreamResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41140,7 +41552,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetAuditStreamResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41167,7 +41579,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 410:
+	case status.code == 410:
 		var headers GetAuditStreamResponse410Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41194,7 +41606,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers410 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetAuditStreamResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41221,7 +41633,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetAuditStreamResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41290,9 +41702,10 @@ func ParseGetAuthResponse(rsp *http.Response) (*GetAuthResponse, error) {
 }
 
 func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result *GetAuthResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -41309,46 +41722,48 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest AuthView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -41365,7 +41780,7 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetAuthResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41392,7 +41807,7 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetAuthResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41425,7 +41840,7 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetAuthResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41458,7 +41873,7 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetAuthResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41485,7 +41900,7 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetAuthResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41512,7 +41927,7 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetAuthResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41584,9 +41999,10 @@ func ParsePostAuthCacheFlushResponse(rsp *http.Response) (*PostAuthCacheFlushRes
 }
 
 func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFunc) (result *PostAuthCacheFlushResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -41603,60 +42019,62 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest CacheFlushView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -41673,7 +42091,7 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostAuthCacheFlushResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41700,7 +42118,7 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostAuthCacheFlushResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41727,7 +42145,7 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostAuthCacheFlushResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41760,7 +42178,7 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostAuthCacheFlushResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41793,7 +42211,7 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostAuthCacheFlushResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41820,7 +42238,7 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostAuthCacheFlushResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41853,7 +42271,7 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostAuthCacheFlushResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41880,7 +42298,7 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostAuthCacheFlushResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -41952,9 +42370,10 @@ func ParsePostChainBreakResponse(rsp *http.Response) (*PostChainBreakResponse, e
 }
 
 func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (result *PostChainBreakResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -41971,49 +42390,51 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		break // No content-type
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -42030,7 +42451,7 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 	}
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		var headers PostChainBreakResponse204Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42057,7 +42478,7 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers204 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostChainBreakResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42090,7 +42511,7 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostChainBreakResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42123,7 +42544,7 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostChainBreakResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42150,7 +42571,7 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostChainBreakResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42177,7 +42598,7 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostChainBreakResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42210,7 +42631,7 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostChainBreakResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42282,9 +42703,10 @@ func ParsePostCommitUpgradeResponse(rsp *http.Response) (*PostCommitUpgradeRespo
 }
 
 func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc) (result *PostCommitUpgradeResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -42301,60 +42723,62 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest CommitUpgradeView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -42371,7 +42795,7 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostCommitUpgradeResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42398,7 +42822,7 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostCommitUpgradeResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42425,7 +42849,7 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostCommitUpgradeResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42458,7 +42882,7 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostCommitUpgradeResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42491,7 +42915,7 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostCommitUpgradeResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42518,7 +42942,7 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostCommitUpgradeResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42545,7 +42969,7 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostCommitUpgradeResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42578,7 +43002,7 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostCommitUpgradeResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42650,9 +43074,10 @@ func ParseGetConfigResponse(rsp *http.Response) (*GetConfigResponse, error) {
 }
 
 func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (result *GetConfigResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -42669,46 +43094,48 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest EffectiveConfigView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -42725,7 +43152,7 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetConfigResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42758,7 +43185,7 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetConfigResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42791,7 +43218,7 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetConfigResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42824,7 +43251,7 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetConfigResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42851,7 +43278,7 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetConfigResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42878,7 +43305,7 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetConfigResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -42950,9 +43377,10 @@ func ParsePostConfigApplyResponse(rsp *http.Response) (*PostConfigApplyResponse,
 }
 
 func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) (result *PostConfigApplyResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -42969,67 +43397,69 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigApplyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -43046,7 +43476,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostConfigApplyResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43079,7 +43509,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostConfigApplyResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43106,7 +43536,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostConfigApplyResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43139,7 +43569,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostConfigApplyResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43172,7 +43602,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostConfigApplyResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43199,7 +43629,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostConfigApplyResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43226,7 +43656,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostConfigApplyResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43259,7 +43689,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostConfigApplyResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43286,7 +43716,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostConfigApplyResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43358,9 +43788,10 @@ func ParseGetConfigDiffResponse(rsp *http.Response) (*GetConfigDiffResponse, err
 }
 
 func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (result *GetConfigDiffResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -43377,60 +43808,62 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigDiffView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -43447,7 +43880,7 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetConfigDiffResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43474,7 +43907,7 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetConfigDiffResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43501,7 +43934,7 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetConfigDiffResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43534,7 +43967,7 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetConfigDiffResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43567,7 +44000,7 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetConfigDiffResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43594,7 +44027,7 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetConfigDiffResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43621,7 +44054,7 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetConfigDiffResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43648,7 +44081,7 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetConfigDiffResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43720,9 +44153,10 @@ func ParsePostConfigReloadResponse(rsp *http.Response) (*PostConfigReloadRespons
 }
 
 func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc) (result *PostConfigReloadResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -43739,60 +44173,62 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigReloadView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -43809,7 +44245,7 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostConfigReloadResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43842,7 +44278,7 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostConfigReloadResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43869,7 +44305,7 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostConfigReloadResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43902,7 +44338,7 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostConfigReloadResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43935,7 +44371,7 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostConfigReloadResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43962,7 +44398,7 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostConfigReloadResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -43995,7 +44431,7 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostConfigReloadResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44022,7 +44458,7 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostConfigReloadResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44094,9 +44530,10 @@ func ParsePostConfigRollbackResponse(rsp *http.Response) (*PostConfigRollbackRes
 }
 
 func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFunc) (result *PostConfigRollbackResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -44113,74 +44550,76 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigRollbackView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -44197,7 +44636,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostConfigRollbackResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44230,7 +44669,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostConfigRollbackResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44257,7 +44696,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostConfigRollbackResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44290,7 +44729,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostConfigRollbackResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44323,7 +44762,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostConfigRollbackResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44350,7 +44789,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostConfigRollbackResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44377,7 +44816,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostConfigRollbackResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44404,7 +44843,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostConfigRollbackResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44437,7 +44876,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostConfigRollbackResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44464,7 +44903,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostConfigRollbackResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44536,9 +44975,10 @@ func ParseGetConfigSettingsResponse(rsp *http.Response) (*GetConfigSettingsRespo
 }
 
 func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc) (result *GetConfigSettingsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -44555,46 +44995,48 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigSettingsView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -44611,7 +45053,7 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetConfigSettingsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44644,7 +45086,7 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetConfigSettingsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44677,7 +45119,7 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetConfigSettingsResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44710,7 +45152,7 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetConfigSettingsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44737,7 +45179,7 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetConfigSettingsResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44764,7 +45206,7 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetConfigSettingsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44836,9 +45278,10 @@ func ParsePutConfigSettingsResponse(rsp *http.Response) (*PutConfigSettingsRespo
 }
 
 func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc) (result *PutConfigSettingsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -44855,74 +45298,76 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigSettingsMutationView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -44939,7 +45384,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PutConfigSettingsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44972,7 +45417,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PutConfigSettingsResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -44999,7 +45444,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PutConfigSettingsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45032,7 +45477,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PutConfigSettingsResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45065,7 +45510,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PutConfigSettingsResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45092,7 +45537,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PutConfigSettingsResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45119,7 +45564,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PutConfigSettingsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45146,7 +45591,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PutConfigSettingsResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45179,7 +45624,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PutConfigSettingsResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45206,7 +45651,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PutConfigSettingsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45278,9 +45723,10 @@ func ParseGetConfigTreeResponse(rsp *http.Response) (*GetConfigTreeResponse, err
 }
 
 func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (result *GetConfigTreeResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -45297,46 +45743,48 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigTreeView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45353,7 +45801,7 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetConfigTreeResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45380,7 +45828,7 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetConfigTreeResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45407,7 +45855,7 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetConfigTreeResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45440,7 +45888,7 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetConfigTreeResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45467,7 +45915,7 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetConfigTreeResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45494,7 +45942,7 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetConfigTreeResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45566,9 +46014,10 @@ func ParsePostConfigValidateResponse(rsp *http.Response) (*PostConfigValidateRes
 }
 
 func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFunc) (result *PostConfigValidateResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -45585,67 +46034,69 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigValidateView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45662,7 +46113,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostConfigValidateResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45689,7 +46140,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostConfigValidateResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45716,7 +46167,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostConfigValidateResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45749,7 +46200,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostConfigValidateResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45782,7 +46233,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostConfigValidateResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45809,7 +46260,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostConfigValidateResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45836,7 +46287,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostConfigValidateResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45869,7 +46320,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostConfigValidateResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45896,7 +46347,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostConfigValidateResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -45968,9 +46419,10 @@ func ParseGetConfigVersionsResponse(rsp *http.Response) (*GetConfigVersionsRespo
 }
 
 func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc) (result *GetConfigVersionsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -45987,53 +46439,55 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigVersionPageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -46050,7 +46504,7 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetConfigVersionsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46077,7 +46531,7 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetConfigVersionsResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46104,7 +46558,7 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetConfigVersionsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46137,7 +46591,7 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetConfigVersionsResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46170,7 +46624,7 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetConfigVersionsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46197,7 +46651,7 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetConfigVersionsResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46224,7 +46678,7 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetConfigVersionsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46296,9 +46750,10 @@ func ParseGetConfigVersionsVResponse(rsp *http.Response) (*GetConfigVersionsVRes
 }
 
 func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFunc) (result *GetConfigVersionsVResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -46315,60 +46770,62 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ConfigVersionDetailView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -46385,7 +46842,7 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetConfigVersionsVResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46412,7 +46869,7 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetConfigVersionsVResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46439,7 +46896,7 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetConfigVersionsVResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46472,7 +46929,7 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetConfigVersionsVResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46505,7 +46962,7 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetConfigVersionsVResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46532,7 +46989,7 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetConfigVersionsVResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46559,7 +47016,7 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetConfigVersionsVResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46586,7 +47043,7 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetConfigVersionsVResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46658,9 +47115,10 @@ func ParseGetGroupsResponse(rsp *http.Response) (*GetGroupsResponse, error) {
 }
 
 func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (result *GetGroupsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -46677,53 +47135,55 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest PageGroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -46740,7 +47200,7 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetGroupsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46773,7 +47233,7 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetGroupsResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46800,7 +47260,7 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetGroupsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46833,7 +47293,7 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetGroupsResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46866,7 +47326,7 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetGroupsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46893,7 +47353,7 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetGroupsResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46920,7 +47380,7 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetGroupsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -46992,9 +47452,10 @@ func ParsePostGroupsResponse(rsp *http.Response) (*PostGroupsResponse, error) {
 }
 
 func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (result *PostGroupsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -47011,74 +47472,76 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 201:
+	case isJSON && status.code == 201:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -47095,7 +47558,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostGroupsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47128,7 +47591,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 201:
+	case status.code == 201:
 		var headers PostGroupsResponse201Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47161,7 +47624,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers201 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostGroupsResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47188,7 +47651,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostGroupsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47221,7 +47684,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostGroupsResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47254,7 +47717,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostGroupsResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47281,7 +47744,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostGroupsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47308,7 +47771,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostGroupsResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47341,7 +47804,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostGroupsResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47368,7 +47831,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostGroupsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47440,9 +47903,10 @@ func ParseDeleteGroupsNameResponse(rsp *http.Response) (*DeleteGroupsNameRespons
 }
 
 func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (result *DeleteGroupsNameResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -47459,70 +47923,72 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		break // No content-type
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -47539,7 +48005,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 	}
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		var headers DeleteGroupsNameResponse204Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47572,7 +48038,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers204 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers DeleteGroupsNameResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47599,7 +48065,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers DeleteGroupsNameResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47632,7 +48098,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers DeleteGroupsNameResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47665,7 +48131,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers DeleteGroupsNameResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47692,7 +48158,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers DeleteGroupsNameResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47719,7 +48185,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers DeleteGroupsNameResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47746,7 +48212,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers DeleteGroupsNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47779,7 +48245,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers DeleteGroupsNameResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47806,7 +48272,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers DeleteGroupsNameResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -47878,9 +48344,10 @@ func ParseGetGroupsNameResponse(rsp *http.Response) (*GetGroupsNameResponse, err
 }
 
 func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (result *GetGroupsNameResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -47897,60 +48364,62 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -47967,7 +48436,7 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetGroupsNameResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48000,7 +48469,7 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetGroupsNameResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48027,7 +48496,7 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetGroupsNameResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48060,7 +48529,7 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetGroupsNameResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48093,7 +48562,7 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetGroupsNameResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48120,7 +48589,7 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetGroupsNameResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48147,7 +48616,7 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetGroupsNameResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48174,7 +48643,7 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetGroupsNameResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48246,9 +48715,10 @@ func ParsePatchGroupsNameResponse(rsp *http.Response) (*PatchGroupsNameResponse,
 }
 
 func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (result *PatchGroupsNameResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -48265,74 +48735,76 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -48349,7 +48821,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PatchGroupsNameResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48382,7 +48854,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PatchGroupsNameResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48409,7 +48881,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PatchGroupsNameResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48442,7 +48914,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PatchGroupsNameResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48475,7 +48947,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PatchGroupsNameResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48502,7 +48974,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PatchGroupsNameResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48529,7 +49001,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PatchGroupsNameResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48556,7 +49028,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PatchGroupsNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48589,7 +49061,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PatchGroupsNameResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48616,7 +49088,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PatchGroupsNameResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48688,9 +49160,10 @@ func ParsePutGroupsNameResponse(rsp *http.Response) (*PutGroupsNameResponse, err
 }
 
 func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (result *PutGroupsNameResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -48707,74 +49180,76 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest GroupView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -48791,7 +49266,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PutGroupsNameResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48824,7 +49299,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PutGroupsNameResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48851,7 +49326,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PutGroupsNameResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48884,7 +49359,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PutGroupsNameResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48917,7 +49392,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PutGroupsNameResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48944,7 +49419,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PutGroupsNameResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48971,7 +49446,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PutGroupsNameResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -48998,7 +49473,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PutGroupsNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49031,7 +49506,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PutGroupsNameResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49058,7 +49533,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PutGroupsNameResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49130,9 +49605,10 @@ func ParseGetGroupsNameUsageResponse(rsp *http.Response) (*GetGroupsNameUsageRes
 }
 
 func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFunc) (result *GetGroupsNameUsageResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -49149,67 +49625,69 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest GroupUsageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -49226,7 +49704,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetGroupsNameUsageResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49253,7 +49731,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetGroupsNameUsageResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49280,7 +49758,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetGroupsNameUsageResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49313,7 +49791,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetGroupsNameUsageResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49346,7 +49824,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetGroupsNameUsageResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49373,7 +49851,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers GetGroupsNameUsageResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49400,7 +49878,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetGroupsNameUsageResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49427,7 +49905,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetGroupsNameUsageResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49454,7 +49932,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetGroupsNameUsageResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49526,9 +50004,10 @@ func ParseGetHooksResponse(rsp *http.Response) (*GetHooksResponse, error) {
 }
 
 func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result *GetHooksResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -49545,53 +50024,55 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest PageHookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -49608,7 +50089,7 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetHooksResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49641,7 +50122,7 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetHooksResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49668,7 +50149,7 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetHooksResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49701,7 +50182,7 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetHooksResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49734,7 +50215,7 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetHooksResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49761,7 +50242,7 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetHooksResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49788,7 +50269,7 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetHooksResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49860,9 +50341,10 @@ func ParsePostHooksResponse(rsp *http.Response) (*PostHooksResponse, error) {
 }
 
 func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (result *PostHooksResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -49879,74 +50361,76 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 201:
+	case isJSON && status.code == 201:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -49963,7 +50447,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostHooksResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -49996,7 +50480,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 201:
+	case status.code == 201:
 		var headers PostHooksResponse201Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50029,7 +50513,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers201 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostHooksResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50056,7 +50540,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostHooksResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50089,7 +50573,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostHooksResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50122,7 +50606,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostHooksResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50149,7 +50633,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostHooksResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50176,7 +50660,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostHooksResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50209,7 +50693,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostHooksResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50236,7 +50720,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostHooksResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50308,9 +50792,10 @@ func ParseDeleteHooksNameResponse(rsp *http.Response) (*DeleteHooksNameResponse,
 }
 
 func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (result *DeleteHooksNameResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -50327,70 +50812,72 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		break // No content-type
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -50407,7 +50894,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 	}
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		var headers DeleteHooksNameResponse204Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50440,7 +50927,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers204 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers DeleteHooksNameResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50467,7 +50954,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers DeleteHooksNameResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50500,7 +50987,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers DeleteHooksNameResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50533,7 +51020,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers DeleteHooksNameResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50560,7 +51047,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers DeleteHooksNameResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50587,7 +51074,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers DeleteHooksNameResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50614,7 +51101,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers DeleteHooksNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50647,7 +51134,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers DeleteHooksNameResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50674,7 +51161,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers DeleteHooksNameResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50746,9 +51233,10 @@ func ParseGetHooksNameResponse(rsp *http.Response) (*GetHooksNameResponse, error
 }
 
 func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (result *GetHooksNameResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -50765,60 +51253,62 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -50835,7 +51325,7 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetHooksNameResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50868,7 +51358,7 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetHooksNameResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50895,7 +51385,7 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetHooksNameResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50928,7 +51418,7 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetHooksNameResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50961,7 +51451,7 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetHooksNameResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -50988,7 +51478,7 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetHooksNameResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51015,7 +51505,7 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetHooksNameResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51042,7 +51532,7 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetHooksNameResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51114,9 +51604,10 @@ func ParsePutHooksNameResponse(rsp *http.Response) (*PutHooksNameResponse, error
 }
 
 func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (result *PutHooksNameResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -51133,74 +51624,76 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -51217,7 +51710,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PutHooksNameResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51250,7 +51743,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PutHooksNameResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51277,7 +51770,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PutHooksNameResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51310,7 +51803,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PutHooksNameResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51343,7 +51836,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PutHooksNameResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51370,7 +51863,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PutHooksNameResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51397,7 +51890,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PutHooksNameResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51424,7 +51917,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PutHooksNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51457,7 +51950,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PutHooksNameResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51484,7 +51977,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PutHooksNameResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51556,9 +52049,10 @@ func ParseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response) (*DeleteH
 }
 
 func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort context.CancelFunc) (result *DeleteHooksNameAttachmentsTargetResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -51575,67 +52069,69 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -51652,7 +52148,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers DeleteHooksNameAttachmentsTargetResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51679,7 +52175,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers DeleteHooksNameAttachmentsTargetResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51706,7 +52202,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers DeleteHooksNameAttachmentsTargetResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51739,7 +52235,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers DeleteHooksNameAttachmentsTargetResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51772,7 +52268,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers DeleteHooksNameAttachmentsTargetResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51799,7 +52295,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers DeleteHooksNameAttachmentsTargetResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51826,7 +52322,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers DeleteHooksNameAttachmentsTargetResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51853,7 +52349,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers DeleteHooksNameAttachmentsTargetResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51886,7 +52382,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers DeleteHooksNameAttachmentsTargetResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -51958,9 +52454,10 @@ func ParsePutHooksNameAttachmentsTargetResponse(rsp *http.Response) (*PutHooksNa
 }
 
 func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort context.CancelFunc) (result *PutHooksNameAttachmentsTargetResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -51977,67 +52474,69 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -52054,7 +52553,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PutHooksNameAttachmentsTargetResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52081,7 +52580,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PutHooksNameAttachmentsTargetResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52108,7 +52607,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PutHooksNameAttachmentsTargetResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52141,7 +52640,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PutHooksNameAttachmentsTargetResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52174,7 +52673,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PutHooksNameAttachmentsTargetResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52201,7 +52700,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PutHooksNameAttachmentsTargetResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52228,7 +52727,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PutHooksNameAttachmentsTargetResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52255,7 +52754,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PutHooksNameAttachmentsTargetResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52288,7 +52787,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PutHooksNameAttachmentsTargetResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52360,9 +52859,10 @@ func ParseGetHooksNameHealthResponse(rsp *http.Response) (*GetHooksNameHealthRes
 }
 
 func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFunc) (result *GetHooksNameHealthResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -52379,60 +52879,62 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest HookHealthView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -52449,7 +52951,7 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetHooksNameHealthResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52476,7 +52978,7 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetHooksNameHealthResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52503,7 +53005,7 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetHooksNameHealthResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52536,7 +53038,7 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetHooksNameHealthResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52569,7 +53071,7 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetHooksNameHealthResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52596,7 +53098,7 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetHooksNameHealthResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52623,7 +53125,7 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetHooksNameHealthResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52650,7 +53152,7 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetHooksNameHealthResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52722,9 +53224,10 @@ func ParseGetHooksNameSchemaResponse(rsp *http.Response) (*GetHooksNameSchemaRes
 }
 
 func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFunc) (result *GetHooksNameSchemaResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -52741,60 +53244,62 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest HookSchemaView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -52811,7 +53316,7 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetHooksNameSchemaResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52838,7 +53343,7 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetHooksNameSchemaResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52865,7 +53370,7 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetHooksNameSchemaResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52898,7 +53403,7 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetHooksNameSchemaResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52931,7 +53436,7 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetHooksNameSchemaResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52958,7 +53463,7 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetHooksNameSchemaResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -52985,7 +53490,7 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetHooksNameSchemaResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53012,7 +53517,7 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetHooksNameSchemaResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53084,9 +53589,10 @@ func ParsePatchHooksNameSettingsResponse(rsp *http.Response) (*PatchHooksNameSet
 }
 
 func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.CancelFunc) (result *PatchHooksNameSettingsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -53103,74 +53609,76 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest HookView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -53187,7 +53695,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PatchHooksNameSettingsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53220,7 +53728,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PatchHooksNameSettingsResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53247,7 +53755,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PatchHooksNameSettingsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53280,7 +53788,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PatchHooksNameSettingsResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53313,7 +53821,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PatchHooksNameSettingsResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53340,7 +53848,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PatchHooksNameSettingsResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53367,7 +53875,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PatchHooksNameSettingsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53394,7 +53902,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PatchHooksNameSettingsResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53427,7 +53935,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PatchHooksNameSettingsResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53454,7 +53962,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PatchHooksNameSettingsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53526,9 +54034,10 @@ func ParseGetHooksNameStatusResponse(rsp *http.Response) (*GetHooksNameStatusRes
 }
 
 func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFunc) (result *GetHooksNameStatusResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -53545,60 +54054,62 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest HookStatusView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -53615,7 +54126,7 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetHooksNameStatusResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53642,7 +54153,7 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetHooksNameStatusResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53669,7 +54180,7 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetHooksNameStatusResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53702,7 +54213,7 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetHooksNameStatusResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53735,7 +54246,7 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetHooksNameStatusResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53762,7 +54273,7 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetHooksNameStatusResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53789,7 +54300,7 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetHooksNameStatusResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53816,7 +54327,7 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetHooksNameStatusResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53888,9 +54399,10 @@ func ParseGetInfoResponse(rsp *http.Response) (*GetInfoResponse, error) {
 }
 
 func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result *GetInfoResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -53907,46 +54419,48 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest InfoView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -53963,7 +54477,7 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetInfoResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -53990,7 +54504,7 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetInfoResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54023,7 +54537,7 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetInfoResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54056,7 +54570,7 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetInfoResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54083,7 +54597,7 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetInfoResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54110,7 +54624,7 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetInfoResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54182,9 +54696,10 @@ func ParseGetKeysResponse(rsp *http.Response) (*GetKeysResponse, error) {
 }
 
 func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result *GetKeysResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -54201,53 +54716,55 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest KeyPageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -54264,7 +54781,7 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetKeysResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54291,7 +54808,7 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetKeysResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54318,7 +54835,7 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetKeysResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54351,7 +54868,7 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetKeysResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54384,7 +54901,7 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetKeysResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54411,7 +54928,7 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetKeysResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54438,7 +54955,7 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetKeysResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54510,9 +55027,10 @@ func ParsePostKeysResponse(rsp *http.Response) (*PostKeysResponse, error) {
 }
 
 func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result *PostKeysResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -54529,67 +55047,69 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 201:
+	case isJSON && status.code == 201:
 		var dest CreatedKeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -54606,7 +55126,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 	}
 
 	switch {
-	case rsp.StatusCode == 201:
+	case status.code == 201:
 		var headers PostKeysResponse201Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54633,7 +55153,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers201 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostKeysResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54660,7 +55180,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostKeysResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54693,7 +55213,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostKeysResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54726,7 +55246,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostKeysResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54753,7 +55273,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostKeysResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54780,7 +55300,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostKeysResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54813,7 +55333,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostKeysResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54840,7 +55360,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostKeysResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -54912,9 +55432,10 @@ func ParseDeleteKeysIdResponse(rsp *http.Response) (*DeleteKeysIdResponse, error
 }
 
 func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (result *DeleteKeysIdResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -54931,70 +55452,72 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		break // No content-type
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest DeleteKeysId409JSONResponseBody
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -55011,7 +55534,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 	}
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		var headers DeleteKeysIdResponse204Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55038,7 +55561,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers204 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers DeleteKeysIdResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55065,7 +55588,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers DeleteKeysIdResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55098,7 +55621,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers DeleteKeysIdResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55131,7 +55654,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers DeleteKeysIdResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55158,7 +55681,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers DeleteKeysIdResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55185,7 +55708,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers DeleteKeysIdResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55212,7 +55735,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers DeleteKeysIdResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55245,7 +55768,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers DeleteKeysIdResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55272,7 +55795,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers DeleteKeysIdResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55344,9 +55867,10 @@ func ParseGetKeysIdResponse(rsp *http.Response) (*GetKeysIdResponse, error) {
 }
 
 func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (result *GetKeysIdResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -55363,60 +55887,62 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest KeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -55433,7 +55959,7 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetKeysIdResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55466,7 +55992,7 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetKeysIdResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55493,7 +56019,7 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetKeysIdResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55526,7 +56052,7 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetKeysIdResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55559,7 +56085,7 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetKeysIdResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55586,7 +56112,7 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetKeysIdResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55613,7 +56139,7 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetKeysIdResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55640,7 +56166,7 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetKeysIdResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55712,9 +56238,10 @@ func ParsePatchKeysIdResponse(rsp *http.Response) (*PatchKeysIdResponse, error) 
 }
 
 func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (result *PatchKeysIdResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -55731,74 +56258,76 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest KeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest PatchKeysId409JSONResponseBody
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -55815,7 +56344,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PatchKeysIdResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55842,7 +56371,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PatchKeysIdResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55869,7 +56398,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PatchKeysIdResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55902,7 +56431,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PatchKeysIdResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55935,7 +56464,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PatchKeysIdResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55962,7 +56491,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PatchKeysIdResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -55989,7 +56518,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PatchKeysIdResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56016,7 +56545,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PatchKeysIdResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56049,7 +56578,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PatchKeysIdResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56076,7 +56605,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PatchKeysIdResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56148,9 +56677,10 @@ func ParsePostKeysIdRevokeResponse(rsp *http.Response) (*PostKeysIdRevokeRespons
 }
 
 func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc) (result *PostKeysIdRevokeResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -56167,74 +56697,76 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest RevokeView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -56251,7 +56783,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostKeysIdRevokeResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56278,7 +56810,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostKeysIdRevokeResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56305,7 +56837,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostKeysIdRevokeResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56338,7 +56870,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostKeysIdRevokeResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56371,7 +56903,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostKeysIdRevokeResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56398,7 +56930,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostKeysIdRevokeResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56425,7 +56957,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostKeysIdRevokeResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56452,7 +56984,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostKeysIdRevokeResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56485,7 +57017,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostKeysIdRevokeResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56512,7 +57044,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostKeysIdRevokeResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56584,9 +57116,10 @@ func ParsePostKeysIdRotateResponse(rsp *http.Response) (*PostKeysIdRotateRespons
 }
 
 func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc) (result *PostKeysIdRotateResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -56603,74 +57136,76 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest RotatedKeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest PostKeysIdRotate409JSONResponseBody
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -56687,7 +57222,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostKeysIdRotateResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56714,7 +57249,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostKeysIdRotateResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56741,7 +57276,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostKeysIdRotateResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56774,7 +57309,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostKeysIdRotateResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56807,7 +57342,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostKeysIdRotateResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56834,7 +57369,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostKeysIdRotateResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56861,7 +57396,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostKeysIdRotateResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56888,7 +57423,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostKeysIdRotateResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56921,7 +57456,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostKeysIdRotateResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -56948,7 +57483,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostKeysIdRotateResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57020,9 +57555,10 @@ func ParseGetKeysIdUsageResponse(rsp *http.Response) (*GetKeysIdUsageResponse, e
 }
 
 func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (result *GetKeysIdUsageResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -57039,67 +57575,69 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest KeyMeteringView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -57116,7 +57654,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetKeysIdUsageResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57143,7 +57681,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetKeysIdUsageResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57170,7 +57708,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetKeysIdUsageResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57203,7 +57741,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetKeysIdUsageResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57236,7 +57774,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetKeysIdUsageResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57263,7 +57801,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers GetKeysIdUsageResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57290,7 +57828,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetKeysIdUsageResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57317,7 +57855,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetKeysIdUsageResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57344,7 +57882,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetKeysIdUsageResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57416,9 +57954,10 @@ func ParseGetKindsResponse(rsp *http.Response) (*GetKindsResponse, error) {
 }
 
 func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result *GetKindsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -57435,39 +57974,41 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest KindsPage
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -57484,7 +58025,7 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetKindsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57511,7 +58052,7 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetKindsResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57538,7 +58079,7 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetKindsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57571,7 +58112,7 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetKindsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57598,7 +58139,7 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetKindsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57670,9 +58211,10 @@ func ParseGetKindsKindInstancesResponse(rsp *http.Response) (*GetKindsKindInstan
 }
 
 func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.CancelFunc) (result *GetKindsKindInstancesResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -57689,46 +58231,48 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest InstancesPage
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -57745,7 +58289,7 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetKindsKindInstancesResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57772,7 +58316,7 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetKindsKindInstancesResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57799,7 +58343,7 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetKindsKindInstancesResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57832,7 +58376,7 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetKindsKindInstancesResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57859,7 +58403,7 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetKindsKindInstancesResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57886,7 +58430,7 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetKindsKindInstancesResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -57958,9 +58502,10 @@ func ParseGetKindsKindInstancesIdResponse(rsp *http.Response) (*GetKindsKindInst
 }
 
 func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.CancelFunc) (result *GetKindsKindInstancesIdResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -57977,46 +58522,48 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest Describe
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -58033,7 +58580,7 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetKindsKindInstancesIdResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58060,7 +58607,7 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetKindsKindInstancesIdResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58087,7 +58634,7 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetKindsKindInstancesIdResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58120,7 +58667,7 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetKindsKindInstancesIdResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58147,7 +58694,7 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetKindsKindInstancesIdResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58174,7 +58721,7 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetKindsKindInstancesIdResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58246,9 +58793,10 @@ func ParseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response) (*GetKind
 }
 
 func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort context.CancelFunc) (result *GetKindsKindInstancesIdViewsViewResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -58265,53 +58813,55 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest ViewPage
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 410:
+	case isJSON && status.code == 410:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON410 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -58328,7 +58878,7 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetKindsKindInstancesIdViewsViewResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58355,7 +58905,7 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetKindsKindInstancesIdViewsViewResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58382,7 +58932,7 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetKindsKindInstancesIdViewsViewResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58415,7 +58965,7 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetKindsKindInstancesIdViewsViewResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58442,7 +58992,7 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 410:
+	case status.code == 410:
 		var headers GetKindsKindInstancesIdViewsViewResponse410Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58469,7 +59019,7 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers410 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetKindsKindInstancesIdViewsViewResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58496,7 +59046,7 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetKindsKindInstancesIdViewsViewResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58568,9 +59118,10 @@ func ParsePostLedgerAmendRateHistoryResponse(rsp *http.Response) (*PostLedgerAme
 }
 
 func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.CancelFunc) (result *PostLedgerAmendRateHistoryResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -58587,67 +59138,69 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest AmendRateHistoryView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -58664,7 +59217,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostLedgerAmendRateHistoryResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58691,7 +59244,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostLedgerAmendRateHistoryResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58718,7 +59271,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostLedgerAmendRateHistoryResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58751,7 +59304,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostLedgerAmendRateHistoryResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58784,7 +59337,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostLedgerAmendRateHistoryResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58811,7 +59364,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostLedgerAmendRateHistoryResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58838,7 +59391,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostLedgerAmendRateHistoryResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58865,7 +59418,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostLedgerAmendRateHistoryResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58898,7 +59451,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostLedgerAmendRateHistoryResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -58970,9 +59523,10 @@ func ParseGetLedgerCheckpointsResponse(rsp *http.Response) (*GetLedgerCheckpoint
 }
 
 func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelFunc) (result *GetLedgerCheckpointsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -58989,32 +59543,34 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest LedgerCheckpoints
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -59031,7 +59587,7 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetLedgerCheckpointsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59058,7 +59614,7 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetLedgerCheckpointsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59091,7 +59647,7 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetLedgerCheckpointsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59118,7 +59674,7 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetLedgerCheckpointsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59190,9 +59746,10 @@ func ParseGetLedgerMigrationResponse(rsp *http.Response) (*GetLedgerMigrationRes
 }
 
 func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFunc) (result *GetLedgerMigrationResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -59209,32 +59766,34 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest LedgerMigration
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -59251,7 +59810,7 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetLedgerMigrationResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59278,7 +59837,7 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetLedgerMigrationResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59311,7 +59870,7 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetLedgerMigrationResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59338,7 +59897,7 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetLedgerMigrationResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59410,9 +59969,10 @@ func ParseGetLedgerRateHistoryResponse(rsp *http.Response) (*GetLedgerRateHistor
 }
 
 func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelFunc) (result *GetLedgerRateHistoryResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -59429,39 +59989,41 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest RateHistoryPage
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -59478,7 +60040,7 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetLedgerRateHistoryResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59505,7 +60067,7 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetLedgerRateHistoryResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59532,7 +60094,7 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetLedgerRateHistoryResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59565,7 +60127,7 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetLedgerRateHistoryResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59592,7 +60154,7 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetLedgerRateHistoryResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59664,9 +60226,10 @@ func ParseGetLedgerReconciliationResponse(rsp *http.Response) (*GetLedgerReconci
 }
 
 func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.CancelFunc) (result *GetLedgerReconciliationResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -59683,32 +60246,34 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest LedgerReconciliation
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -59725,7 +60290,7 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetLedgerReconciliationResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59752,7 +60317,7 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetLedgerReconciliationResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59785,7 +60350,7 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetLedgerReconciliationResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59812,7 +60377,7 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetLedgerReconciliationResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59884,9 +60449,10 @@ func ParseGetLedgerTotalsResponse(rsp *http.Response) (*GetLedgerTotalsResponse,
 }
 
 func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) (result *GetLedgerTotalsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -59903,32 +60469,34 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest LedgerTotals
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -59945,7 +60513,7 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetLedgerTotalsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -59972,7 +60540,7 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetLedgerTotalsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60005,7 +60573,7 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetLedgerTotalsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60032,7 +60600,7 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetLedgerTotalsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60104,9 +60672,10 @@ func ParseGetOpenapiJsonResponse(rsp *http.Response) (*GetOpenapiJsonResponse, e
 }
 
 func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (result *GetOpenapiJsonResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -60123,46 +60692,48 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest map[string]interface{}
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -60179,7 +60750,7 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetOpenapiJsonResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60206,7 +60777,7 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetOpenapiJsonResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60239,7 +60810,7 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetOpenapiJsonResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60272,7 +60843,7 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetOpenapiJsonResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60299,7 +60870,7 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetOpenapiJsonResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60326,7 +60897,7 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetOpenapiJsonResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60398,9 +60969,10 @@ func ParseGetOperationsKeyResponse(rsp *http.Response) (*GetOperationsKeyRespons
 }
 
 func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc) (result *GetOperationsKeyResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -60417,53 +60989,55 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest OperationView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -60480,7 +61054,7 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetOperationsKeyResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60507,7 +61081,7 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetOperationsKeyResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60534,7 +61108,7 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetOperationsKeyResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60567,7 +61141,7 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetOperationsKeyResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60600,7 +61174,7 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetOperationsKeyResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60627,7 +61201,7 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetOperationsKeyResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60654,7 +61228,7 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetOperationsKeyResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60726,9 +61300,10 @@ func ParseDeleteOverlaySectionResponse(rsp *http.Response) (*DeleteOverlaySectio
 }
 
 func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelFunc) (result *DeleteOverlaySectionResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -60745,67 +61320,69 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest OverlayResetView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -60822,7 +61399,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers DeleteOverlaySectionResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60855,7 +61432,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers DeleteOverlaySectionResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60882,7 +61459,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers DeleteOverlaySectionResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60915,7 +61492,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers DeleteOverlaySectionResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60948,7 +61525,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers DeleteOverlaySectionResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -60975,7 +61552,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers DeleteOverlaySectionResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61002,7 +61579,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers DeleteOverlaySectionResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61035,7 +61612,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers DeleteOverlaySectionResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61062,7 +61639,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers DeleteOverlaySectionResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61134,9 +61711,10 @@ func ParsePostPlaneRecordWriteResponse(rsp *http.Response) (*PostPlaneRecordWrit
 }
 
 func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelFunc) (result *PostPlaneRecordWriteResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -61153,67 +61731,69 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest PlaneRecordWriteView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -61230,7 +61810,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostPlaneRecordWriteResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61257,7 +61837,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostPlaneRecordWriteResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61284,7 +61864,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostPlaneRecordWriteResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61317,7 +61897,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostPlaneRecordWriteResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61350,7 +61930,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostPlaneRecordWriteResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61377,7 +61957,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostPlaneRecordWriteResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61404,7 +61984,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostPlaneRecordWriteResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61431,7 +62011,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostPlaneRecordWriteResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61464,7 +62044,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostPlaneRecordWriteResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61536,9 +62116,10 @@ func ParseGetPluginsResponse(rsp *http.Response) (*GetPluginsResponse, error) {
 }
 
 func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (result *GetPluginsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -61555,53 +62136,55 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest PagePluginView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -61618,7 +62201,7 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetPluginsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61645,7 +62228,7 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetPluginsResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61672,7 +62255,7 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetPluginsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61705,7 +62288,7 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetPluginsResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61738,7 +62321,7 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetPluginsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61765,7 +62348,7 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetPluginsResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61792,7 +62375,7 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetPluginsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61864,9 +62447,10 @@ func ParsePostPluginsResponse(rsp *http.Response) (*PostPluginsResponse, error) 
 }
 
 func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (result *PostPluginsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -61883,67 +62467,69 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 201:
+	case isJSON && status.code == 201:
 		var dest PluginInstallView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -61960,7 +62546,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 	}
 
 	switch {
-	case rsp.StatusCode == 201:
+	case status.code == 201:
 		var headers PostPluginsResponse201Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -61987,7 +62573,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers201 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostPluginsResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62014,7 +62600,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostPluginsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62047,7 +62633,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostPluginsResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62080,7 +62666,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostPluginsResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62107,7 +62693,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostPluginsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62134,7 +62720,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostPluginsResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62167,7 +62753,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostPluginsResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62194,7 +62780,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostPluginsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62266,9 +62852,10 @@ func ParsePostPluginsInspectResponse(rsp *http.Response) (*PostPluginsInspectRes
 }
 
 func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFunc) (result *PostPluginsInspectResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -62285,60 +62872,62 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest PluginSchemaView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -62355,7 +62944,7 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostPluginsInspectResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62382,7 +62971,7 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostPluginsInspectResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62409,7 +62998,7 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostPluginsInspectResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62442,7 +63031,7 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostPluginsInspectResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62475,7 +63064,7 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostPluginsInspectResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62502,7 +63091,7 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostPluginsInspectResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62535,7 +63124,7 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostPluginsInspectResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62562,7 +63151,7 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostPluginsInspectResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62634,9 +63223,10 @@ func ParsePostPluginsReloadResponse(rsp *http.Response) (*PostPluginsReloadRespo
 }
 
 func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc) (result *PostPluginsReloadResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -62653,60 +63243,62 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest PluginReloadView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -62723,7 +63315,7 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostPluginsReloadResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62750,7 +63342,7 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostPluginsReloadResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62777,7 +63369,7 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostPluginsReloadResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62810,7 +63402,7 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostPluginsReloadResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62843,7 +63435,7 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostPluginsReloadResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62870,7 +63462,7 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostPluginsReloadResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62903,7 +63495,7 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostPluginsReloadResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -62930,7 +63522,7 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostPluginsReloadResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63002,9 +63594,10 @@ func ParsePostPluginsRollbackResponse(rsp *http.Response) (*PostPluginsRollbackR
 }
 
 func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFunc) (result *PostPluginsRollbackResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -63021,74 +63614,76 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest PluginRollbackView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -63105,7 +63700,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostPluginsRollbackResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63138,7 +63733,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostPluginsRollbackResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63165,7 +63760,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostPluginsRollbackResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63198,7 +63793,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostPluginsRollbackResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63231,7 +63826,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostPluginsRollbackResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63258,7 +63853,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostPluginsRollbackResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63285,7 +63880,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostPluginsRollbackResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63312,7 +63907,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostPluginsRollbackResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63345,7 +63940,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostPluginsRollbackResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63372,7 +63967,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostPluginsRollbackResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63444,9 +64039,10 @@ func ParseDeletePluginsFileResponse(rsp *http.Response) (*DeletePluginsFileRespo
 }
 
 func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc) (result *DeletePluginsFileResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -63463,70 +64059,72 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		break // No content-type
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -63543,7 +64141,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 	}
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		var headers DeletePluginsFileResponse204Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63570,7 +64168,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers204 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers DeletePluginsFileResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63597,7 +64195,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers DeletePluginsFileResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63630,7 +64228,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers DeletePluginsFileResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63663,7 +64261,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers DeletePluginsFileResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63690,7 +64288,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers DeletePluginsFileResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63717,7 +64315,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers DeletePluginsFileResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63744,7 +64342,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers DeletePluginsFileResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63777,7 +64375,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers DeletePluginsFileResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63804,7 +64402,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers DeletePluginsFileResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63876,9 +64474,10 @@ func ParseGetPluginsFileSchemaResponse(rsp *http.Response) (*GetPluginsFileSchem
 }
 
 func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelFunc) (result *GetPluginsFileSchemaResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -63895,67 +64494,69 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest PluginSchemaView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -63972,7 +64573,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetPluginsFileSchemaResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -63999,7 +64600,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetPluginsFileSchemaResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64026,7 +64627,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetPluginsFileSchemaResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64059,7 +64660,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetPluginsFileSchemaResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64092,7 +64693,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetPluginsFileSchemaResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64119,7 +64720,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers GetPluginsFileSchemaResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64146,7 +64747,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetPluginsFileSchemaResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64173,7 +64774,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetPluginsFileSchemaResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64200,7 +64801,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetPluginsFileSchemaResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64272,9 +64873,10 @@ func ParsePostPluginsKindNameReopenResponse(rsp *http.Response) (*PostPluginsKin
 }
 
 func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.CancelFunc) (result *PostPluginsKindNameReopenResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -64291,63 +64893,65 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		break // No content-type
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -64364,7 +64968,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 	}
 
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		var headers PostPluginsKindNameReopenResponse204Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64391,7 +64995,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 			}
 		}
 		response.Headers204 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostPluginsKindNameReopenResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64418,7 +65022,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostPluginsKindNameReopenResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64451,7 +65055,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostPluginsKindNameReopenResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64484,7 +65088,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostPluginsKindNameReopenResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64511,7 +65115,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostPluginsKindNameReopenResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64538,7 +65142,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostPluginsKindNameReopenResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64565,7 +65169,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostPluginsKindNameReopenResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64598,7 +65202,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostPluginsKindNameReopenResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64670,9 +65274,10 @@ func ParseGetRecordsResponse(rsp *http.Response) (*GetRecordsResponse, error) {
 }
 
 func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (result *GetRecordsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -64689,53 +65294,55 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest RecordsPage
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 410:
+	case isJSON && status.code == 410:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON410 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -64752,7 +65359,7 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetRecordsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64779,7 +65386,7 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetRecordsResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64806,7 +65413,7 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetRecordsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64839,7 +65446,7 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetRecordsResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64866,7 +65473,7 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 410:
+	case status.code == 410:
 		var headers GetRecordsResponse410Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64893,7 +65500,7 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers410 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetRecordsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64920,7 +65527,7 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetRecordsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -64993,9 +65600,10 @@ func ParseGetRecordsStreamResponse(rsp *http.Response) (*GetRecordsStreamRespons
 }
 
 func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc) (result *GetRecordsStreamResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -65003,7 +65611,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	streaming := rsp != nil && rsp.StatusCode == http.StatusOK
+	streaming := status.code == http.StatusOK
 	bodyBytes, contentType, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
 	if err != nil {
 		return nil, err
@@ -65023,53 +65631,55 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 410:
+	case isJSON && status.code == 410:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON410 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -65086,7 +65696,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetRecordsStreamResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65113,7 +65723,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetRecordsStreamResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65140,7 +65750,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetRecordsStreamResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65173,7 +65783,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetRecordsStreamResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65206,7 +65816,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers GetRecordsStreamResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65233,7 +65843,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 410:
+	case status.code == 410:
 		var headers GetRecordsStreamResponse410Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65260,7 +65870,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers410 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetRecordsStreamResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65287,7 +65897,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetRecordsStreamResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65356,9 +65966,10 @@ func ParsePostRestartResponse(rsp *http.Response) (*PostRestartResponse, error) 
 }
 
 func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (result *PostRestartResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -65375,67 +65986,69 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 202:
+	case isJSON && status.code == 202:
 		var dest RestartView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON202 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -65452,7 +66065,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 	}
 
 	switch {
-	case rsp.StatusCode == 202:
+	case status.code == 202:
 		var headers PostRestartResponse202Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65479,7 +66092,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers202 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostRestartResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65506,7 +66119,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostRestartResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65539,7 +66152,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostRestartResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65572,7 +66185,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostRestartResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65599,7 +66212,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostRestartResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65626,7 +66239,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostRestartResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65659,7 +66272,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers PostRestartResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65686,7 +66299,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostRestartResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65758,9 +66371,10 @@ func ParseGetTrustResponse(rsp *http.Response) (*GetTrustResponse, error) {
 }
 
 func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result *GetTrustResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -65777,39 +66391,41 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest TrustListView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -65826,7 +66442,7 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetTrustResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65853,7 +66469,7 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetTrustResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65880,7 +66496,7 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetTrustResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65913,7 +66529,7 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetTrustResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -65940,7 +66556,7 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetTrustResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66012,9 +66628,10 @@ func ParsePostTrustApproveResponse(rsp *http.Response) (*PostTrustApproveRespons
 }
 
 func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc) (result *PostTrustApproveResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -66031,74 +66648,76 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest TrustKeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 428:
+	case isJSON && status.code == 428:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON428 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -66115,7 +66734,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostTrustApproveResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66148,7 +66767,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostTrustApproveResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66181,7 +66800,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostTrustApproveResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66214,7 +66833,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostTrustApproveResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66247,7 +66866,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostTrustApproveResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66280,7 +66899,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostTrustApproveResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66313,7 +66932,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostTrustApproveResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66340,7 +66959,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 428:
+	case status.code == 428:
 		var headers PostTrustApproveResponse428Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66373,7 +66992,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers428 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostTrustApproveResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66406,7 +67025,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostTrustApproveResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66484,9 +67103,10 @@ func ParsePostTrustRevokeResponse(rsp *http.Response) (*PostTrustRevokeResponse,
 }
 
 func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) (result *PostTrustRevokeResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -66503,74 +67123,76 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest TrustKeyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 428:
+	case isJSON && status.code == 428:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON428 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -66587,7 +67209,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostTrustRevokeResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66620,7 +67242,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostTrustRevokeResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66653,7 +67275,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostTrustRevokeResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66686,7 +67308,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostTrustRevokeResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66719,7 +67341,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostTrustRevokeResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66752,7 +67374,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostTrustRevokeResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66785,7 +67407,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostTrustRevokeResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66812,7 +67434,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 428:
+	case status.code == 428:
 		var headers PostTrustRevokeResponse428Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66845,7 +67467,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers428 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostTrustRevokeResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66878,7 +67500,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostTrustRevokeResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -66956,9 +67578,10 @@ func ParseGetUsageResponse(rsp *http.Response) (*GetUsageResponse, error) {
 }
 
 func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result *GetUsageResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -66975,60 +67598,62 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest UsageView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -67045,7 +67670,7 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetUsageResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67072,7 +67697,7 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers GetUsageResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67099,7 +67724,7 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetUsageResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67132,7 +67757,7 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetUsageResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67165,7 +67790,7 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers GetUsageResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67192,7 +67817,7 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetUsageResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67219,7 +67844,7 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetUsageResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67246,7 +67871,7 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetUsageResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67318,9 +67943,10 @@ func ParseGetVerifyResponse(rsp *http.Response) (*GetVerifyResponse, error) {
 }
 
 func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (result *GetVerifyResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -67337,32 +67963,34 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest VerifyView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -67379,7 +68007,7 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetVerifyResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67406,7 +68034,7 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetVerifyResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67439,7 +68067,7 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetVerifyResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67466,7 +68094,7 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetVerifyResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67538,9 +68166,10 @@ func ParseGetWhoamiResponse(rsp *http.Response) (*GetWhoamiResponse, error) {
 }
 
 func parseGetWhoamiResponse(rsp *http.Response, abort context.CancelFunc) (result *GetWhoamiResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -67557,32 +68186,34 @@ func parseGetWhoamiResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest WhoamiView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -67599,7 +68230,7 @@ func parseGetWhoamiResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetWhoamiResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67626,7 +68257,7 @@ func parseGetWhoamiResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetWhoamiResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67659,7 +68290,7 @@ func parseGetWhoamiResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetWhoamiResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67686,7 +68317,7 @@ func parseGetWhoamiResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetWhoamiResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67758,9 +68389,10 @@ func ParsePostTermNameApproveResponse(rsp *http.Response) (*PostTermNameApproveR
 }
 
 func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFunc) (result *PostTermNameApproveResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -67777,67 +68409,69 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest MemberApproveView
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 404:
+	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
-	case isJSON && rsp.StatusCode == 409:
+	case isJSON && status.code == 409:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 429:
+	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -67854,7 +68488,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers PostTermNameApproveResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67887,7 +68521,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		var headers PostTermNameApproveResponse400Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67920,7 +68554,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers400 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers PostTermNameApproveResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67953,7 +68587,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers PostTermNameApproveResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -67986,7 +68620,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 404:
+	case status.code == 404:
 		var headers PostTermNameApproveResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68019,7 +68653,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers404 = &headers
-	case rsp.StatusCode == 409:
+	case status.code == 409:
 		var headers PostTermNameApproveResponse409Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68052,7 +68686,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers409 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers PostTermNameApproveResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68079,7 +68713,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 429:
+	case status.code == 429:
 		var headers PostTermNameApproveResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68112,7 +68746,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 			}
 		}
 		response.Headers429 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers PostTermNameApproveResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68190,9 +68824,10 @@ func ParseGetHealthzResponse(rsp *http.Response) (*GetHealthzResponse, error) {
 }
 
 func parseGetHealthzResponse(rsp *http.Response, abort context.CancelFunc) (result *GetHealthzResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	bodyBytes, contentType, _, err := readResponseForParsing(rsp, abort)
@@ -68204,6 +68839,8 @@ func parseGetHealthzResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
@@ -68217,9 +68854,10 @@ func ParseGetLivezResponse(rsp *http.Response) (*GetLivezResponse, error) {
 }
 
 func parseGetLivezResponse(rsp *http.Response, abort context.CancelFunc) (result *GetLivezResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	bodyBytes, contentType, _, err := readResponseForParsing(rsp, abort)
@@ -68231,6 +68869,8 @@ func parseGetLivezResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
@@ -68244,9 +68884,10 @@ func ParseGetMetricsResponse(rsp *http.Response) (*GetMetricsResponse, error) {
 }
 
 func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (result *GetMetricsResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -68263,46 +68904,48 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest MetricsDocument
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -68316,13 +68959,13 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		}
 		response.JSONDefault = &dest
 
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		// Content-type (text/plain) unsupported
 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetMetricsResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68355,7 +68998,7 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetMetricsResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68388,7 +69031,7 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetMetricsResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68421,7 +69064,7 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetMetricsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68448,7 +69091,7 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetMetricsResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68475,7 +69118,7 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetMetricsResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68547,9 +69190,10 @@ func ParseGetMetricsHooksResponse(rsp *http.Response) (*GetMetricsHooksResponse,
 }
 
 func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) (result *GetMetricsHooksResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	// The transport may reuse response headers when the body closes.
@@ -68566,46 +69210,48 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 
 	switch {
-	case isJSON && rsp.StatusCode == 200:
+	case isJSON && status.code == 200:
 		var dest MetricsDocument
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case isJSON && rsp.StatusCode == 401:
+	case isJSON && status.code == 401:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
-	case isJSON && rsp.StatusCode == 403:
+	case isJSON && status.code == 403:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
-	case isJSON && rsp.StatusCode == 413:
+	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
-	case isJSON && rsp.StatusCode == 500:
+	case isJSON && status.code == 500:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
-	case isJSON && rsp.StatusCode == 503:
+	case isJSON && status.code == 503:
 		var dest Error
 		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -68619,13 +69265,13 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 		}
 		response.JSONDefault = &dest
 
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		// Content-type (text/plain) unsupported
 
 	}
 
 	switch {
-	case rsp.StatusCode == 200:
+	case status.code == 200:
 		var headers GetMetricsHooksResponse200Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68658,7 +69304,7 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers200 = &headers
-	case rsp.StatusCode == 401:
+	case status.code == 401:
 		var headers GetMetricsHooksResponse401Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68691,7 +69337,7 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers401 = &headers
-	case rsp.StatusCode == 403:
+	case status.code == 403:
 		var headers GetMetricsHooksResponse403Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68724,7 +69370,7 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers403 = &headers
-	case rsp.StatusCode == 413:
+	case status.code == 413:
 		var headers GetMetricsHooksResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68751,7 +69397,7 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers413 = &headers
-	case rsp.StatusCode == 500:
+	case status.code == 500:
 		var headers GetMetricsHooksResponse500Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68778,7 +69424,7 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers500 = &headers
-	case rsp.StatusCode == 503:
+	case status.code == 503:
 		var headers GetMetricsHooksResponse503Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
 			var value string
@@ -68850,9 +69496,10 @@ func ParseGetReadyzResponse(rsp *http.Response) (*GetReadyzResponse, error) {
 }
 
 func parseGetReadyzResponse(rsp *http.Response, abort context.CancelFunc) (result *GetReadyzResponse, err error) {
+	status := snapshotResponseStatus(rsp)
 	defer func(original *http.Response) {
 		if err != nil {
-			err = &ResponseParseError{HTTPResponse: original, Err: err}
+			err = &ResponseParseError{HTTPResponse: original, Err: err, statusCode: &status.code}
 		}
 	}(rsp)
 	bodyBytes, contentType, _, err := readResponseForParsing(rsp, abort)
@@ -68864,6 +69511,8 @@ func parseGetReadyzResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.statusSnapshot = status
+	response.statusSnapshotSet = true
 	response.contentType = contentType
 	response.contentTypeSet = true
 

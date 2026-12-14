@@ -8,11 +8,20 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
 
 type generatorRunner func(context.Context, string, string) error
+
+func generatorEnv(cmd *exec.Cmd, extra ...string) []string {
+	env := slices.DeleteFunc(cmd.Environ(), func(entry string) bool {
+		key, _, _ := strings.Cut(entry, "=")
+		return strings.EqualFold(key, "GOWORK")
+	})
+	return append(append(env, extra...), "GOWORK=off")
+}
 
 func runGenerator(ctx context.Context, input, output string) error {
 	staging := filepath.Dir(input)
@@ -27,7 +36,7 @@ func runGenerator(ctx context.Context, input, output string) error {
 		return err
 	}
 	host := exec.CommandContext(ctx, "go", "env", "GOHOSTOS", "GOHOSTARCH")
-	host.Env = append(host.Environ(), tempEnv...)
+	host.Env = generatorEnv(host, tempEnv...)
 	// A file lets Wait return when the parent exits even if a descendant
 	// inherited stdout.
 	host.Stdout, host.Stderr = target, os.Stderr
@@ -49,7 +58,7 @@ func runGenerator(ctx context.Context, input, output string) error {
 		executable += ".exe"
 	}
 	build := exec.CommandContext(ctx, "go", "build", "-o", executable, "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen")
-	build.Env = append(build.Environ(), tempEnv...)
+	build.Env = generatorEnv(build, tempEnv...)
 	build.Env = append(build.Env, "GOOS="+platform[0], "GOARCH="+platform[1])
 	build.Stdout, build.Stderr = os.Stdout, os.Stderr
 	if err := runSubprocess(ctx, build); err != nil {
@@ -57,7 +66,7 @@ func runGenerator(ctx context.Context, input, output string) error {
 	}
 
 	cmd := exec.CommandContext(ctx, executable, "--config=oapi-codegen.yaml", "-o", output, input)
-	cmd.Env = append(cmd.Environ(), tempEnv...)
+	cmd.Env = generatorEnv(cmd, tempEnv...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	return runSubprocess(ctx, cmd)
 }

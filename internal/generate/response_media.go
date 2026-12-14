@@ -6,9 +6,10 @@ import (
 	"strconv"
 
 	"github.com/oapi-codegen/oapi-codegen/v2/pkg/util"
+	"golang.org/x/tools/go/ast/astutil"
 )
 
-// Only rewrite media predicates in parsers that use our response template.
+// Use the pre-close snapshots for upstream dispatch predicates in our parsers.
 func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, source []byte) {
 	if function.Recv != nil || function.Body == nil {
 		return
@@ -36,7 +37,17 @@ func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, s
 		}
 		for _, statement := range dispatch.Body.List {
 			clause := statement.(*ast.CaseClause)
-			for _, expression := range clause.List {
+			for i, expression := range clause.List {
+				clause.List[i] = astutil.Apply(expression, func(cursor *astutil.Cursor) bool {
+					if selector, ok := cursor.Node().(*ast.SelectorExpr); ok && sourceOf(selector) == "rsp.StatusCode" {
+						cursor.Replace(&ast.SelectorExpr{
+							X:   ast.NewIdent("status"),
+							Sel: ast.NewIdent("code"),
+						})
+						return false
+					}
+					return true
+				}, nil).(ast.Expr)
 				condition, ok := expression.(*ast.BinaryExpr)
 				if !ok || condition.Op != token.LAND {
 					continue

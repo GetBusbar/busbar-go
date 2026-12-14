@@ -6,12 +6,36 @@ import (
 	"crypto/sha256"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 )
+
+func TestGeneratorEnvDisablesInheritedWorkspace(t *testing.T) {
+	t.Setenv("GOWORK", filepath.Join(t.TempDir(), "go.work"))
+	t.Setenv("BUSBAR_GENERATOR_ENV_TEST", "preserved")
+	build := exec.Command("go", "build")
+	build.Env = generatorEnv(build, "GOOS=linux")
+	var workspaceEntries []string
+	for _, entry := range build.Env {
+		key, _, _ := strings.Cut(entry, "=")
+		if strings.EqualFold(key, "GOWORK") {
+			workspaceEntries = append(workspaceEntries, entry)
+		}
+	}
+	if !slices.Equal(workspaceEntries, []string{"GOWORK=off"}) {
+		t.Fatalf("workspace entries = %v, want only GOWORK=off", workspaceEntries)
+	}
+	for _, entry := range []string{"BUSBAR_GENERATOR_ENV_TEST=preserved", "GOOS=linux"} {
+		if !slices.Contains(build.Env, entry) {
+			t.Errorf("build environment missing %s", entry)
+		}
+	}
+}
 
 func TestDiagnosticProtectsInputsAndClientAliases(t *testing.T) {
 	dir := t.TempDir()

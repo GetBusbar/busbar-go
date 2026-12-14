@@ -23,6 +23,7 @@ func request() {
 }
 
 func parseFixtureResponse(rsp *http.Response, abort context.CancelFunc) {
+	status := snapshotResponseStatus(rsp)
 	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	_, _ = bodyBytes, err
 	switch {
@@ -40,7 +41,7 @@ func parseFixtureResponse(rsp *http.Response, abort context.CancelFunc) {
 		parseDefault()
 	}
 	switch {
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		bindHeaders400()
 	}
 }
@@ -75,24 +76,25 @@ func parseXMLResponse(rsp *http.Response, abort context.CancelFunc) {
 		t.Fatal(err)
 	}
 	want := `func parseFixtureResponse(rsp *http.Response, abort context.CancelFunc) {
+	status := snapshotResponseStatus(rsp)
 	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	_, _ = bodyBytes, err
 	switch {
-	case rsp.StatusCode == 204:
+	case status.code == 204:
 		break // No content-type
-	case isJSON && rsp.StatusCode == 400:
+	case isJSON && status.code == 400:
 		parse400()
-	case isJSON && contentType == "application/vnd.busbar.entry+json" && rsp.StatusCode == 401:
+	case isJSON && contentType == "application/vnd.busbar.entry+json" && status.code == 401:
 		parseEntry()
-	case isJSON && contentType == "application/vnd.busbar.batch+json" && rsp.StatusCode == 401:
+	case isJSON && contentType == "application/vnd.busbar.batch+json" && status.code == 401:
 		parseBatch()
-	case isJSON && rsp.StatusCode/100 == 4:
+	case isJSON && status.code/100 == 4:
 		parse4XX()
 	case isJSON && true:
 		parseDefault()
 	}
 	switch {
-	case rsp.StatusCode == 400:
+	case status.code == 400:
 		bindHeaders400()
 	}
 }
