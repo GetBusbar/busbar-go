@@ -25,17 +25,18 @@ func TestUpdateKeyGroupThreeStates(t *testing.T) {
 func TestUpdateKeyExpiryThreeStates(t *testing.T) {
 	const expiry uint64 = 1793836800
 	for _, tt := range []struct {
-		input string
-		null  bool
-		value *uint64
+		input  string
+		output string
+		null   bool
+		value  *uint64
 	}{
-		{input: `{}`},
+		{input: `{}`, output: `{"expires_at":null}`, null: true},
 		{input: `{"expires_at":null}`, null: true},
 		{input: `{"expires_at":1793836800}`, value: new(expiry)},
 	} {
 		t.Run(tt.input, func(t *testing.T) {
 			request := UpdateKeyReq{ExpiresAtNull: true}
-			if tt.null || tt.value == nil {
+			if tt.input == `{"expires_at":null}` {
 				request = UpdateKeyReq{ExpiresAt: new(uint64)}
 			}
 			if err := json.Unmarshal([]byte(tt.input), &request); err != nil {
@@ -51,8 +52,12 @@ func TestUpdateKeyExpiryThreeStates(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if string(output) != tt.input {
-				t.Errorf("round trip produced %s, want %s", output, tt.input)
+			want := tt.output
+			if want == "" {
+				want = tt.input
+			}
+			if string(output) != want {
+				t.Errorf("round trip produced %s, want %s", output, want)
 			}
 		})
 	}
@@ -63,11 +68,13 @@ func TestUpdateKeyExpiryThreeStates(t *testing.T) {
 
 func TestUpdateKeyUnmarshalPreservesAbsentFields(t *testing.T) {
 	enabled := true
-	request := UpdateKeyReq{Enabled: &enabled, GroupNull: true}
+	const timestamp uint64 = 1793836800
+	expiry := timestamp
+	request := UpdateKeyReq{Enabled: &enabled, GroupNull: true, ExpiresAt: &expiry}
 	if err := json.Unmarshal([]byte(`{}`), &request); err != nil {
 		t.Fatal(err)
 	}
-	if request.Enabled != &enabled || !request.GroupNull {
+	if request.Enabled != &enabled || !request.GroupNull || request.ExpiresAt != &expiry || expiry != timestamp || request.ExpiresAtNull {
 		t.Fatal("absent fields changed existing values")
 	}
 	if err := json.Unmarshal([]byte(`{"group":"new"}`), &request); err != nil {
@@ -81,6 +88,7 @@ func TestUpdateKeyUnmarshalPreservesAbsentFields(t *testing.T) {
 func TestUpdateKeyUnmarshalKeepsValuesOnError(t *testing.T) {
 	for _, input := range []string{
 		`{"enabled":false,"group":1}`,
+		`{"enabled":false,"expirse_at":1793836800}`,
 		`{"group":"new","enabled":"off"}`,
 	} {
 		enabled := true
@@ -175,5 +183,15 @@ func TestKeyWriteBuildersPreserveDiscoveredGrants(t *testing.T) {
 		if _, err := json.Marshal(request); err == nil {
 			t.Errorf("%T allowed a grant to overwrite a declared field", request)
 		}
+	}
+}
+
+func TestUpdateKeyUnmarshalAcceptsCallerCredential(t *testing.T) {
+	var request UpdateKeyReq
+	if err := json.Unmarshal([]byte(`{"allow_caller_credential":["upstream"]}`), &request); err != nil {
+		t.Fatal(err)
+	}
+	if request.AllowCallerCredential == nil || len(*request.AllowCallerCredential) != 1 || (*request.AllowCallerCredential)[0] != "upstream" {
+		t.Fatalf("unexpected caller credential: %+v", request.AllowCallerCredential)
 	}
 }

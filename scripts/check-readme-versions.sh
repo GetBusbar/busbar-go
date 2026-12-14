@@ -28,7 +28,7 @@ fi
 # versions: that is what a history section is for.
 awk -v spec="$spec_version" '
 	/^### History/ { history = 1; next }
-	/^#{1,3} / { history = 0 }
+	/^(#|##|###) / { history = 0 }
 	history || index($0, "version-check: ignore") { next }
 	{
 		line = $0

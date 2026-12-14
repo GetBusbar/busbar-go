@@ -116,9 +116,10 @@
     }
 
     func (t *{{.TypeName}}) UnmarshalJSON(b []byte) error {
+        staged := *t
         {{/* Keep the nil state without reusing bytes shared by copies of the union. */ -}}
-        raw := t.union[:0:0]
-        if err := raw.UnmarshalJSON(b); err != nil {
+        staged.union = t.union[:0:0]
+        if err := staged.union.UnmarshalJSON(b); err != nil {
             return err
         }
         {{if ne 0 (len .Schema.Properties) -}}
@@ -128,13 +129,13 @@
             }
             {{range .Schema.Properties}}
                 if raw, found := object["{{.JsonFieldName}}"]; found {
-                    if err := json.Unmarshal(raw, &t.{{.GoFieldName}}); err != nil {
+                    if err := decodeReplacementField(raw, &staged.{{.GoFieldName}}); err != nil {
                         return fmt.Errorf("error reading '{{.JsonFieldName}}': %w", err)
                     }
                 }
             {{end}}
         {{end -}}
-        t.union = raw
+        *t = staged
         return nil
     }
     {{end}}

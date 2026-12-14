@@ -81,7 +81,7 @@ func deriveSchema(input []byte) ([]byte, error) {
 		return nil, fmt.Errorf("expected one OpenAPI JSON document: %w", err)
 	}
 	annotateUnsignedParameters(schema)
-	annotateUnsignedModels(schema)
+	annotateNumericModels(schema)
 	adaptViewFilters(schema)
 	adaptKeyGrantMaps(schema)
 	if err := adaptCounts(schema); err != nil {
@@ -164,22 +164,31 @@ func adaptViewFilters(document any) {
 	}
 }
 
-func annotateUnsignedModels(document any) {
+func annotateNumericModels(document any) {
 	root, _ := document.(map[string]any)
 	components, _ := root["components"].(map[string]any)
 	schemas, _ := components["schemas"].(map[string]any)
-	for _, path := range [][]string{
-		{"ViewPage", "properties", "as_of"},
-		{"ConfigTreeView", "properties", "config_generation"},
-		{"ConfigTreeView", "properties", "config_version"},
-		{"Describe", "properties", "health", "items", "properties", "observed_at"},
+	for _, target := range []struct {
+		path             []string
+		wireType, goType string
+	}{
+		{[]string{"InstancesPage", "properties", "items", "items", "properties", "state", "properties", "since"}, "integer", "uint64"},
+		{[]string{"KindsPage", "properties", "items", "items", "properties", "instance_count"}, "integer", "uint64"},
+		{[]string{"MetricSample", "properties", "value"}, "number", "float64"},
+		{[]string{"MetricHistogram", "properties", "buckets", "items", "properties", "count"}, "number", "float64"},
+		{[]string{"MetricHistogram", "properties", "count"}, "number", "float64"},
+		{[]string{"MetricHistogram", "properties", "sum"}, "number", "float64"},
+		{[]string{"ViewPage", "properties", "as_of"}, "integer", "uint64"},
+		{[]string{"ConfigTreeView", "properties", "config_generation"}, "integer", "uint64"},
+		{[]string{"ConfigTreeView", "properties", "config_version"}, "integer", "uint64"},
+		{[]string{"Describe", "properties", "health", "items", "properties", "observed_at"}, "integer", "uint64"},
 	} {
 		schema := schemas
-		for _, key := range path {
+		for _, key := range target.path {
 			schema, _ = schema[key].(map[string]any)
 		}
-		if schemaHasType(schema, "integer") {
-			setGoType(schema, "uint64")
+		if schemaHasType(schema, target.wireType) {
+			setGoType(schema, target.goType)
 		}
 	}
 }

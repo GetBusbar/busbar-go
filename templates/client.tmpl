@@ -248,6 +248,9 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, cach
         return nil, err
     }
     {{end}}
+    if pathParam{{$paramIdx}} == "" {
+        return nil, fmt.Errorf("required path parameter %q must not be empty", {{printf "%q" .ParamName}})
+    }
     pathParam{{$paramIdx}} = escapeDotPathParameter(pathParam{{$paramIdx}})
 {{end}}
     serverURL, err := cache.parse(server)

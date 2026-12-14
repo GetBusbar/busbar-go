@@ -73,29 +73,25 @@ func (r *UpdateKeyReq) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &parsed); err != nil {
 		return err
 	}
-	var patch struct {
-		Group     json.RawMessage `json:"group"`
-		ExpiresAt json.RawMessage `json:"expires_at"`
-	}
-	if err := json.Unmarshal(data, &patch); err != nil {
-		return err
-	}
-	if len(patch.Group) != 0 {
-		parsed.GroupNull = bytes.Equal(bytes.TrimSpace(patch.Group), []byte("null"))
-	}
-	parsed.ExpiresAtNull = bytes.Equal(bytes.TrimSpace(patch.ExpiresAt), []byte("null"))
-	if len(patch.ExpiresAt) == 0 {
-		parsed.ExpiresAt = nil
-	}
-
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(data, &fields); err != nil {
 		return err
 	}
+	if raw := fields["group"]; len(raw) != 0 {
+		parsed.GroupNull = bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
+	}
+	if raw := fields["expires_at"]; len(raw) != 0 {
+		parsed.ExpiresAtNull = bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
+	}
+
 	var grants map[string]*[]string
 	for name, raw := range fields {
-		if !isKeyGrantName(name) {
+		switch name {
+		case "allow_caller_credential", "enabled", "group", "expires_at", "labels":
 			continue
+		}
+		if !isKeyGrantName(name) {
+			return fmt.Errorf("unknown key update field %q", name)
 		}
 		var grant *[]string
 		if err := json.Unmarshal(raw, &grant); err != nil {

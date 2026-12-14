@@ -37,7 +37,7 @@ func TestAuditPagePreservesItemsArrayShape(t *testing.T) {
 func TestAuditPageDropsSupersededItems(t *testing.T) {
 	const body = `{"items":[{"action":"one","principal":"old-operator","hash":"old-hash","scheme":2},{"action":"removed"}],"items":[{"action":"new"}]}`
 	var page AuditPageView
-	if err := unmarshalAuditPage([]byte(body), &page); err != nil {
+	if err := UnmarshalAuditPage([]byte(body), &page); err != nil {
 		t.Fatal(err)
 	}
 	if len(page.Items) != 1 || !reflect.DeepEqual(page.Items[0], AuditEntry{Action: "new", Scheme: 1}) {
@@ -45,16 +45,16 @@ func TestAuditPageDropsSupersededItems(t *testing.T) {
 	}
 	// Keep the original backing store observable, even if the decoder clips
 	// the capacity exposed by the shortened slice.
-	original := auditWireItems{{Action: "one"}, {Action: "removed"}}
-	items := original
+	original := []AuditEntry{{Action: "one"}, {Action: "removed"}}
+	items := auditWireItems{entries: original}
 	if err := items.UnmarshalJSON([]byte(`[{"action":"new"}]`)); err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 1 || items[0].Action != "new" {
+	if len(items.entries) != 1 || items.entries[0].Action != "new" {
 		t.Fatalf("unexpected shortened entries: %+v", items)
 	}
 	for i := range original {
-		if &items[0] == &original[i] {
+		if &items.entries[0] == &original[i] {
 			t.Fatal("shorter array retained the superseded backing storage")
 		}
 	}
@@ -63,7 +63,7 @@ func TestAuditPageDropsSupersededItems(t *testing.T) {
 func TestAuditPageItemLimit(t *testing.T) {
 	var page AuditPageView
 	atLimit := `{"items":[` + strings.Repeat(`{},`, MaxAuditPageItems-1) + `{}]}`
-	if err := unmarshalAuditPage([]byte(atLimit), &page); err != nil || len(page.Items) != MaxAuditPageItems {
+	if err := UnmarshalAuditPage([]byte(atLimit), &page); err != nil || len(page.Items) != MaxAuditPageItems {
 		t.Fatalf("at limit: %d entries, %v", len(page.Items), err)
 	}
 	page.Items[0] = AuditEntry{Action: "first", Principal: "operator", Hash: "first-hash", Scheme: 2}
@@ -79,7 +79,7 @@ func TestAuditPageItemLimit(t *testing.T) {
 
 	// An invalid extra element must be rejected for its position before decoding it.
 	overLimit := `{"next_cursor":"replacement","semantics":"replacement","truncated":false,"items":[` + strings.Repeat(`{},`, MaxAuditPageItems) + `null]}`
-	if err := unmarshalAuditPage([]byte(overLimit), &page); err == nil || !strings.Contains(err.Error(), strconv.Itoa(MaxAuditPageItems)) {
+	if err := UnmarshalAuditPage([]byte(overLimit), &page); err == nil || !strings.Contains(err.Error(), strconv.Itoa(MaxAuditPageItems)) {
 		t.Fatalf("over limit: %v", err)
 	}
 	if !reflect.DeepEqual(page, want) {
@@ -145,4 +145,20 @@ func TestAuditPagePreservesExactEventData(t *testing.T) {
 	}
 	requireExactGenericNumber(t, entry.Data["sequence"], "18446744073709551615")
 	requireExactGenericNumber(t, entry.Data["delta"], "9007199254.740993")
+}
+
+func TestParseGetAuditResponseAcceptsMoreThan1000Items(t *testing.T) {
+	body := `{"items":[` + strings.Repeat(`{},`, 1000) + `{}]}`
+	response, err := ParseGetAuditResponse(finalSchemaResponse(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response.JSON200 == nil || len(response.JSON200.Items) != 1001 {
+		t.Fatal("expected all 1001 audit entries")
+	}
+	for i, entry := range response.JSON200.Items {
+		if entry.Scheme != 1 {
+			t.Errorf("item %d scheme = %d, want 1", i, entry.Scheme)
+		}
+	}
 }

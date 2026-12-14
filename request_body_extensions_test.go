@@ -207,3 +207,19 @@ func TestKeyViewNullableAdditionalProperties(t *testing.T) {
 		}
 	}
 }
+
+func TestAdditionalPropertiesUnmarshalKeepsReceiverOnError(t *testing.T) {
+	admin := AdminReq{Scope: "read-only"}
+	grants := map[string]*[]string{"allowed_existing": new([]string{"original"})}
+	request := CreateKeyReq{Name: "original", Admin: &admin, AdditionalProperties: grants}
+	input := `{"admin":{"scope":"full"},"name":"replacement","allowed_added":["new"],"unexpected":true}`
+	if err := json.Unmarshal([]byte(input), &request); err == nil {
+		t.Fatal("accepted unknown field")
+	}
+	if request.Name != "original" || request.Admin != &admin || admin.Scope != "read-only" {
+		t.Fatalf("failed decode changed declared fields: %+v", request)
+	}
+	if _, found := request.Get("allowed_added"); found || len(grants) != 1 {
+		t.Fatal("failed decode changed the existing grants")
+	}
+}
