@@ -689,6 +689,32 @@ func TestDefaultClientRejectsRedirectDroppingHostOverride(t *testing.T) {
 	if err := newDefaultHTTPClient().CheckRedirect(crossOriginPreservingHost, []*http.Request{from}); err != http.ErrUseLastResponse {
 		t.Fatalf("cross-origin redirect preserving Host override returned %v, want http.ErrUseLastResponse", err)
 	}
+	scopedFrom, _ := http.NewRequest(http.MethodGet, "http://[fe80::1%25en0]:8081/info", nil)
+	scopedFrom.Host = "[fe80::1%en0]:8081"
+	scopedTo, _ := http.NewRequest(http.MethodGet, "http://[fe80::1%25en0]:8081/next", nil)
+	if err := newDefaultHTTPClient().CheckRedirect(scopedTo, []*http.Request{scopedFrom}); err != nil {
+		t.Fatalf("same-origin scoped IPv6 redirect returned %v, want nil", err)
+	}
+}
+
+func TestUpdateKeyReqUnmarshalReplacesLabelsOnReuse(t *testing.T) {
+	initial := map[string]string{"env": "prod", "team": "core"}
+	req := UpdateKeyReq{Labels: &initial}
+	if err := json.Unmarshal([]byte(`{"labels":{}}`), &req); err != nil {
+		t.Fatal(err)
+	}
+	if req.Labels == nil || len(*req.Labels) != 0 {
+		t.Fatalf("got labels=%v, want empty map", req.Labels)
+	}
+	if len(initial) != 2 {
+		t.Fatalf("mutated caller's original map: %v", initial)
+	}
+	if err := json.Unmarshal([]byte(`{"labels":{"only":"new"}}`), &req); err != nil {
+		t.Fatal(err)
+	}
+	if req.Labels == nil || len(*req.Labels) != 1 || (*req.Labels)["only"] != "new" {
+		t.Fatalf("got labels=%v, want map[only:new]", req.Labels)
+	}
 }
 
 func TestRedirectDefaultPortIsSameOrigin(t *testing.T) {
