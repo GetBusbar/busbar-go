@@ -599,8 +599,90 @@ func TestDefaultClientRedirectLimit(t *testing.T) {
 	if err := client.CheckRedirect(to, via); err == nil {
 		t.Error("CheckRedirect with 10 prior requests returned nil, want an error")
 	}
-	if replay.closes != 1 {
-		t.Fatalf("rejected redirect closed replay body %d times, want 1", replay.closes)
+	if replay.closes != 0 {
+		t.Fatalf("CheckRedirect pre-closed replay body %d times before net/http cleanup, want 0", replay.closes)
+	}
+}
+
+type singleCloseBody struct {
+	reader       *strings.Reader
+	panicOnReuse bool
+	closed       chan struct{}
+	closes       *int
+}
+
+func (b *singleCloseBody) Read(p []byte) (int, error) { return b.reader.Read(p) }
+func (b *singleCloseBody) Close() error {
+	*b.closes++
+	if b.panicOnReuse {
+		close(b.closed)
+	}
+	return nil
+}
+
+func TestDefaultClientRedirectLimitClosesReplayBodyOnce(t *testing.T) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", server.URL+"/loop")
+		w.WriteHeader(http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+
+	req, err := http.NewRequest(http.MethodPost, server.URL+"/start", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bodies []*int
+	req.GetBody = func() (io.ReadCloser, error) {
+		closes := 0
+		bodies = append(bodies, &closes)
+		// The 11th body (index 10) is never sent because CheckRedirect stops
+		// after 10 redirects; net/http's uerr must be the sole caller of Close.
+		return &singleCloseBody{
+			reader:       strings.NewReader("payload"),
+			panicOnReuse: len(bodies) == 11,
+			closed:       make(chan struct{}),
+			closes:       &closes,
+		}, nil
+	}
+	req.Body, err = req.GetBody()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client := newDefaultHTTPClient()
+	client.Transport = server.Client().Transport
+	resp, err := client.Do(req)
+	if resp != nil && resp.Body != nil {
+		_ = resp.Body.Close()
+	}
+	if err == nil || !strings.Contains(err.Error(), "stopped after 10 redirects") {
+		t.Fatalf("Do returned err=%v, want stopped after 10 redirects", err)
+	}
+	if len(bodies) != 11 {
+		t.Fatalf("got %d replay bodies, want 11", len(bodies))
+	}
+	if *bodies[10] != 1 {
+		t.Fatalf("final unsent replay body closed %d times, want 1", *bodies[10])
+	}
+}
+
+func TestDefaultClientRejectsRedirectDroppingHostOverride(t *testing.T) {
+	from, _ := http.NewRequest(http.MethodGet, "https://gateway.example/info", nil)
+	from.Host = "tenant-a.internal"
+	to, _ := http.NewRequest(http.MethodGet, "https://gateway.example/next", nil)
+	if err := newDefaultHTTPClient().CheckRedirect(to, []*http.Request{from}); err != http.ErrUseLastResponse {
+		t.Fatalf("redirect clearing Host override returned %v, want http.ErrUseLastResponse", err)
+	}
+	sameHost, _ := http.NewRequest(http.MethodGet, "https://gateway.example/next", nil)
+	sameHost.Host = "TENANT-A.INTERNAL:443"
+	if err := newDefaultHTTPClient().CheckRedirect(sameHost, []*http.Request{from}); err != nil {
+		t.Fatalf("redirect preserving Host override returned %v, want nil", err)
+	}
+	fromExplicitDefaultPort, _ := http.NewRequest(http.MethodGet, "https://gateway.example/info", nil)
+	fromExplicitDefaultPort.Host = "gateway.example:443"
+	if err := newDefaultHTTPClient().CheckRedirect(to, []*http.Request{fromExplicitDefaultPort}); err != nil {
+		t.Fatalf("redirect matching URL host and default port returned %v, want nil", err)
 	}
 }
 

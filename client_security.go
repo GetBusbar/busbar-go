@@ -22,16 +22,16 @@ import (
 func newDefaultHTTPClient() *http.Client {
 	return &http.Client{CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {
-			if req.Body != nil {
-				_ = req.Body.Close()
-			}
+			// Returning a regular error enters net/http's uerr, which closes req.Body once.
 			return fmt.Errorf("stopped after 10 redirects")
 		}
 		if len(via) == 0 {
 			return nil
 		}
-		original := via[0].URL
-		if !strings.EqualFold(req.URL.Scheme, original.Scheme) || !sameRedirectHostname(req.URL.Hostname(), original.Hostname()) || effectivePort(req.URL) != effectivePort(original) {
+		original := via[0]
+		reqHost, reqPort, reqOK := requestAuthority(req)
+		origHost, origPort, origOK := requestAuthority(original)
+		if !reqOK || !origOK || !strings.EqualFold(req.URL.Scheme, original.URL.Scheme) || !sameRedirectHostname(reqHost, origHost) || reqPort != origPort {
 			if req.Body != nil {
 				_ = req.Body.Close()
 			}
@@ -39,6 +39,29 @@ func newDefaultHTTPClient() *http.Client {
 		}
 		return nil
 	}}
+}
+
+// requestAuthority returns the wire authority (hostname and effective port)
+// that net/http sends for req, honoring an explicit req.Host override.
+func requestAuthority(req *http.Request) (hostname, port string, ok bool) {
+	if req == nil || req.URL == nil {
+		return "", "", false
+	}
+	if req.Host == "" {
+		return req.URL.Hostname(), effectivePort(req.URL), true
+	}
+	if strings.ContainsAny(req.Host, "/?#@ \t\r\n") {
+		return "", "", false
+	}
+	parsed, err := url.Parse("http://" + req.Host)
+	if err != nil || parsed.Host != req.Host || parsed.Hostname() == "" {
+		return "", "", false
+	}
+	port = parsed.Port()
+	if port == "" {
+		port = defaultPortForScheme(req.URL.Scheme)
+	}
+	return parsed.Hostname(), port, true
 }
 
 // Fold ASCII hostnames and IPv6 addresses. The transport uses IDNA for Unicode
@@ -282,7 +305,11 @@ func effectivePort(endpoint *url.URL) string {
 	if port := endpoint.Port(); port != "" {
 		return port
 	}
-	switch strings.ToLower(endpoint.Scheme) {
+	return defaultPortForScheme(endpoint.Scheme)
+}
+
+func defaultPortForScheme(scheme string) string {
+	switch strings.ToLower(scheme) {
 	case "http":
 		return "80"
 	case "https":
