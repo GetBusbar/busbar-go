@@ -135,20 +135,29 @@ exit 0
 			t.Fatal(err)
 		}
 		defer stdoutFile.Close()
+		aliveReader, aliveWriter, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer aliveReader.Close()
 
 		ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
 		defer cancel()
 		// A file-backed stdout lets cmd.Wait return as soon as the parent exits,
 		// even while the background descendant still holds the descriptor.
+		// The parent closes fd 3 after spawning sleep so aliveReader observes EOF
+		// immediately when the descendant exits, even if it remains a zombie on Linux.
 		cmd := exec.Command("/bin/sh", "-c", `
 sleep 20 &
 child=$!
+exec 3>&-
 printf '%d\n' "$child" > "$1"
 : > "$2"
 while [ -f "$2" ]; do sleep 0.01; done
 exit 0
 `, "sh", pidFile, readyFile)
 		cmd.Stdout = stdoutFile
+		cmd.ExtraFiles = []*os.File{aliveWriter}
 		done := make(chan error, 1)
 		go func() {
 			done <- runSubprocess(ctx, cmd)
@@ -160,9 +169,13 @@ exit 0
 				break
 			}
 			if time.Now().After(deadline) {
+				_ = aliveWriter.Close()
 				t.Fatal("descendant did not start")
 			}
 			time.Sleep(10 * time.Millisecond)
+		}
+		if err := aliveWriter.Close(); err != nil {
+			t.Fatal(err)
 		}
 		rawPID, err := os.ReadFile(pidFile)
 		if err != nil {
@@ -181,15 +194,12 @@ exit 0
 		if !errors.Is(err, context.Canceled) {
 			t.Fatalf("expected cancellation error, got %v", err)
 		}
-		killDeadline := time.Now().Add(2 * time.Second)
-		for {
-			if err := syscall.Kill(childPID, 0); errors.Is(err, syscall.ESRCH) {
-				break
-			}
-			if time.Now().After(killDeadline) {
-				t.Fatalf("descendant %d survived canceled parent exit", childPID)
-			}
-			time.Sleep(10 * time.Millisecond)
+		if err := aliveReader.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {
+			t.Fatal(err)
+		}
+		var buf [1]byte
+		if n, err := aliveReader.Read(buf[:]); n != 0 || !errors.Is(err, io.EOF) {
+			t.Fatalf("descendant %d survived canceled parent exit: n=%d err=%v", childPID, n, err)
 		}
 	})
 }
