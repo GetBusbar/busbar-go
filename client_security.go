@@ -345,10 +345,20 @@ func (b *editorTrackedBody) Close() error {
 }
 
 type requestBodyEditState struct {
-	getBodySet bool
-	initial    *editorTrackedBody
-	displaced  []*editorTrackedBody
-	tracked    []*editorTrackedBody
+	getBodySet        bool
+	initial           *editorTrackedBody
+	helperBody        *editorTrackedBody
+	helperGetBody     func() (io.ReadCloser, error)
+	origHelperGetBody func() (io.ReadCloser, error)
+	displaced         []*editorTrackedBody
+	tracked           []*editorTrackedBody
+}
+
+func (s *requestBodyEditState) displace(body, keep *editorTrackedBody) {
+	if body != nil && body != keep && body != s.initial &&
+		!slices.Contains(s.displaced, body) {
+		s.displaced = append(s.displaced, body)
+	}
 }
 
 func (s *requestBodyEditState) trackBody(body io.ReadCloser) *editorTrackedBody {
@@ -391,13 +401,18 @@ func SetRequestBody(req *http.Request, body io.ReadCloser, contentLength int64, 
 		state.getBodySet = true
 		previous := state.trackBody(req.Body)
 		replacement := state.trackBody(body)
-		if previous != nil && previous != replacement && previous != state.initial &&
-			!slices.Contains(state.displaced, previous) {
-			state.displaced = append(state.displaced, previous)
-		}
+		state.displace(previous, replacement)
+		state.displace(state.helperBody, replacement)
 		if replacement != nil {
 			body = replacement
 		}
+		state.helperBody = replacement
+		state.origHelperGetBody = getBody
+		if getBody != nil {
+			orig := getBody
+			getBody = func() (io.ReadCloser, error) { return orig() }
+		}
+		state.helperGetBody = getBody
 	}
 	req.Body, req.ContentLength, req.GetBody = body, contentLength, getBody
 }

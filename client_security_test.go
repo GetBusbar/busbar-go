@@ -1025,6 +1025,46 @@ func TestRequestEditorDirectSameBodyReassignmentPreservesGetBody(t *testing.T) {
 	}
 }
 
+func TestRequestEditorDirectOverrideAfterSetRequestBodyClearsGetBodyAndClosesIntermediate(t *testing.T) {
+	original := &countingBody{remaining: 4}
+	intermediate := &countingBody{remaining: 4}
+	final := &countingBody{remaining: 4}
+	replay := func() (io.ReadCloser, error) {
+		return io.NopCloser(strings.NewReader("stale")), nil
+	}
+	doer := requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+		if req.GetBody != nil {
+			t.Fatal("stale GetBody from SetRequestBody was retained after direct req.Body replacement")
+		}
+		if original.closes != 0 || intermediate.closes != 0 || final.closes != 0 {
+			t.Fatal("request bodies closed before doer received request")
+		}
+		return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, req.Body.Close()
+	})
+	client, err := NewClient("https://example.test", WithHTTPClient(doer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", original, func(_ context.Context, req *http.Request) error {
+		SetRequestBody(req, intermediate, 4, replay)
+		req.Body = final
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("request error = %v", err)
+	}
+	_ = response.Body.Close()
+	for name, body := range map[string]*countingBody{
+		"original":     original,
+		"intermediate": intermediate,
+		"final":        final,
+	} {
+		if body.closes != 1 {
+			t.Errorf("%s body closed %d times, want once", name, body.closes)
+		}
+	}
+}
+
 func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 	for _, tt := range []struct {
 		name      string

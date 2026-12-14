@@ -20014,6 +20014,9 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 			}
 			state.getBodySet = false
 			state.initial = tracked
+			state.helperBody = nil
+			state.helperGetBody = nil
+			state.origHelperGetBody = nil
 			state.displaced = nil
 			var err error
 			if edit == nil {
@@ -20021,13 +20024,15 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 			} else {
 				err = edit(ctx, req)
 			}
-			if current := state.trackBody(req.Body); current != nil {
+			current := state.trackBody(req.Body)
+			if current != nil {
 				req.Body = current
 			}
 			bodyChanged := req.Body != before
 			if tracked != nil && bodyChanged {
 				displaced = append(displaced, tracked)
 			}
+			state.displace(state.helperBody, current)
 			displaced = append(displaced, state.displaced...)
 			if err != nil {
 				// No doer will receive the request and close its body.
@@ -20044,13 +20049,19 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 			if unchangedGetBody {
 				req.GetBody = origGetBody
 			}
-			if bodyChanged {
+			unchangedHelperGetBody := state.helperGetBody != nil &&
+				sameEditorGetBody(req.GetBody, state.helperGetBody)
+			if unchangedHelperGetBody {
+				req.GetBody = state.origHelperGetBody
+			}
+			helperOverwritten := state.getBodySet && current != state.helperBody
+			if bodyChanged || helperOverwritten {
 				if req.Body == nil || req.Body == http.NoBody {
 					req.ContentLength = 0
 					req.GetBody = nil
 				} else {
 					editorInstalledBody = true
-					if unchangedGetBody {
+					if unchangedGetBody || (helperOverwritten && unchangedHelperGetBody) {
 						req.GetBody = nil
 					}
 				}
