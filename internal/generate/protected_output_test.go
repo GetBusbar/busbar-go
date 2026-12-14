@@ -159,13 +159,17 @@ func TestDiagnosticWithDanglingClientChain(t *testing.T) {
 }
 
 func TestDiagnosticRejectsModuleFiles(t *testing.T) {
+	spec, err := os.ReadFile(filepath.Join("..", "..", "openapi.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	dir := t.TempDir()
 	t.Chdir(dir)
-	for name, contents := range map[string]string{
-		"openapi.json":      `{"openapi":"3.1.0","info":{"title":"test","version":"0.1.0"},"paths":{}}`,
-		"oapi-codegen.yaml": "package: busbar\n",
+	for name, contents := range map[string][]byte{
+		"openapi.json":      spec,
+		"oapi-codegen.yaml": []byte("package: busbar\n"),
 	} {
-		if err := os.WriteFile(name, []byte(contents), 0600); err != nil {
+		if err := os.WriteFile(name, contents, 0600); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -42,6 +42,9 @@ func generate() error {
 }
 
 func generateContext(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	input, err := os.ReadFile("openapi.json")
 	if err != nil {
 		return err
