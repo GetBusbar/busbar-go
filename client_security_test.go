@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/iotest"
 )
@@ -982,46 +983,107 @@ func TestRequestEditorsCloseRestoredBodiesOnce(t *testing.T) {
 }
 
 func TestRequestEditorDirectSameBodyReassignmentPreservesGetBody(t *testing.T) {
-	raw := &countingBody{remaining: 4}
-	replay := func() (io.ReadCloser, error) {
-		return io.NopCloser(strings.NewReader("replayed")), nil
+	for _, tt := range []struct {
+		name string
+		wrap func(io.ReadCloser) io.ReadCloser
+	}{
+		{
+			name: "comparable pointer body",
+			wrap: func(body io.ReadCloser) io.ReadCloser { return body },
+		},
+		{
+			name: "non-comparable slice-backed body",
+			wrap: func(body io.ReadCloser) io.ReadCloser {
+				return sliceFieldRequestBody{ReadCloser: body, data: []byte{1, 2, 3}}
+			},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			raw := &countingBody{remaining: 4}
+			body := tt.wrap(raw)
+			replay := func() (io.ReadCloser, error) {
+				return io.NopCloser(strings.NewReader("replayed")), nil
+			}
+			doer := requestDoerFunc(func(req *http.Request) (*http.Response, error) {
+				if req.GetBody == nil {
+					t.Fatal("req.GetBody was cleared after direct reassignment of the same body")
+				}
+				replayed, err := req.GetBody()
+				if err != nil {
+					t.Fatalf("req.GetBody() error = %v", err)
+				}
+				defer replayed.Close()
+				got, err := io.ReadAll(replayed)
+				if err != nil || string(got) != "replayed" {
+					t.Fatalf("replayed body = %q (%v), want %q", got, err, "replayed")
+				}
+				return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, req.Body.Close()
+			})
+			client, err := NewClient(
+				"https://example.test",
+				WithHTTPClient(doer),
+				WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+					SetRequestBody(req, body, 4, replay)
+					return nil
+				}),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", nil, func(_ context.Context, req *http.Request) error {
+				req.Body = body
+				return nil
+			})
+			if err != nil {
+				t.Fatalf("request error = %v", err)
+			}
+			_ = response.Body.Close()
+			if raw.closes != 1 {
+				t.Fatalf("raw body closed %d times, want once", raw.closes)
+			}
+		})
 	}
-	doer := requestDoerFunc(func(req *http.Request) (*http.Response, error) {
-		if req.GetBody == nil {
-			t.Fatal("req.GetBody was cleared after direct reassignment of the same body")
-		}
-		replayed, err := req.GetBody()
-		if err != nil {
-			t.Fatalf("req.GetBody() error = %v", err)
-		}
-		defer replayed.Close()
-		got, err := io.ReadAll(replayed)
-		if err != nil || string(got) != "replayed" {
-			t.Fatalf("replayed body = %q (%v), want %q", got, err, "replayed")
-		}
-		return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, req.Body.Close()
-	})
-	client, err := NewClient(
-		"https://example.test",
-		WithHTTPClient(doer),
-		WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
-			SetRequestBody(req, raw, 4, replay)
-			return nil
-		}),
-	)
+}
+
+func TestDefaultClientClosesUnusedReplayBodyOnRejectedCrossOriginRedirect(t *testing.T) {
+	var targetHits atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		targetHits.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer target.Close()
+
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Location", target.URL+"/next")
+		w.WriteHeader(http.StatusTemporaryRedirect)
+	}))
+	defer origin.Close()
+
+	initial := &countingBody{remaining: 4}
+	replay := &countingBody{remaining: 4}
+	client, err := NewClient(origin.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", nil, func(_ context.Context, req *http.Request) error {
-		req.Body = raw
+		SetRequestBody(req, initial, 4, func() (io.ReadCloser, error) {
+			return replay, nil
+		})
 		return nil
 	})
 	if err != nil {
 		t.Fatalf("request error = %v", err)
 	}
 	_ = response.Body.Close()
-	if raw.closes != 1 {
-		t.Fatalf("raw body closed %d times, want once", raw.closes)
+	if response.StatusCode != http.StatusTemporaryRedirect {
+		t.Fatalf("status = %d, want %d", response.StatusCode, http.StatusTemporaryRedirect)
+	}
+	if targetHits.Load() != 0 {
+		t.Fatalf("cross-origin redirect target received %d requests, want 0", targetHits.Load())
+	}
+	if replay.closes != 1 {
+		t.Fatalf("unused replay body closed %d times, want 1", replay.closes)
 	}
 }
 
