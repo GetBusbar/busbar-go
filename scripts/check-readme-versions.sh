@@ -71,7 +71,7 @@ fi
 # Everything from `### History` to the next heading of level 1-3 may name older
 # versions: that is what a history section is for.
 awk -v spec="$spec_version" '
-	/^ ? ? ?(```+|~~~+)/ {
+	!comment && /^ ? ? ?(```+|~~~+)/ {
 		match($0, /```+|~~~+/)
 		char = substr($0, RSTART, 1)
 		length_of_run = RLENGTH
@@ -87,8 +87,29 @@ awk -v spec="$spec_version" '
 			next
 		}
 	}
-	fence == "" && /^### History[[:space:]]*$/ { history = 1; next }
-	fence == "" && /^(#|##|###) / { history = 0 }
+	fence == "" {
+		rest = $0
+		visible = ""
+		while (1) {
+			if (comment) {
+				end = index(rest, "-->")
+				if (!end)
+					break
+				rest = substr(rest, end + 3)
+				comment = 0
+			}
+			start = index(rest, "<!--")
+			if (!start) {
+				visible = visible rest
+				break
+			}
+			visible = visible substr(rest, 1, start - 1)
+			rest = substr(rest, start + 4)
+			comment = 1
+		}
+	}
+	fence == "" && visible ~ /^### History[[:space:]]*$/ { history = 1; next }
+	fence == "" && visible ~ /^(#|##|###) / { history = 0 }
 	history || index($0, "version-check: ignore") { next }
 	{
 		line = $0

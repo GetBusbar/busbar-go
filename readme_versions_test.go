@@ -9,8 +9,10 @@ import (
 )
 
 func TestReadmeVersionMarkerIgnoresHTMLComments(t *testing.T) {
-	if _, err := exec.LookPath("jq"); err != nil {
-		t.Skip("README version check requires jq")
+	for _, tool := range []string{"sh", "jq"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("README version check requires %s", tool)
+		}
 	}
 	const marker = "- **Generated from:** busbar OpenAPI `info.version` `1.6.0`\n"
 	script, err := os.ReadFile("scripts/check-readme-versions.sh")
@@ -42,6 +44,7 @@ func TestReadmeVersionMarkerIgnoresHTMLComments(t *testing.T) {
 		{"heading inside comment", "<!--\n## History\n-->\n" + marker, true},
 		{"fence inside comment", "<!--\n```\n-->\n" + marker, true},
 		{"comment inside fence", "```md\n<!--\n" + marker + "```\n" + marker, true},
+		{"commented history heading cannot hide stale version", marker + "<!--\n### History\n-->\nBuilt for 1.5.0.\n", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			write(filepath.Join(root, "README.md"), []byte("## Versioning\n\n"+tc.body))
@@ -50,8 +53,8 @@ func TestReadmeVersionMarkerIgnoresHTMLComments(t *testing.T) {
 				if err != nil {
 					t.Fatalf("visible marker rejected: %v\n%s", err, output)
 				}
-			} else if err == nil || !strings.Contains(string(output), "missing the marker under Versioning") {
-				t.Fatalf("hidden marker did not trigger the expected failure: %v\n%s", err, output)
+			} else if err == nil || (!strings.Contains(string(output), "missing the marker under Versioning") && !strings.Contains(string(output), "outside the History section")) {
+				t.Fatalf("hidden marker or stale version did not trigger the expected failure: %v\n%s", err, output)
 			}
 		})
 	}
