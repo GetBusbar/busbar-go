@@ -348,6 +348,29 @@ type requestBodyEditState struct {
 	getBodySet bool
 	initial    *editorTrackedBody
 	displaced  []*editorTrackedBody
+	tracked    []*editorTrackedBody
+}
+
+func (s *requestBodyEditState) trackBody(body io.ReadCloser) *editorTrackedBody {
+	if body == nil || body == http.NoBody {
+		return nil
+	}
+	if tracked, ok := body.(*editorTrackedBody); ok {
+		if !slices.Contains(s.tracked, tracked) {
+			s.tracked = append(s.tracked, tracked)
+		}
+		return tracked
+	}
+	if reflect.ValueOf(body).Comparable() {
+		for _, existing := range s.tracked {
+			if existing.ReadCloser == body {
+				return existing
+			}
+		}
+	}
+	tracked := &editorTrackedBody{ReadCloser: body}
+	s.tracked = append(s.tracked, tracked)
+	return tracked
 }
 
 var activeRequestBodyEdits sync.Map // map[*http.Request]*requestBodyEditState
@@ -366,22 +389,14 @@ func SetRequestBody(req *http.Request, body io.ReadCloser, contentLength int64, 
 	if active, ok := activeRequestBodyEdits.Load(req); ok {
 		state := active.(*requestBodyEditState)
 		state.getBodySet = true
-		prev := req.Body
-		tracked, _ := prev.(*editorTrackedBody)
-		sameBody := reflect.ValueOf(body).Comparable() && prev == body
-		if tracked != nil && reflect.ValueOf(body).Comparable() && tracked.ReadCloser == body {
-			body, sameBody = tracked, true
+		previous := state.trackBody(req.Body)
+		replacement := state.trackBody(body)
+		if previous != nil && previous != replacement && previous != state.initial &&
+			!slices.Contains(state.displaced, previous) {
+			state.displaced = append(state.displaced, previous)
 		}
-		if prev != nil && prev != http.NoBody && !sameBody {
-			if tracked == nil {
-				tracked = &editorTrackedBody{ReadCloser: prev}
-			}
-			if tracked != state.initial && !slices.Contains(state.displaced, tracked) {
-				state.displaced = append(state.displaced, tracked)
-			}
-		}
-		if _, tracked := body.(*editorTrackedBody); !tracked && body != nil && body != http.NoBody {
-			body = &editorTrackedBody{ReadCloser: body}
+		if replacement != nil {
+			body = replacement
 		}
 	}
 	req.Body, req.ContentLength, req.GetBody = body, contentLength, getBody

@@ -20,6 +20,23 @@ fi
 status=0
 marker="- **Generated from:** busbar OpenAPI \`info.version\` \`$spec_version\`"
 if ! awk -v marker="$marker" '
+	/^ ? ? ?(```+|~~~+)/ {
+		match($0, /```+|~~~+/)
+		char = substr($0, RSTART, 1)
+		length_of_run = RLENGTH
+		rest = substr($0, RSTART + RLENGTH)
+		if (fence != "") {
+			if (char == fence && length_of_run >= fence_length && rest ~ /^[ \t]*$/)
+				fence = ""
+			next
+		}
+		if (char == "~" || index(rest, "`") == 0) {
+			fence = char
+			fence_length = length_of_run
+			next
+		}
+	}
+	fence != "" { next }
 	/^## Versioning[[:space:]]*$/ { versioning = 1; next }
 	/^(#|##) / || /^### History[[:space:]]*$/ { versioning = 0 }
 	versioning && index($0, marker) == 1 { found = 1 }
