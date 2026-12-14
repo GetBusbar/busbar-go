@@ -210,13 +210,17 @@ func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
 		wantJSON                   bool
 	}{
 		{"GET reused as HEAD", http.MethodGet, http.MethodHead, "application/json", "application/json", `{}`, true},
-		{"HEAD reused as GET", http.MethodHead, http.MethodGet, "application/json", "application/json", "", false},
+		{"HEAD reused as GET", http.MethodHead, http.MethodGet, "application/json", "text/plain", "", false},
 		{"JSON header replaced", http.MethodGet, http.MethodGet, "application/problem+json", "text/plain", `{}`, true},
 		{"text header replaced", http.MethodGet, http.MethodGet, "text/plain", "application/json", "plain text", false},
+		{"missing header added", http.MethodGet, http.MethodGet, "", "application/json", "plain text", false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			request := &http.Request{Method: tt.method}
-			header := http.Header{"Content-Type": {tt.contentType}, "Cache-Control": {"no-store"}}
+			header := http.Header{"Cache-Control": {"no-store"}}
+			if tt.contentType != "" {
+				header.Set("Content-Type", tt.contentType)
+			}
 			body := &requestReuseBody{Reader: strings.NewReader(tt.payload), onClose: func() {
 				request.Method = tt.reusedMethod
 				header.Set("Content-Type", tt.reusedType)
@@ -240,10 +244,39 @@ func TestParseResponseClassifiesBeforeClosingBody(t *testing.T) {
 			if response.HTTPResponse != original || (response.JSON200 != nil) != tt.wantJSON {
 				t.Fatalf("expected original metadata and JSON presence %t, got %+v", tt.wantJSON, response)
 			}
+			if got := response.ContentType(); got != tt.contentType {
+				t.Errorf("ContentType() = %q, want pre-close value %q", got, tt.contentType)
+			}
 			if response.Headers200 == nil || response.Headers200.CacheControl == nil || *response.Headers200.CacheControl != "no-store" {
 				t.Fatalf("expected pre-close Cache-Control, got %+v", response.Headers200)
 			}
 		})
+	}
+}
+
+func TestStreamResponsePreservesContentTypeAfterClose(t *testing.T) {
+	const contentType = "text/event-stream; charset=utf-8"
+	header := http.Header{"Content-Type": {contentType}}
+	body := &requestReuseBody{Reader: strings.NewReader(""), onClose: func() {
+		header.Set("Content-Type", "text/plain")
+	}}
+	original := &http.Response{StatusCode: http.StatusOK, Header: header, Body: body}
+	response, err := ParseGetAuditStreamResponse(original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body.closes != 0 {
+		t.Fatalf("stream body closed during parsing")
+	}
+	if err := response.HTTPResponse.Body.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if got := response.ContentType(); got != contentType {
+		t.Errorf("ContentType() = %q, want %q", got, contentType)
+	}
+	manual := GetAuditStreamResponse{HTTPResponse: original}
+	if got := manual.ContentType(); got != "text/plain" {
+		t.Errorf("manually constructed response ContentType() = %q, want text/plain", got)
 	}
 }
 
@@ -419,18 +452,35 @@ func TestResponseParseErrorMessageKeepsReaderDetailsInCause(t *testing.T) {
 	}
 }
 
+type interfaceFieldRequestBody struct {
+	io.ReadCloser
+	value any
+}
+
+type sliceFieldRequestBody struct {
+	io.ReadCloser
+	data []byte
+}
+
 func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 	for _, tt := range []struct {
 		name      string
 		perCall   bool
 		clearBody bool
 		swapBody  bool
+		wrapBody  func(io.ReadCloser) io.ReadCloser
 	}{
-		{"client editor", false, false, false},
-		{"call editor", true, false, false},
-		{"client editor clears body", false, true, false},
-		{"call editor clears body", true, true, false},
-		{"call editor replaces body", true, false, true},
+		{name: "client editor"},
+		{name: "call editor", perCall: true},
+		{name: "client editor clears body", clearBody: true},
+		{name: "call editor clears body", perCall: true, clearBody: true},
+		{name: "call editor replaces body", perCall: true, swapBody: true},
+		{name: "body with slice in interface field", wrapBody: func(body io.ReadCloser) io.ReadCloser {
+			return interfaceFieldRequestBody{ReadCloser: body, value: []byte{1}}
+		}},
+		{name: "replacement has same non-comparable type", perCall: true, swapBody: true, wrapBody: func(body io.ReadCloser) io.ReadCloser {
+			return sliceFieldRequestBody{ReadCloser: body, data: []byte{1}}
+		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			editorErr := errors.New("request editor declined")
@@ -442,6 +492,9 @@ func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 				if tt.swapBody {
 					replacement = &countingBody{remaining: 1}
 					req.Body = replacement
+					if tt.wrapBody != nil {
+						req.Body = tt.wrapBody(replacement)
+					}
 				}
 				return editorErr
 			}
@@ -457,7 +510,11 @@ func TestRequestEditorErrorClosesUnsentBody(t *testing.T) {
 				t.Fatal(err)
 			}
 			body := &countingBody{remaining: 1}
-			response, err := client.PostGroupsWithBody(context.Background(), nil, "application/json", body, callEditors...)
+			var requestBody io.ReadCloser = body
+			if tt.wrapBody != nil {
+				requestBody = tt.wrapBody(body)
+			}
+			response, err := client.PostGroupsWithBody(context.Background(), nil, "application/json", requestBody, callEditors...)
 			if response != nil || err != editorErr {
 				t.Fatalf("expected the editor error, got %v", err)
 			}

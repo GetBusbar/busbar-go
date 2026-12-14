@@ -20310,7 +20310,11 @@ func newGetReadyzRequest(ctx context.Context, cache *serverURLCache, server stri
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, editors := range [][]RequestEditorFn{c.RequestEditors, additionalEditors} {
 		for i, edit := range editors {
-			previousBody := req.Body
+			var tracked *editorTrackedBody
+			if req.Body != nil {
+				tracked = &editorTrackedBody{ReadCloser: req.Body}
+				req.Body = tracked
+			}
 			var err error
 			if edit == nil {
 				err = fmt.Errorf("request editor at index %d is nil", i)
@@ -20319,8 +20323,16 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 			}
 			if err != nil {
 				// No doer will receive the request and close its body.
-				closeUnsentBodies(previousBody, req.Body)
+				if req.Body != nil && req.Body != tracked {
+					_ = req.Body.Close()
+				}
+				if tracked != nil {
+					_ = tracked.Close()
+				}
 				return err
+			}
+			if req.Body == tracked {
+				req.Body = tracked.ReadCloser
 			}
 		}
 	}
@@ -21270,8 +21282,10 @@ type GetAdminAuthResponseDefaultHeaders struct {
 }
 
 type GetAdminAuthResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AdminAuthView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -21360,6 +21374,9 @@ func (r GetAdminAuthResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAdminAuthResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -21452,8 +21469,10 @@ type PutAdminAuthResponseDefaultHeaders struct {
 }
 
 type PutAdminAuthResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AdminAuthPutView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -21569,6 +21588,9 @@ func (r PutAdminAuthResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PutAdminAuthResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -21643,8 +21665,10 @@ type GetAuditResponseDefaultHeaders struct {
 }
 
 type GetAuditResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuditPageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -21742,6 +21766,9 @@ func (r GetAuditResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAuditResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -21799,8 +21826,10 @@ type GetAuditHeadResponseDefaultHeaders struct {
 }
 
 type GetAuditHeadResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuditChainHeadView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -21880,6 +21909,9 @@ func (r GetAuditHeadResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAuditHeadResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -21945,8 +21977,10 @@ type GetAuditKeysResponseDefaultHeaders struct {
 }
 
 type GetAuditKeysResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuditChainKeysView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -22035,6 +22069,9 @@ func (r GetAuditKeysResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAuditKeysResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -22100,8 +22137,10 @@ type GetAuditRangeResponseDefaultHeaders struct {
 }
 
 type GetAuditRangeResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuditChainRangeView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -22190,6 +22229,9 @@ func (r GetAuditRangeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAuditRangeResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -22271,8 +22313,10 @@ type GetAuditStreamResponseDefaultHeaders struct {
 }
 
 type GetAuditStreamResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -22372,6 +22416,9 @@ func (r GetAuditStreamResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAuditStreamResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -22438,8 +22485,10 @@ type GetAuthResponseDefaultHeaders struct {
 }
 
 type GetAuthResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AuthView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -22528,6 +22577,9 @@ func (r GetAuthResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAuthResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -22611,8 +22663,10 @@ type PostAuthCacheFlushResponseDefaultHeaders struct {
 }
 
 type PostAuthCacheFlushResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *CacheFlushView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -22719,6 +22773,9 @@ func (r PostAuthCacheFlushResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostAuthCacheFlushResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -22794,8 +22851,10 @@ type PostChainBreakResponseDefaultHeaders struct {
 }
 
 type PostChainBreakResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
@@ -22886,6 +22945,9 @@ func (r PostChainBreakResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostChainBreakResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -22969,8 +23031,10 @@ type PostCommitUpgradeResponseDefaultHeaders struct {
 }
 
 type PostCommitUpgradeResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *CommitUpgradeView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -23077,6 +23141,9 @@ func (r PostCommitUpgradeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostCommitUpgradeResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23144,8 +23211,10 @@ type GetConfigResponseDefaultHeaders struct {
 }
 
 type GetConfigResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *EffectiveConfigView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -23234,6 +23303,9 @@ func (r GetConfigResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetConfigResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23326,8 +23398,10 @@ type PostConfigApplyResponseDefaultHeaders struct {
 }
 
 type PostConfigApplyResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigApplyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -23443,6 +23517,9 @@ func (r PostConfigApplyResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostConfigApplyResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23525,8 +23602,10 @@ type GetConfigDiffResponseDefaultHeaders struct {
 }
 
 type GetConfigDiffResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigDiffView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -23633,6 +23712,9 @@ func (r GetConfigDiffResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetConfigDiffResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23717,8 +23799,10 @@ type PostConfigReloadResponseDefaultHeaders struct {
 }
 
 type PostConfigReloadResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigReloadView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -23825,6 +23909,9 @@ func (r PostConfigReloadResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostConfigReloadResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23925,8 +24012,10 @@ type PostConfigRollbackResponseDefaultHeaders struct {
 }
 
 type PostConfigRollbackResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigRollbackView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -24051,6 +24140,9 @@ func (r PostConfigRollbackResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostConfigRollbackResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -24118,8 +24210,10 @@ type GetConfigSettingsResponseDefaultHeaders struct {
 }
 
 type GetConfigSettingsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigSettingsView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -24208,6 +24302,9 @@ func (r GetConfigSettingsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetConfigSettingsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -24308,8 +24405,10 @@ type PutConfigSettingsResponseDefaultHeaders struct {
 }
 
 type PutConfigSettingsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigSettingsMutationView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -24434,6 +24533,9 @@ func (r PutConfigSettingsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PutConfigSettingsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -24499,8 +24601,10 @@ type GetConfigTreeResponseDefaultHeaders struct {
 }
 
 type GetConfigTreeResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigTreeView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -24589,6 +24693,9 @@ func (r GetConfigTreeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetConfigTreeResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -24680,8 +24787,10 @@ type PostConfigValidateResponseDefaultHeaders struct {
 }
 
 type PostConfigValidateResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigValidateView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -24797,6 +24906,9 @@ func (r PostConfigValidateResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostConfigValidateResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -24871,8 +24983,10 @@ type GetConfigVersionsResponseDefaultHeaders struct {
 }
 
 type GetConfigVersionsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigVersionPageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -24970,6 +25084,9 @@ func (r GetConfigVersionsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetConfigVersionsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25052,8 +25169,10 @@ type GetConfigVersionsVResponseDefaultHeaders struct {
 }
 
 type GetConfigVersionsVResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ConfigVersionDetailView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -25160,6 +25279,9 @@ func (r GetConfigVersionsVResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetConfigVersionsVResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25235,8 +25357,10 @@ type GetGroupsResponseDefaultHeaders struct {
 }
 
 type GetGroupsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PageGroupView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -25334,6 +25458,9 @@ func (r GetGroupsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetGroupsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25435,8 +25562,10 @@ type PostGroupsResponseDefaultHeaders struct {
 }
 
 type PostGroupsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupView
 	// JSON201 the response for an HTTP 201 `application/json` response
@@ -25561,6 +25690,9 @@ func (r PostGroupsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostGroupsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25661,8 +25793,10 @@ type DeleteGroupsNameResponseDefaultHeaders struct {
 }
 
 type DeleteGroupsNameResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -25780,6 +25914,9 @@ func (r DeleteGroupsNameResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DeleteGroupsNameResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25863,8 +26000,10 @@ type GetGroupsNameResponseDefaultHeaders struct {
 }
 
 type GetGroupsNameResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -25971,6 +26110,9 @@ func (r GetGroupsNameResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetGroupsNameResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26071,8 +26213,10 @@ type PatchGroupsNameResponseDefaultHeaders struct {
 }
 
 type PatchGroupsNameResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -26197,6 +26341,9 @@ func (r PatchGroupsNameResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PatchGroupsNameResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26297,8 +26444,10 @@ type PutGroupsNameResponseDefaultHeaders struct {
 }
 
 type PutGroupsNameResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -26423,6 +26572,9 @@ func (r PutGroupsNameResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PutGroupsNameResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26513,8 +26665,10 @@ type GetGroupsNameUsageResponseDefaultHeaders struct {
 }
 
 type GetGroupsNameUsageResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *GroupUsageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -26630,6 +26784,9 @@ func (r GetGroupsNameUsageResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetGroupsNameUsageResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26705,8 +26862,10 @@ type GetHooksResponseDefaultHeaders struct {
 }
 
 type GetHooksResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PageHookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -26804,6 +26963,9 @@ func (r GetHooksResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetHooksResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26905,8 +27067,10 @@ type PostHooksResponseDefaultHeaders struct {
 }
 
 type PostHooksResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON201 the response for an HTTP 201 `application/json` response
@@ -27031,6 +27195,9 @@ func (r PostHooksResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostHooksResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27131,8 +27298,10 @@ type DeleteHooksNameResponseDefaultHeaders struct {
 }
 
 type DeleteHooksNameResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -27250,6 +27419,9 @@ func (r DeleteHooksNameResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DeleteHooksNameResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27333,8 +27505,10 @@ type GetHooksNameResponseDefaultHeaders struct {
 }
 
 type GetHooksNameResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -27441,6 +27615,9 @@ func (r GetHooksNameResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetHooksNameResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27541,8 +27718,10 @@ type PutHooksNameResponseDefaultHeaders struct {
 }
 
 type PutHooksNameResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -27667,6 +27846,9 @@ func (r PutHooksNameResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PutHooksNameResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27758,8 +27940,10 @@ type DeleteHooksNameAttachmentsTargetResponseDefaultHeaders struct {
 }
 
 type DeleteHooksNameAttachmentsTargetResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -27875,6 +28059,9 @@ func (r DeleteHooksNameAttachmentsTargetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DeleteHooksNameAttachmentsTargetResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27966,8 +28153,10 @@ type PutHooksNameAttachmentsTargetResponseDefaultHeaders struct {
 }
 
 type PutHooksNameAttachmentsTargetResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28083,6 +28272,9 @@ func (r PutHooksNameAttachmentsTargetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PutHooksNameAttachmentsTargetResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -28165,8 +28357,10 @@ type GetHooksNameHealthResponseDefaultHeaders struct {
 }
 
 type GetHooksNameHealthResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookHealthView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28273,6 +28467,9 @@ func (r GetHooksNameHealthResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetHooksNameHealthResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -28355,8 +28552,10 @@ type GetHooksNameSchemaResponseDefaultHeaders struct {
 }
 
 type GetHooksNameSchemaResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookSchemaView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28463,6 +28662,9 @@ func (r GetHooksNameSchemaResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetHooksNameSchemaResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -28563,8 +28765,10 @@ type PatchHooksNameSettingsResponseDefaultHeaders struct {
 }
 
 type PatchHooksNameSettingsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28689,6 +28893,9 @@ func (r PatchHooksNameSettingsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PatchHooksNameSettingsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -28771,8 +28978,10 @@ type GetHooksNameStatusResponseDefaultHeaders struct {
 }
 
 type GetHooksNameStatusResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HookStatusView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -28879,6 +29088,9 @@ func (r GetHooksNameStatusResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetHooksNameStatusResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -28945,8 +29157,10 @@ type GetInfoResponseDefaultHeaders struct {
 }
 
 type GetInfoResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *InfoView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -29035,6 +29249,9 @@ func (r GetInfoResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetInfoResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -29109,8 +29326,10 @@ type GetKeysResponseDefaultHeaders struct {
 }
 
 type GetKeysResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KeyPageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -29208,6 +29427,9 @@ func (r GetKeysResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetKeysResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -29299,8 +29521,10 @@ type PostKeysResponseDefaultHeaders struct {
 }
 
 type PostKeysResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON201 the response for an HTTP 201 `application/json` response
 	JSON201 *CreatedKeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -29416,6 +29640,9 @@ func (r PostKeysResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostKeysResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -29515,8 +29742,10 @@ type DeleteKeysIdResponseDefaultHeaders struct {
 }
 
 type DeleteKeysIdResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -29634,6 +29863,9 @@ func (r DeleteKeysIdResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DeleteKeysIdResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -29717,8 +29949,10 @@ type GetKeysIdResponseDefaultHeaders struct {
 }
 
 type GetKeysIdResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -29825,6 +30059,9 @@ func (r GetKeysIdResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetKeysIdResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -29924,8 +30161,10 @@ type PatchKeysIdResponseDefaultHeaders struct {
 }
 
 type PatchKeysIdResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30050,6 +30289,9 @@ func (r PatchKeysIdResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PatchKeysIdResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -30149,8 +30391,10 @@ type PostKeysIdRevokeResponseDefaultHeaders struct {
 }
 
 type PostKeysIdRevokeResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *RevokeView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30275,6 +30519,9 @@ func (r PostKeysIdRevokeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostKeysIdRevokeResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -30374,8 +30621,10 @@ type PostKeysIdRotateResponseDefaultHeaders struct {
 }
 
 type PostKeysIdRotateResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *RotatedKeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30500,6 +30749,9 @@ func (r PostKeysIdRotateResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostKeysIdRotateResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -30590,8 +30842,10 @@ type GetKeysIdUsageResponseDefaultHeaders struct {
 }
 
 type GetKeysIdUsageResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KeyMeteringView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30707,6 +30961,9 @@ func (r GetKeysIdUsageResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetKeysIdUsageResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -30764,8 +31021,10 @@ type GetKindsResponseDefaultHeaders struct {
 }
 
 type GetKindsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *KindsPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -30845,6 +31104,9 @@ func (r GetKindsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetKindsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -30910,8 +31172,10 @@ type GetKindsKindInstancesResponseDefaultHeaders struct {
 }
 
 type GetKindsKindInstancesResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *InstancesPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31000,6 +31264,9 @@ func (r GetKindsKindInstancesResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetKindsKindInstancesResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31065,8 +31332,10 @@ type GetKindsKindInstancesIdResponseDefaultHeaders struct {
 }
 
 type GetKindsKindInstancesIdResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *Describe
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31155,6 +31424,9 @@ func (r GetKindsKindInstancesIdResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetKindsKindInstancesIdResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31228,8 +31500,10 @@ type GetKindsKindInstancesIdViewsViewResponseDefaultHeaders struct {
 }
 
 type GetKindsKindInstancesIdViewsViewResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *ViewPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31327,6 +31601,9 @@ func (r GetKindsKindInstancesIdViewsViewResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetKindsKindInstancesIdViewsViewResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31418,8 +31695,10 @@ type PostLedgerAmendRateHistoryResponseDefaultHeaders struct {
 }
 
 type PostLedgerAmendRateHistoryResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *AmendRateHistoryView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31535,6 +31814,9 @@ func (r PostLedgerAmendRateHistoryResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostLedgerAmendRateHistoryResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31584,8 +31866,10 @@ type GetLedgerCheckpointsResponseDefaultHeaders struct {
 }
 
 type GetLedgerCheckpointsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *LedgerCheckpoints
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -31656,6 +31940,9 @@ func (r GetLedgerCheckpointsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetLedgerCheckpointsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31705,8 +31992,10 @@ type GetLedgerMigrationResponseDefaultHeaders struct {
 }
 
 type GetLedgerMigrationResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *LedgerMigration
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -31777,6 +32066,9 @@ func (r GetLedgerMigrationResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetLedgerMigrationResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31834,8 +32126,10 @@ type GetLedgerRateHistoryResponseDefaultHeaders struct {
 }
 
 type GetLedgerRateHistoryResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *RateHistoryPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -31915,6 +32209,9 @@ func (r GetLedgerRateHistoryResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetLedgerRateHistoryResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31964,8 +32261,10 @@ type GetLedgerReconciliationResponseDefaultHeaders struct {
 }
 
 type GetLedgerReconciliationResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *LedgerReconciliation
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -32036,6 +32335,9 @@ func (r GetLedgerReconciliationResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetLedgerReconciliationResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -32085,8 +32387,10 @@ type GetLedgerTotalsResponseDefaultHeaders struct {
 }
 
 type GetLedgerTotalsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *LedgerTotals
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -32157,6 +32461,9 @@ func (r GetLedgerTotalsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetLedgerTotalsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -32223,8 +32530,10 @@ type GetOpenapiJsonResponseDefaultHeaders struct {
 }
 
 type GetOpenapiJsonResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *map[string]interface{}
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -32313,6 +32622,9 @@ func (r GetOpenapiJsonResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetOpenapiJsonResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -32387,8 +32699,10 @@ type GetOperationsKeyResponseDefaultHeaders struct {
 }
 
 type GetOperationsKeyResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *OperationView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -32486,6 +32800,9 @@ func (r GetOperationsKeyResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetOperationsKeyResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -32578,8 +32895,10 @@ type DeleteOverlaySectionResponseDefaultHeaders struct {
 }
 
 type DeleteOverlaySectionResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *OverlayResetView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -32695,6 +33014,9 @@ func (r DeleteOverlaySectionResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DeleteOverlaySectionResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -32786,8 +33108,10 @@ type PostPlaneRecordWriteResponseDefaultHeaders struct {
 }
 
 type PostPlaneRecordWriteResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PlaneRecordWriteView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -32903,6 +33227,9 @@ func (r PostPlaneRecordWriteResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostPlaneRecordWriteResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -32977,8 +33304,10 @@ type GetPluginsResponseDefaultHeaders struct {
 }
 
 type GetPluginsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PagePluginView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33076,6 +33405,9 @@ func (r GetPluginsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetPluginsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -33167,8 +33499,10 @@ type PostPluginsResponseDefaultHeaders struct {
 }
 
 type PostPluginsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON201 the response for an HTTP 201 `application/json` response
 	JSON201 *PluginInstallView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33284,6 +33618,9 @@ func (r PostPluginsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostPluginsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -33367,8 +33704,10 @@ type PostPluginsInspectResponseDefaultHeaders struct {
 }
 
 type PostPluginsInspectResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PluginSchemaView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33475,6 +33814,9 @@ func (r PostPluginsInspectResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostPluginsInspectResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -33558,8 +33900,10 @@ type PostPluginsReloadResponseDefaultHeaders struct {
 }
 
 type PostPluginsReloadResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PluginReloadView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33666,6 +34010,9 @@ func (r PostPluginsReloadResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostPluginsReloadResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -33766,8 +34113,10 @@ type PostPluginsRollbackResponseDefaultHeaders struct {
 }
 
 type PostPluginsRollbackResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PluginRollbackView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -33892,6 +34241,9 @@ func (r PostPluginsRollbackResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostPluginsRollbackResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -33991,8 +34343,10 @@ type DeletePluginsFileResponseDefaultHeaders struct {
 }
 
 type DeletePluginsFileResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -34110,6 +34464,9 @@ func (r DeletePluginsFileResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DeletePluginsFileResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -34200,8 +34557,10 @@ type GetPluginsFileSchemaResponseDefaultHeaders struct {
 }
 
 type GetPluginsFileSchemaResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *PluginSchemaView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -34317,6 +34676,9 @@ func (r GetPluginsFileSchemaResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetPluginsFileSchemaResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -34408,8 +34770,10 @@ type PostPluginsKindNameReopenResponseDefaultHeaders struct {
 }
 
 type PostPluginsKindNameReopenResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -34518,6 +34882,9 @@ func (r PostPluginsKindNameReopenResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostPluginsKindNameReopenResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -34591,8 +34958,10 @@ type GetRecordsResponseDefaultHeaders struct {
 }
 
 type GetRecordsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *RecordsPage
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -34690,6 +35059,9 @@ func (r GetRecordsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetRecordsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -34771,8 +35143,10 @@ type GetRecordsStreamResponseDefaultHeaders struct {
 }
 
 type GetRecordsStreamResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -34872,6 +35246,9 @@ func (r GetRecordsStreamResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetRecordsStreamResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -34963,8 +35340,10 @@ type PostRestartResponseDefaultHeaders struct {
 }
 
 type PostRestartResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON202 the response for an HTTP 202 `application/json` response
 	JSON202 *RestartView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -35080,6 +35459,9 @@ func (r PostRestartResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostRestartResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -35137,8 +35519,10 @@ type GetTrustResponseDefaultHeaders struct {
 }
 
 type GetTrustResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *TrustListView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -35218,6 +35602,9 @@ func (r GetTrustResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetTrustResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -35323,8 +35710,10 @@ type PostTrustApproveResponseDefaultHeaders struct {
 }
 
 type PostTrustApproveResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *TrustKeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -35449,6 +35838,9 @@ func (r PostTrustApproveResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostTrustApproveResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -35554,8 +35946,10 @@ type PostTrustRevokeResponseDefaultHeaders struct {
 }
 
 type PostTrustRevokeResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *TrustKeyView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -35680,6 +36074,9 @@ func (r PostTrustRevokeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostTrustRevokeResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -35762,8 +36159,10 @@ type GetUsageResponseDefaultHeaders struct {
 }
 
 type GetUsageResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *UsageView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -35870,6 +36269,9 @@ func (r GetUsageResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetUsageResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -35919,8 +36321,10 @@ type GetVerifyResponseDefaultHeaders struct {
 }
 
 type GetVerifyResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *VerifyView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -35991,6 +36395,9 @@ func (r GetVerifyResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetVerifyResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -36040,8 +36447,10 @@ type GetWhoamiResponseDefaultHeaders struct {
 }
 
 type GetWhoamiResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *WhoamiView
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -36112,6 +36521,9 @@ func (r GetWhoamiResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetWhoamiResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -36208,8 +36620,10 @@ type PostTermNameApproveResponseDefaultHeaders struct {
 }
 
 type PostTermNameApproveResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *MemberApproveView
 	// JSON400 the response for an HTTP 400 `application/json` response
@@ -36325,6 +36739,9 @@ func (r PostTermNameApproveResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostTermNameApproveResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -36332,8 +36749,10 @@ func (r PostTermNameApproveResponse) ContentType() string {
 }
 
 type GetHealthzResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 }
 
 // GetBody returns the raw response body bytes
@@ -36359,6 +36778,9 @@ func (r GetHealthzResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetHealthzResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -36366,8 +36788,10 @@ func (r GetHealthzResponse) ContentType() string {
 }
 
 type GetLivezResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 }
 
 // GetBody returns the raw response body bytes
@@ -36393,6 +36817,9 @@ func (r GetLivezResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetLivezResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -36460,8 +36887,10 @@ type GetMetricsResponseDefaultHeaders struct {
 }
 
 type GetMetricsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *MetricsDocument
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -36550,6 +36979,9 @@ func (r GetMetricsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetMetricsResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -36617,8 +37049,10 @@ type GetMetricsHooksResponseDefaultHeaders struct {
 }
 
 type GetMetricsHooksResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *MetricsDocument
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -36707,6 +37141,9 @@ func (r GetMetricsHooksResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetMetricsHooksResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -36714,8 +37151,10 @@ func (r GetMetricsHooksResponse) ContentType() string {
 }
 
 type GetReadyzResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
+	Body           []byte
+	HTTPResponse   *http.Response
+	contentType    string
+	contentTypeSet bool
 }
 
 // GetBody returns the raw response body bytes
@@ -36741,6 +37180,9 @@ func (r GetReadyzResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetReadyzResponse) ContentType() string {
+	if r.contentTypeSet {
+		return r.contentType
+	}
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -38628,7 +39070,7 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -38637,6 +39079,8 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -38926,7 +39370,7 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -38935,6 +39379,8 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -39332,7 +39778,7 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -39341,6 +39787,8 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -39658,7 +40106,7 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -39667,6 +40115,8 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -39910,7 +40360,7 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -39919,6 +40369,8 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -40196,7 +40648,7 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -40205,6 +40657,8 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -40484,7 +40938,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 		headerSnapshot = rsp.Header.Clone()
 	}
 	streaming := rsp != nil && rsp.StatusCode == http.StatusOK
-	bodyBytes, _, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
+	bodyBytes, contentType, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
 	if err != nil {
 		return nil, err
 	}
@@ -40503,6 +40957,8 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc) (
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 400:
@@ -40844,7 +41300,7 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -40853,6 +41309,8 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -41136,7 +41594,7 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -41145,6 +41603,8 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -41502,7 +41962,7 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -41511,6 +41971,8 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case rsp.StatusCode == 204:
@@ -41830,7 +42292,7 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -41839,6 +42301,8 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -42196,7 +42660,7 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -42205,6 +42669,8 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -42494,7 +42960,7 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -42503,6 +42969,8 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -42900,7 +43368,7 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -42909,6 +43377,8 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -43260,7 +43730,7 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -43269,6 +43739,8 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -43632,7 +44104,7 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -43641,6 +44113,8 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -44072,7 +44546,7 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -44081,6 +44555,8 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -44370,7 +44846,7 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -44379,6 +44855,8 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -44810,7 +45288,7 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -44819,6 +45297,8 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -45096,7 +45576,7 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -45105,6 +45585,8 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -45496,7 +45978,7 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -45505,6 +45987,8 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -45822,7 +46306,7 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -45831,6 +46315,8 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -46182,7 +46668,7 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -46191,6 +46677,8 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -46514,7 +47002,7 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -46523,6 +47011,8 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -46960,7 +47450,7 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -46969,6 +47459,8 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case rsp.StatusCode == 204:
@@ -47396,7 +47888,7 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -47405,6 +47897,8 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -47762,7 +48256,7 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -47771,6 +48265,8 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -48202,7 +48698,7 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -48211,6 +48707,8 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -48642,7 +49140,7 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -48651,6 +49149,8 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -49036,7 +49536,7 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -49045,6 +49545,8 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -49368,7 +49870,7 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -49377,6 +49879,8 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -49814,7 +50318,7 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -49823,6 +50327,8 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case rsp.StatusCode == 204:
@@ -50250,7 +50756,7 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -50259,6 +50765,8 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -50616,7 +51124,7 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -50625,6 +51133,8 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -51056,7 +51566,7 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -51065,6 +51575,8 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -51456,7 +51968,7 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -51465,6 +51977,8 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -51856,7 +52370,7 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -51865,6 +52379,8 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -52216,7 +52732,7 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -52225,6 +52741,8 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -52576,7 +53094,7 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -52585,6 +53103,8 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -53016,7 +53536,7 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -53025,6 +53545,8 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -53376,7 +53898,7 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -53385,6 +53907,8 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -53668,7 +54192,7 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -53677,6 +54201,8 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -53994,7 +54520,7 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -54003,6 +54529,8 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 201:
@@ -54394,7 +54922,7 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -54403,6 +54931,8 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case rsp.StatusCode == 204:
@@ -54824,7 +55354,7 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -54833,6 +55363,8 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -55190,7 +55722,7 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -55199,6 +55731,8 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -55624,7 +56158,7 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -55633,6 +56167,8 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -56058,7 +56594,7 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -56067,6 +56603,8 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -56492,7 +57030,7 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -56501,6 +57039,8 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -56886,7 +57426,7 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -56895,6 +57435,8 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -57138,7 +57680,7 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -57147,6 +57689,8 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -57424,7 +57968,7 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -57433,6 +57977,8 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -57710,7 +58256,7 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -57719,6 +58265,8 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -58030,7 +58578,7 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -58039,6 +58587,8 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -58430,7 +58980,7 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -58439,6 +58989,8 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -58648,7 +59200,7 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -58657,6 +59209,8 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -58866,7 +59420,7 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -58875,6 +59429,8 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -59118,7 +59674,7 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -59127,6 +59683,8 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -59336,7 +59894,7 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -59345,6 +59903,8 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -59554,7 +60114,7 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -59563,6 +60123,8 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -59846,7 +60408,7 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -59855,6 +60417,8 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -60172,7 +60736,7 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -60181,6 +60745,8 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -60578,7 +61144,7 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -60587,6 +61153,8 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -60978,7 +61546,7 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -60987,6 +61555,8 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -61304,7 +61874,7 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -61313,6 +61883,8 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 201:
@@ -61704,7 +62276,7 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -61713,6 +62285,8 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -62070,7 +62644,7 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -62079,6 +62653,8 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -62436,7 +63012,7 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -62445,6 +63021,8 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -62876,7 +63454,7 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -62885,6 +63463,8 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case rsp.StatusCode == 204:
@@ -63306,7 +63886,7 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -63315,6 +63895,8 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -63700,7 +64282,7 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -63709,6 +64291,8 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case rsp.StatusCode == 204:
@@ -64096,7 +64680,7 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -64105,6 +64689,8 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -64418,7 +65004,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 		headerSnapshot = rsp.Header.Clone()
 	}
 	streaming := rsp != nil && rsp.StatusCode == http.StatusOK
-	bodyBytes, _, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
+	bodyBytes, contentType, isJSON, err := readStreamResponseForParsing(rsp, abort, streaming)
 	if err != nil {
 		return nil, err
 	}
@@ -64437,6 +65023,8 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 400:
@@ -64778,7 +65366,7 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -64787,6 +65375,8 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 202:
@@ -65178,7 +65768,7 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -65187,6 +65777,8 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -65430,7 +66022,7 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -65439,6 +66031,8 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -65900,7 +66494,7 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -65909,6 +66503,8 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -66370,7 +66966,7 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -66379,6 +66975,8 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -66730,7 +67328,7 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -66739,6 +67337,8 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -66948,7 +67548,7 @@ func parseGetWhoamiResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -66957,6 +67557,8 @@ func parseGetWhoamiResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -67166,7 +67768,7 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -67175,6 +67777,8 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -67591,7 +68195,7 @@ func parseGetHealthzResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, _, _, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, _, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -67600,6 +68204,8 @@ func parseGetHealthzResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	return response, nil
 }
@@ -67616,7 +68222,7 @@ func parseGetLivezResponse(rsp *http.Response, abort context.CancelFunc) (result
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, _, _, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, _, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -67625,6 +68231,8 @@ func parseGetLivezResponse(rsp *http.Response, abort context.CancelFunc) (result
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	return response, nil
 }
@@ -67646,7 +68254,7 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -67655,6 +68263,8 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -67947,7 +68557,7 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 	if rsp != nil {
 		headerSnapshot = rsp.Header.Clone()
 	}
-	bodyBytes, _, isJSON, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, isJSON, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -67956,6 +68566,8 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	switch {
 	case isJSON && rsp.StatusCode == 200:
@@ -68243,7 +68855,7 @@ func parseGetReadyzResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			err = &ResponseParseError{HTTPResponse: original, Err: err}
 		}
 	}(rsp)
-	bodyBytes, _, _, err := readResponseForParsing(rsp, abort)
+	bodyBytes, contentType, _, err := readResponseForParsing(rsp, abort)
 	if err != nil {
 		return nil, err
 	}
@@ -68252,6 +68864,8 @@ func parseGetReadyzResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
+	response.contentType = contentType
+	response.contentTypeSet = true
 
 	return response, nil
 }
