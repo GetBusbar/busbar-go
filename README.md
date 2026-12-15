@@ -102,10 +102,12 @@ methods.
 
 ## Request and response safeguards
 
-The default HTTP client follows redirects only within the original origin
-(scheme, host, and port), keeping bearer credentials out of cross-origin requests.
-A client supplied with `WithHTTPClient` owns its own redirect and timeout policy.
-Use a context deadline for each operation.
+The default HTTP client applies a 30-second timeout (`DefaultHTTPTimeout`) and
+follows redirects only within the original origin (scheme, host, and port),
+keeping bearer credentials out of cross-origin requests. A client supplied with
+`WithHTTPClient` owns its own redirect and timeout policy (use a custom client
+without a fixed total timeout for long-lived SSE streams). Use a context
+deadline for each operation.
 
 Buffered `WithResponse` calls and standalone response parsers accept bodies up to
 `MaxResponseBodyBytes` (64 MiB) and may read one extra byte to detect an oversized

@@ -571,6 +571,12 @@ func TestParseResponseRecognizesJSONMediaType(t *testing.T) {
 	}
 }
 
+func TestDefaultClientHasSafeTimeout(t *testing.T) {
+	if got := newDefaultHTTPClient().Timeout; got != DefaultHTTPTimeout {
+		t.Fatalf("default HTTP client Timeout = %v, want %v", got, DefaultHTTPTimeout)
+	}
+}
+
 func TestDefaultClientRejectsSchemeChangeOnSameHostAndPort(t *testing.T) {
 	from, _ := http.NewRequest(http.MethodGet, "https://example.test:8443/info", nil)
 	to, _ := http.NewRequest(http.MethodGet, "http://example.test:8443/info", nil)

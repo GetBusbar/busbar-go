@@ -64,7 +64,7 @@ func benchClient(b *testing.B, doer HttpRequestDoer) *ClientWithResponses {
 	b.Helper()
 	client, err := NewClientWithResponses("http://127.0.0.1:8081", WithHTTPClient(doer),
 		WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
-			req.Header.Set("x-admin-token", "bench-token")
+			req.Header.Set("Authorization", "Bearer bench-token")
 			return nil
 		}))
 	if err != nil {
