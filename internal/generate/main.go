@@ -41,6 +41,8 @@ func generate() error {
 	return generateContext(context.Background())
 }
 
+var defaultGeneratorRunner generatorRunner = runGenerator
+
 func generateContext(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -65,7 +67,7 @@ func generateContext(ctx context.Context) error {
 			return err
 		}
 	}
-	return generateOutput(ctx, ".", sha256.Sum256(input), derived, runGenerator)
+	return generateOutput(ctx, ".", sha256.Sum256(input), derived, defaultGeneratorRunner)
 }
 
 func deriveSchema(input []byte) ([]byte, error) {
