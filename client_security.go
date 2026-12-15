@@ -15,36 +15,46 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 )
+
+// DefaultHTTPTimeout is the default end-to-end request timeout applied to the
+// SDK's default HTTP client so calls against an unresponsive peer cannot hang
+// indefinitely. Callers consuming long-lived SSE streams should supply a custom
+// *http.Client via WithHTTPClient and bound calls with context deadlines.
+const DefaultHTTPTimeout = 30 * time.Second
 
 // Keep redirects within the original origin to protect Bearer Authorization
 // and custom authentication headers, including across scheme or port changes.
 func newDefaultHTTPClient() *http.Client {
-	return &http.Client{CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if len(via) >= 10 {
-			// Returning a regular error enters net/http's uerr, which closes req.Body once.
-			return fmt.Errorf("stopped after 10 redirects")
-		}
-		if len(via) == 0 {
-			return nil
-		}
-		original := via[0]
-		reqHost, reqPort, reqOK := requestAuthority(req)
-		origHost, origPort, origOK := requestAuthority(original)
-		sameURLOrigin := strings.EqualFold(req.URL.Scheme, original.URL.Scheme) &&
-			sameRedirectHostname(req.URL.Hostname(), original.URL.Hostname()) &&
-			effectivePort(req.URL) == effectivePort(original.URL)
-		sameAuthority := reqOK && origOK &&
-			sameRedirectHostname(reqHost, origHost) &&
-			reqPort == origPort
-		if !sameURLOrigin || !sameAuthority {
-			if req.Body != nil {
-				_ = req.Body.Close()
+	return &http.Client{
+		Timeout: DefaultHTTPTimeout,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				// Returning a regular error enters net/http's uerr, which closes req.Body once.
+				return fmt.Errorf("stopped after 10 redirects")
 			}
-			return http.ErrUseLastResponse
-		}
-		return nil
-	}}
+			if len(via) == 0 {
+				return nil
+			}
+			original := via[0]
+			reqHost, reqPort, reqOK := requestAuthority(req)
+			origHost, origPort, origOK := requestAuthority(original)
+			sameURLOrigin := strings.EqualFold(req.URL.Scheme, original.URL.Scheme) &&
+				sameRedirectHostname(req.URL.Hostname(), original.URL.Hostname()) &&
+				effectivePort(req.URL) == effectivePort(original.URL)
+			sameAuthority := reqOK && origOK &&
+				sameRedirectHostname(reqHost, origHost) &&
+				reqPort == origPort
+			if !sameURLOrigin || !sameAuthority {
+				if req.Body != nil {
+					_ = req.Body.Close()
+				}
+				return http.ErrUseLastResponse
+			}
+			return nil
+		},
+	}
 }
 
 // requestAuthority returns the wire authority (hostname and effective port)
