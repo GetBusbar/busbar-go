@@ -3,9 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +20,13 @@ func readCanonicalSchema(t *testing.T) []byte {
 	return data
 }
 
+func withStubGeneratorRunner(t *testing.T, fn generatorRunner) {
+	t.Helper()
+	prev := defaultGeneratorRunner
+	defaultGeneratorRunner = fn
+	t.Cleanup(func() { defaultGeneratorRunner = prev })
+}
+
 func TestGenerateRefusesProtectedDiagnosticAliases(t *testing.T) {
 	input := readCanonicalSchema(t)
 	for _, protected := range []string{"openapi.json", "custom-template.tmpl"} {
@@ -27,7 +34,11 @@ func TestGenerateRefusesProtectedDiagnosticAliases(t *testing.T) {
 			t.Run(protected+"/"+kind, func(t *testing.T) {
 				t.Chdir(t.TempDir())
 				writeDiagnosticFixtures(t, input)
-				installFakeGo(t, "#!/bin/sh\nprintf called > runner-called\nexit 1\n")
+				called := false
+				withStubGeneratorRunner(t, func(_ context.Context, _, _ string) error {
+					called = true
+					return errors.New("runner should not be called")
+				})
 
 				original, err := os.ReadFile(protected)
 				if err != nil {
@@ -47,8 +58,8 @@ func TestGenerateRefusesProtectedDiagnosticAliases(t *testing.T) {
 				if err := generate(); err == nil || !strings.Contains(err.Error(), "derived schema output aliases protected file "+protected) {
 					t.Fatalf("expected alias rejection, got %v", err)
 				}
-				if _, err := os.Stat("runner-called"); !os.IsNotExist(err) {
-					t.Fatalf("generator ran: %v", err)
+				if called {
+					t.Fatal("generator ran despite alias rejection")
 				}
 				got, err := os.ReadFile(protected)
 				if err != nil || !bytes.Equal(got, original) {
@@ -59,13 +70,23 @@ func TestGenerateRefusesProtectedDiagnosticAliases(t *testing.T) {
 	}
 }
 
-func TestGenerateExportsDerivedSchemaAndRunsStagedTool(t *testing.T) {
+func TestGenerateExportsDerivedSchemaAndRunsInProcess(t *testing.T) {
 	input := readCanonicalSchema(t)
 	t.Chdir(t.TempDir())
 	writeDiagnosticFixtures(t, input)
-	installFakeGo(t, stagedToolFixture)
+	withStubGeneratorRunner(t, func(_ context.Context, stagedInput, stagedOutput string) error {
+		if filepath.Dir(stagedInput) != filepath.Dir(stagedOutput) {
+			return errors.New("staged input and output must share staging dir")
+		}
+		if _, err := os.Stat(stagedInput); err != nil {
+			return err
+		}
+		if _, err := os.Stat("diagnostic.json"); err != nil {
+			return err
+		}
+		return os.WriteFile(stagedOutput, []byte(generatedClientFixture), 0600)
+	})
 	t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", "diagnostic.json")
-	// The fake host query briefly leaves stdout open in a descendant.
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	if err := generateContext(ctx); err != nil {
@@ -85,25 +106,6 @@ func TestGenerateExportsDerivedSchemaAndRunsStagedTool(t *testing.T) {
 	assertNoGenerationTemps(t, ".")
 }
 
-func installFakeGo(t *testing.T, script string) {
-	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("fake executable requires a Unix shell")
-	}
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	bin := filepath.Join(dir, "bin")
-	if err := os.Mkdir(bin, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(script), 0700); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin)
-}
-
 func writeDiagnosticFixtures(t *testing.T, input []byte) {
 	t.Helper()
 	for name, content := range map[string]string{
@@ -116,38 +118,3 @@ func writeDiagnosticFixtures(t *testing.T, input []byte) {
 		}
 	}
 }
-
-const stagedToolFixture = `#!/bin/sh
-set -eu
-case "$1" in
-env)
-	/bin/sleep 1 &
-	printf '%s\n' linux amd64
-	;;
-build)
-	[ "$2" = "-o" ]
-	[ "$4" = "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen" ]
-	[ "$GOOS" = linux ]
-	[ "$GOARCH" = amd64 ]
-	[ "$GOTMPDIR" = "${3%/*}/gotmp" ]
-	[ "$TMPDIR" = "$GOTMPDIR" ]
-	[ -d "$GOTMPDIR" ]
-	/bin/cat > "$3" <<'TOOL'
-#!/bin/sh
-set -eu
-[ "$1" = "--config=oapi-codegen.yaml" ]
-[ "$2" = "-o" ]
-[ "${0%/*}" = "${3%/*}" ]
-[ -f "$4" ]
-[ -f diagnostic.json ]
-/bin/cat > "$3" <<'CLIENT'
-` + generatedClientFixture + `
-CLIENT
-TOOL
-	/bin/chmod +x "$3"
-	;;
-*)
-	exit 1
-	;;
-esac
-`
