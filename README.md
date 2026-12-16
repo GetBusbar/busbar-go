@@ -1,39 +1,34 @@
-# busbar-go (Go SDK)
+# busbar-go
 
-[![codecov](https://codecov.io/gh/GetBusbar/busbar-go/branch/dev/graph/badge.svg)](https://codecov.io/gh/GetBusbar/busbar-go)
 
-A typed Go client for the **Busbar Admin API** (`/api/v1/admin`).
+A typed Go client for the Busbar 1.6.0 Admin API (`/api/v1/admin`), over HTTP or HTTPS. It is a standalone SDK and is not linked into the Busbar distribution.
 
-Generated from the typed OpenAPI 3.1 schema in [`openapi.json`](./openapi.json)
-with [`oapi-codegen`](https://github.com/oapi-codegen/oapi-codegen) v2, including
-typed response models such as `InfoView`. Open configuration
-values and response unions retain their schema-defined shapes.
+| | |
+|---|---|
+| **Kind** | SDK (Go client) |
+| **Module** | `github.com/GetBusbar/busbar-go` |
+| **Busbar** | Admin API, OpenAPI `info.version` 1.6.0 |
+| **License** | Apache-2.0 |
+| **Project** | [Busbar](https://github.com/GetBusbar/busbar) |
 
-```
+The client is generated from the typed OpenAPI 3.1 schema in [`openapi.json`](./openapi.json) with [`oapi-codegen`](https://github.com/oapi-codegen/oapi-codegen) v2. It includes typed response models such as `InfoView`. Open configuration values and response unions keep the shapes the schema defines.
+
+```go
 import busbar "github.com/GetBusbar/busbar-go"
 ```
 
 ## Versioning
 
 - **SDK version:** the newest `v0.x.y` tag on this repo, listed on the
-  [releases page](https://github.com/GetBusbar/busbar-go/releases). The SDK carries its
-  own semantic version, independent of the busbar server it talks to. No number is
-  written down here on purpose: a Go module's version is a git tag, with no in-repo
-  manifest to check a README claim against, so a hardcoded one would only ever be as
-  fresh as the last person who remembered to edit it.
-- **Generated from:** busbar OpenAPI `info.version` `1.6.0`, the bundled
-  [`openapi.json`](./openapi.json).
+  [releases page](https://github.com/GetBusbar/busbar-go/releases). The SDK has its
+  own semantic version, separate from the version of the Busbar server it talks to. This
+  README does not state an SDK version on purpose. A Go module's version is a git tag,
+  and there is no in-repo manifest to check a written number against.
+- **Generated from:** busbar OpenAPI `info.version` `1.6.0`, the bundled [`openapi.json`](./openapi.json).
 
-It targets the Engine 1.6.0 `/api/v1/admin` surface. SDK updates on
-`dev` record the qualified Busbar source revision that supplied the spec.
-Release promotion and tagging require an explicit request through the internal
-pipeline. See [RELEASING.md](./RELEASING.md).
+The SDK targets the Busbar 1.6.0 `/api/v1/admin` surface. `scripts/check-readme-versions.sh` checks that the spec version written above matches `openapi.json`. The script requires `jq`.
 
-`scripts/check-readme-versions.sh` checks the documented spec version against
-`openapi.json`. Running this maintenance check requires `jq`.
-
-Go modules publish via git tags — there is no registry token. `go get` fetches
-straight from this repo:
+Go modules are published through git tags, so there is no package registry. `go get` fetches the module straight from this repo:
 
 ```bash
 go get github.com/GetBusbar/busbar-go@latest   # or @vX.Y.Z to pin an exact release
@@ -41,13 +36,11 @@ go get github.com/GetBusbar/busbar-go@latest   # or @vX.Y.Z to pin an exact rele
 
 ### History
 
-`v0.2.0` was the breaking release: the busbar `1.5.0` spec added `operationId`s, which
-renamed every generated symbol.
+`v0.2.0` was a breaking release. The busbar `1.5.0` spec added `operationId`s, which renamed every generated symbol.
 
 ## Usage
 
-The admin API authenticates with `Authorization: Bearer <token>`. Attach the
-credential with a request editor, then call `GET /info` (see [`examples/info`](./examples/info)):
+The Admin API authenticates with `Authorization: Bearer <token>`. Attach the credential with a request editor, then call `GET /info` (see [`examples/info`](./examples/info)). The example uses a plaintext local development endpoint. In production, use an `https://` URL.
 
 ```go
 package main
@@ -95,63 +88,53 @@ func main() {
 }
 ```
 
-`InfoView.ApiRevision` identifies the API revision. `InfoView.ConfigGeneration`
-tracks published configuration across restarts. For inventory and per-instance
-views, use `GetKindsWithResponse` and the generated `GetKindsKindInstances*`
-methods.
+`InfoView.ApiRevision` identifies the API revision. `InfoView.ConfigGeneration` tracks published configuration across restarts. For inventory and per-instance views, use `GetKindsWithResponse` and the generated `GetKindsKindInstances*` methods.
 
 ## Request and response safeguards
 
-The default HTTP client applies a 30-second timeout (`DefaultHTTPTimeout`) and
-follows redirects only within the original origin (scheme, host, and port),
-keeping bearer credentials out of cross-origin requests. A client supplied with
-`WithHTTPClient` owns its own redirect and timeout policy (use a custom client
-without a fixed total timeout for long-lived SSE streams). Use a context
-deadline for each operation.
+### HTTP client defaults
 
-Buffered `WithResponse` calls and standalone response parsers accept bodies up to
-`MaxResponseBodyBytes` (64 MiB) and may read one extra byte to detect an oversized
-body. For larger responses, use the raw client methods and stream and close the
-response body.
-`ResponseParseError` retains the HTTP response metadata on read or decode
-failures. Its message reports the HTTP status code when available. Use
-`errors.Is` and `errors.As` to inspect the original error.
+The default HTTP client has a 30-second timeout (`DefaultHTTPTimeout`). It follows redirects only within the original origin (same scheme, host and port), so bearer credentials are never sent to another origin. If you pass your own client with `WithHTTPClient`, that client's redirect and timeout policy applies instead. For long-lived SSE streams, use a custom client without a fixed total timeout. Set a context deadline for each operation.
 
-`GetAuditStreamWithResponse` and `GetRecordsStreamWithResponse` return on HTTP
-200 with an open, unread `resp.HTTPResponse.Body`. Read SSE events as they
-arrive and close the body when finished. The request context remains active
-while you read, and the typed response's `Body` byte slice is empty. Non-200
-responses still use the bounded response parser and decode declared JSON errors.
+### Response size and parse errors
 
-To unbind a key's group, pass `UpdateKeyReq{GroupNull: true}`. Leaving both
-`Group` and `GroupNull` unset preserves the existing binding; a non-nil `Group`
-rebinds it. To clear expiry, pass `UpdateKeyReq{ExpiresAtNull: true}`. Leaving
-both `ExpiresAt` and `ExpiresAtNull` unset preserves expiry, and a non-nil
-`ExpiresAt` sets it in Unix seconds. Setting the pointer and its corresponding
-null flag together returns a JSON encoding error.
+Buffered `WithResponse` calls and standalone response parsers accept bodies up to `MaxResponseBodyBytes` (64 MiB). They may read one extra byte to detect a body that is too large. For larger responses, use the raw client methods, then stream and close the response body yourself.
 
-For trust approval or revocation, set `TrustKeyReq.ExpectedDigest` to the digest
-reviewed in `GET /trust`. A nil pointer sends an explicit JSON null. Use it only
-when the reviewed value is null. The server returns 428 for an omitted digest
-and 409 for a stale digest. When accepting external JSON, check that the
-property is present before decoding into `TrustKeyReq`, since Go decodes an
-omitted property and explicit null to the same nil pointer.
+`ResponseParseError` keeps the HTTP response metadata when a read or decode fails. Its message includes the HTTP status code when one is available. Use `errors.Is` and `errors.As` to inspect the original error.
 
-For typed key mint and patch requests, use `CreateKeyReq.Set` or
-`UpdateKeyReq.Set` with the plane's `grant_field` from `GET /kinds`. Pass a
-pointer to the grant list. The generated key views expose grant fields through
-`Get`, with separate results for an absent grant, JSON null, and an empty list.
+### Streaming responses (SSE)
 
-For group and hook POST/PUT requests, the typed client and request builders
-include any entries you set in `AdditionalProperties`. Decoding external JSON
-directly into a `JSONRequestBody` uses ordinary Go struct field matching and
-honors `Decoder.DisallowUnknownFields()`. To retain extension fields and exact
-generic numbers, decode into the corresponding base model
-(`PostGroupsJSONBody`, `PutGroupsNameJSONBody`, `PostHooksJSONBody`, or
-`PutHooksNameJSONBody`) and convert it when calling the SDK. When storing or
-forwarding request JSON yourself, marshal the base model to include its
-extensions. Direct `json.Marshal` on the defined `JSONRequestBody` type
-encodes its declared fields and omits `AdditionalProperties`.
+`GetAuditStreamWithResponse` and `GetRecordsStreamWithResponse` return on HTTP 200 with `resp.HTTPResponse.Body` still open and unread. Read SSE events as they arrive and close the body when you are done. The request context stays active while you read. The typed response's `Body` byte slice is empty. Non-200 responses still go through the bounded response parser and decode the declared JSON errors.
+
+### Key updates (three-state fields)
+
+`UpdateKeyReq` distinguishes "leave unchanged", "set" and "clear" for the group and expiry fields:
+
+| Goal | Group | Expiry |
+|---|---|---|
+| Keep the current value | leave `Group` and `GroupNull` unset | leave `ExpiresAt` and `ExpiresAtNull` unset |
+| Set a new value | non-nil `Group` | non-nil `ExpiresAt` (Unix seconds) |
+| Clear the value | `GroupNull: true` | `ExpiresAtNull: true` |
+
+Setting a pointer and its matching null flag together returns a JSON encoding error.
+
+### Trust approval and revocation
+
+Set `TrustKeyReq.ExpectedDigest` to the digest you reviewed in `GET /trust`. A nil pointer sends an explicit JSON null, so use nil only when the reviewed value was null. The server returns 428 if the digest is omitted and 409 if it is stale.
+
+When you accept external JSON, check that the property is present before decoding into `TrustKeyReq`. Go decodes an omitted property and an explicit null to the same nil pointer.
+
+### Key grants
+
+For typed key mint and patch requests, use `CreateKeyReq.Set` or `UpdateKeyReq.Set` with the plane's `grant_field` from `GET /kinds`, and pass a pointer to the grant list. The generated key views expose grant fields through `Get`, which returns separate results for an absent grant, JSON null and an empty list.
+
+### Extension fields in group and hook requests
+
+For group and hook POST/PUT requests, the typed client and request builders include any entries you set in `AdditionalProperties`.
+
+Decoding external JSON directly into a `JSONRequestBody` uses ordinary Go struct field matching and honors `Decoder.DisallowUnknownFields()`. To keep extension fields and exact generic numbers, decode into the matching base model instead, then convert it when you call the SDK. The base models are `PostGroupsJSONBody`, `PutGroupsNameJSONBody`, `PostHooksJSONBody` and `PutHooksNameJSONBody`.
+
+If you store or forward request JSON yourself, marshal the base model so the extensions are included. Calling `json.Marshal` directly on the defined `JSONRequestBody` type encodes only its declared fields and drops `AdditionalProperties`.
 
 ```go
 var group busbar.PostGroupsJSONBody
@@ -161,60 +144,67 @@ if err := json.NewDecoder(input).Decode(&group); err != nil {
 req, err := busbar.NewPostGroupsRequest(server, nil, busbar.PostGroupsJSONRequestBody(group))
 ```
 
-Count fields use `encoding/json.Number` in Go to preserve their exact decimal
-digits, including fractional counts and values beyond the exact integer range
-of `float64`. The wire representation remains a JSON **number**, never a quoted
-string. Use `count.String()` to inspect or retain that decimal value; converting
-it with `Float64()` can lose precision. Count has six decimal places of scale;
-this representation does not compute prices or change server-supplied money.
+### Exact Count values
 
-`PutConfigSettingsJSONRequestBody` retains the generated request union's JSON
-methods. Use `FromPutConfigSettingsJSONBody0` for root settings,
-`FromPutConfigSettingsJSONBody1` for document/catalog edits, or
-`FromPutConfigSettingsJSONBody2` for instance edits. Instance edits require
-the current strong config ETag and an idempotency key in
-`PutConfigSettingsParams`.
+In Go, Count fields use `encoding/json.Number` so their exact decimal digits are kept. This covers fractional counts and integers beyond the exact integer range of `float64`. On the wire, a Count is still a JSON **number**, never a quoted string.
 
-When calling a standalone `Parse*Response` function, supply a response body
-whose `Close` returns without draining. If you obtained the response with
-`http.ReadResponse`, wrap `resp.Body` with `WithResponseAbort`, passing a
-callback that closes the underlying connection. The parser invokes the
-callback before closing an oversized body.
+Use `count.String()` to inspect or keep the exact decimal value. Converting with `Float64()` can lose precision. Count has a scale of six decimal places. This representation does not compute prices and does not change money values supplied by the server.
+
+### Config settings requests
+
+`PutConfigSettingsJSONRequestBody` keeps the generated request union's JSON methods. Choose the constructor for the kind of edit:
+
+- `FromPutConfigSettingsJSONBody0`: root settings.
+- `FromPutConfigSettingsJSONBody1`: document or catalog edits.
+- `FromPutConfigSettingsJSONBody2`: instance edits. These also need the current strong config ETag and an idempotency key in `PutConfigSettingsParams`.
+
+### Standalone response parsers
+
+When you call a standalone `Parse*Response` function, pass a response body whose `Close` returns without draining. If the response came from `http.ReadResponse`, wrap `resp.Body` with `WithResponseAbort` and pass a callback that closes the underlying connection. The parser calls that callback before closing a body that is too large.
+
+## Building & Testing
+
+```bash
+go build ./...
+go test ./...
+```
 
 ## Regenerating the client
 
-The committed client (`client.gen.go`) is generated from `openapi.json`. To
-re-derive it:
+The committed client (`client.gen.go`) is generated from `openapi.json`. To regenerate it:
 
 ```bash
 make generate     # adapts Count fields, then runs the pinned oapi-codegen
+make check-drift  # regenerates and compares the result with the committed client
 ```
 
-The Make target runs `GOWORK=off go generate ./...` to keep enclosing Go
-workspaces from overriding the tool dependency pinned in `go.mod`. Local
-templates in `templates/` preserve the SDK safeguards and
-the three-state key patch and config request union JSON methods when
-regenerating. Run `make check-drift` to regenerate and compare the client
-with the committed version.
+`make generate` runs `GOWORK=off go generate ./...`, so an enclosing Go workspace cannot override the tool dependency pinned in `go.mod`. The local templates in `templates/` keep the SDK safeguards when the client is regenerated, including the three-state key patch and the config request union JSON methods.
 
-`internal/generate` reads the canonical `openapi.json` without modifying it.
-Generation follows `x-busbar-count-scale: 6` and the declared
-`x-busbar-exact-number` profile in a temporary derived schema. Numeric Count
-values use `json.Number`. Decimal-string fields, including ledger rate history,
-remain strings. Annotated 64-bit integers use `uint64` or `int64`, including
-unsigned settings limits. The derived schema also maps audit, config history,
-and record time bounds to `uint64`. Existing numeric wire forms
-remain numeric, and unannotated numeric fields retain their declared types.
-The generator stages and rewrites the Go source before replacing
-`client.gen.go`. Set `BUSBAR_GO_DERIVED_SCHEMA` to export the adapted schema
-for inspection. The export rejects aliases of `openapi.json` and
-`client.gen.go`. It replaces the destination entry with a private file,
-including when the destination is a symlink to another file.
-Generated union accessors and response parsers also decode generic JSON values
-as `json.Number`, so settings can be decoded, edited and re-encoded without
-rounding large integers or exact decimals. Concrete typed numeric fields keep
-their declared types.
+### How generation adapts the schema
+
+`internal/generate` reads the canonical `openapi.json` without modifying it. It applies `x-busbar-count-scale: 6` and the declared `x-busbar-exact-number` profile to a temporary derived schema:
+
+- Numeric Count values become `json.Number`.
+- Decimal-string fields, including ledger rate history, stay strings.
+- Annotated 64-bit integers become `uint64` or `int64`, including unsigned settings limits.
+- Audit, config history and record time bounds become `uint64`.
+- Numeric wire forms stay numeric, and unannotated numeric fields keep their declared types.
+
+The generator stages and rewrites the Go source before it replaces `client.gen.go`.
+
+Generated union accessors and response parsers also decode generic JSON values as `json.Number`. You can decode settings, edit them and encode them again without rounding large integers or exact decimals. Concrete typed numeric fields keep their declared types.
+
+### Exporting the derived schema
+
+To inspect the adapted schema, set `BUSBAR_GO_DERIVED_SCHEMA` to an output path. The export:
+
+- rejects paths that are aliases of `openapi.json` or `client.gen.go`;
+- replaces the destination entry with a private file, even when the destination is a symlink to another file.
+
+## Security
+
+See [SECURITY.md](./SECURITY.md) for how to report vulnerabilities.
 
 ## License
 
-Apache-2.0 © Busbar, Inc.
+Apache-2.0. See [LICENSE](LICENSE).
