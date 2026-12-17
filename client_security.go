@@ -174,7 +174,7 @@ func readResponseForParsing(response *http.Response, abort context.CancelFunc) (
 	bodyBytes := []byte{}
 	if body := response.Body; body != nil && body != http.NoBody {
 		defer func() { _ = body.Close() }()
-		if response.StatusCode != http.StatusSwitchingProtocols {
+		if !bodyless {
 			var err error
 			bodyBytes, err = readResponseBody(body, response.ContentLength)
 			if err != nil {

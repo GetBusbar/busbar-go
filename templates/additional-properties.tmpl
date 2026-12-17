@@ -20,9 +20,9 @@ func (a *{{.TypeName}}) Set(fieldName string, value busbarAdditionalPropertyValu
 
 {{if and (ne .TypeName "UpdateKeyReq") (eq 0 (len .Schema.UnionElements)) -}}
 // Override default JSON handling for {{.TypeName}} to handle AdditionalProperties
-{{- $record := eq .TypeName "AuditChainRecordView"}}
+{{- $snapshot := or (eq .TypeName "AuditChainRecordView") (eq .TypeName "CreatedKeyView") (eq .TypeName "KeyView") (eq .TypeName "RotatedKeyView")}}
 func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
-    {{- if $record}}
+    {{- if $snapshot}}
     var staged {{.TypeName}}
     {{- else}}
     staged := *a
@@ -43,6 +43,13 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
 {{end}}
     if len(object) != 0 {
         decoded := make(map[string]busbarAdditionalPropertyValue, len(object))
+        {{- if and (eq .TypeName "AuditChainRecordView") (eq .Schema.AdditionalPropertiesType.TypeDecl "AuditRecipeValue")}}
+        for fieldName, fieldBuf := range object {
+            // RawMessage already owns a copy of the value. The audit union
+            // stores the same bytes verbatim.
+            decoded[fieldName] = AuditRecipeValue{union: fieldBuf}
+        }
+        {{- else}}
         for _, fieldName := range sortedRawObjectKeys(object) {
             fieldBuf := object[fieldName]
             {{- if $createKey}}
@@ -50,20 +57,15 @@ func (a *{{.TypeName}}) UnmarshalJSON(b []byte) error {
                 return fmt.Errorf("invalid key grant field %q", fieldName)
             }
             {{- end}}
-            {{- if and (eq .TypeName "AuditChainRecordView") (eq .Schema.AdditionalPropertiesType.TypeDecl "AuditRecipeValue")}}
-            // RawMessage already owns a copy of the value. The audit union
-            // stores the same bytes verbatim.
-            decoded[fieldName] = AuditRecipeValue{union: fieldBuf}
-            {{- else}}
             var fieldVal busbarAdditionalPropertyValue
             err := json.Unmarshal(fieldBuf, &fieldVal)
             if err != nil {
                 return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
             }
             decoded[fieldName] = fieldVal
-            {{- end}}
         }
-        {{- if $record}}
+        {{- end}}
+        {{- if $snapshot}}
         staged.AdditionalProperties = decoded
         {{- else}}
         if staged.AdditionalProperties == nil {

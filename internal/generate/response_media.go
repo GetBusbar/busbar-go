@@ -10,13 +10,14 @@ import (
 )
 
 // Use the pre-close snapshots for upstream dispatch predicates in our parsers.
-func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, source []byte) {
+func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, source []byte) int {
 	if function.Recv != nil || function.Body == nil {
-		return
+		return 0
 	}
 
 	var contentType, isJSON *ast.Ident
 	var usesJSON bool
+	rewritten := 0
 	sourceOf := func(expr ast.Expr) string {
 		return string(source[sourceFile.Offset(expr.Pos()):sourceFile.Offset(expr.End())])
 	}
@@ -37,6 +38,23 @@ func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, s
 		}
 		for _, statement := range dispatch.Body.List {
 			clause := statement.(*ast.CaseClause)
+			// Rewrite top-level response JSON unmarshals inside parse*Response switch
+			// arms so JSON `null` cannot silently produce a populated typed response.
+			ast.Inspect(clause, func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok || len(call.Args) != 2 {
+					return true
+				}
+				sel, ok := call.Fun.(*ast.SelectorExpr)
+				if !ok || sel.Sel.Name != "Unmarshal" {
+					return true
+				}
+				if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Name == "json" && sourceOf(call.Args[0]) == "bodyBytes" {
+					call.Fun = ast.NewIdent("unmarshalJSONResponse")
+					rewritten++
+				}
+				return true
+			})
 			for i, expression := range clause.List {
 				clause.List[i] = astutil.Apply(expression, func(cursor *astutil.Cursor) bool {
 					if selector, ok := cursor.Node().(*ast.SelectorExpr); ok && sourceOf(selector) == "rsp.StatusCode" {
@@ -96,4 +114,5 @@ func rewriteResponseJSONChecks(function *ast.FuncDecl, sourceFile *token.File, s
 	if isJSON != nil && !usesJSON {
 		isJSON.Name = "_"
 	}
+	return rewritten
 }

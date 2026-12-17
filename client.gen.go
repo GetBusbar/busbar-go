@@ -8269,8 +8269,7 @@ func (a *AuditChainRecordView) UnmarshalJSON(b []byte) error {
 
 	if len(object) != 0 {
 		decoded := make(map[string]AuditRecipeValue, len(object))
-		for _, fieldName := range sortedRawObjectKeys(object) {
-			fieldBuf := object[fieldName]
+		for fieldName, fieldBuf := range object {
 			// RawMessage already owns a copy of the value. The audit union
 			// stores the same bytes verbatim.
 			decoded[fieldName] = AuditRecipeValue{union: fieldBuf}
@@ -8554,7 +8553,7 @@ func (a *CreatedKeyView) Set(fieldName string, value *[]string) {
 
 // Override default JSON handling for CreatedKeyView to handle AdditionalProperties
 func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
-	staged := *a
+	var staged CreatedKeyView
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -8764,13 +8763,7 @@ func (a *CreatedKeyView) UnmarshalJSON(b []byte) error {
 			}
 			decoded[fieldName] = fieldVal
 		}
-		if staged.AdditionalProperties == nil {
-			staged.AdditionalProperties = decoded
-		} else {
-			for fieldName, fieldVal := range decoded {
-				staged.AdditionalProperties[fieldName] = fieldVal
-			}
-		}
+		staged.AdditionalProperties = decoded
 	}
 	*a = staged
 	return nil
@@ -8943,7 +8936,7 @@ func (a *KeyView) Set(fieldName string, value *[]string) {
 
 // Override default JSON handling for KeyView to handle AdditionalProperties
 func (a *KeyView) UnmarshalJSON(b []byte) error {
-	staged := *a
+	var staged KeyView
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -9129,13 +9122,7 @@ func (a *KeyView) UnmarshalJSON(b []byte) error {
 			}
 			decoded[fieldName] = fieldVal
 		}
-		if staged.AdditionalProperties == nil {
-			staged.AdditionalProperties = decoded
-		} else {
-			for fieldName, fieldVal := range decoded {
-				staged.AdditionalProperties[fieldName] = fieldVal
-			}
-		}
+		staged.AdditionalProperties = decoded
 	}
 	*a = staged
 	return nil
@@ -9291,7 +9278,7 @@ func (a *RotatedKeyView) Set(fieldName string, value *[]string) {
 
 // Override default JSON handling for RotatedKeyView to handle AdditionalProperties
 func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
-	staged := *a
+	var staged RotatedKeyView
 	object := make(map[string]json.RawMessage)
 	err := unmarshalJSONExact(b, &object)
 	if err != nil {
@@ -9493,13 +9480,7 @@ func (a *RotatedKeyView) UnmarshalJSON(b []byte) error {
 			}
 			decoded[fieldName] = fieldVal
 		}
-		if staged.AdditionalProperties == nil {
-			staged.AdditionalProperties = decoded
-		} else {
-			for fieldName, fieldVal := range decoded {
-				staged.AdditionalProperties[fieldName] = fieldVal
-			}
-		}
+		staged.AdditionalProperties = decoded
 	}
 	*a = staged
 	return nil
@@ -10035,6 +10016,9 @@ func (a *PatchHooksNameSettingsJSONBody) Set(fieldName string, value interface{}
 // AsAuditStampView returns the union data inside the AuditEvidenceView as a AuditStampView
 func (t AuditEvidenceView) AsAuditStampView() (AuditStampView, error) {
 	var body AuditStampView
+	if err := validateUnionVariant(t.union, "AuditEvidenceView", "AuditStampView"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10052,6 +10036,9 @@ func (t *AuditEvidenceView) MergeAuditStampView(v AuditStampView) error {
 // AsAuditBreakView returns the union data inside the AuditEvidenceView as a AuditBreakView
 func (t AuditEvidenceView) AsAuditBreakView() (AuditBreakView, error) {
 	var body AuditBreakView
+	if err := validateUnionVariant(t.union, "AuditEvidenceView", "AuditBreakView"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10202,7 +10189,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit0(v ConfigInputLimit0) error {
 
 // MergeConfigInputLimit0 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit0
 func (t *ConfigInputLimit) MergeConfigInputLimit0(v ConfigInputLimit0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit1 returns the union data inside the ConfigInputLimit as a ConfigInputLimit1
@@ -10219,7 +10206,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit1(v ConfigInputLimit1) error {
 
 // MergeConfigInputLimit1 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit1
 func (t *ConfigInputLimit) MergeConfigInputLimit1(v ConfigInputLimit1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit2 returns the union data inside the ConfigInputLimit as a ConfigInputLimit2
@@ -10236,7 +10223,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit2(v ConfigInputLimit2) error {
 
 // MergeConfigInputLimit2 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit2
 func (t *ConfigInputLimit) MergeConfigInputLimit2(v ConfigInputLimit2) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit3 returns the union data inside the ConfigInputLimit as a ConfigInputLimit3
@@ -10253,7 +10240,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit3(v ConfigInputLimit3) error {
 
 // MergeConfigInputLimit3 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit3
 func (t *ConfigInputLimit) MergeConfigInputLimit3(v ConfigInputLimit3) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit4 returns the union data inside the ConfigInputLimit as a ConfigInputLimit4
@@ -10270,7 +10257,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit4(v ConfigInputLimit4) error {
 
 // MergeConfigInputLimit4 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit4
 func (t *ConfigInputLimit) MergeConfigInputLimit4(v ConfigInputLimit4) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit5 returns the union data inside the ConfigInputLimit as a ConfigInputLimit5
@@ -10287,7 +10274,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit5(v ConfigInputLimit5) error {
 
 // MergeConfigInputLimit5 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit5
 func (t *ConfigInputLimit) MergeConfigInputLimit5(v ConfigInputLimit5) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit6 returns the union data inside the ConfigInputLimit as a ConfigInputLimit6
@@ -10304,7 +10291,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit6(v ConfigInputLimit6) error {
 
 // MergeConfigInputLimit6 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit6
 func (t *ConfigInputLimit) MergeConfigInputLimit6(v ConfigInputLimit6) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit7 returns the union data inside the ConfigInputLimit as a ConfigInputLimit7
@@ -10321,7 +10308,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit7(v ConfigInputLimit7) error {
 
 // MergeConfigInputLimit7 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit7
 func (t *ConfigInputLimit) MergeConfigInputLimit7(v ConfigInputLimit7) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit8 returns the union data inside the ConfigInputLimit as a ConfigInputLimit8
@@ -10338,7 +10325,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit8(v ConfigInputLimit8) error {
 
 // MergeConfigInputLimit8 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit8
 func (t *ConfigInputLimit) MergeConfigInputLimit8(v ConfigInputLimit8) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit9 returns the union data inside the ConfigInputLimit as a ConfigInputLimit9
@@ -10355,7 +10342,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit9(v ConfigInputLimit9) error {
 
 // MergeConfigInputLimit9 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit9
 func (t *ConfigInputLimit) MergeConfigInputLimit9(v ConfigInputLimit9) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit10 returns the union data inside the ConfigInputLimit as a ConfigInputLimit10
@@ -10372,7 +10359,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit10(v ConfigInputLimit10) error {
 
 // MergeConfigInputLimit10 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit10
 func (t *ConfigInputLimit) MergeConfigInputLimit10(v ConfigInputLimit10) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit11 returns the union data inside the ConfigInputLimit as a ConfigInputLimit11
@@ -10389,7 +10376,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit11(v ConfigInputLimit11) error {
 
 // MergeConfigInputLimit11 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit11
 func (t *ConfigInputLimit) MergeConfigInputLimit11(v ConfigInputLimit11) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit12 returns the union data inside the ConfigInputLimit as a ConfigInputLimit12
@@ -10406,7 +10393,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit12(v ConfigInputLimit12) error {
 
 // MergeConfigInputLimit12 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit12
 func (t *ConfigInputLimit) MergeConfigInputLimit12(v ConfigInputLimit12) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit13 returns the union data inside the ConfigInputLimit as a ConfigInputLimit13
@@ -10423,7 +10410,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit13(v ConfigInputLimit13) error {
 
 // MergeConfigInputLimit13 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit13
 func (t *ConfigInputLimit) MergeConfigInputLimit13(v ConfigInputLimit13) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit14 returns the union data inside the ConfigInputLimit as a ConfigInputLimit14
@@ -10440,7 +10427,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit14(v ConfigInputLimit14) error {
 
 // MergeConfigInputLimit14 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit14
 func (t *ConfigInputLimit) MergeConfigInputLimit14(v ConfigInputLimit14) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit15 returns the union data inside the ConfigInputLimit as a ConfigInputLimit15
@@ -10457,7 +10444,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit15(v ConfigInputLimit15) error {
 
 // MergeConfigInputLimit15 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit15
 func (t *ConfigInputLimit) MergeConfigInputLimit15(v ConfigInputLimit15) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit16 returns the union data inside the ConfigInputLimit as a ConfigInputLimit16
@@ -10474,7 +10461,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit16(v ConfigInputLimit16) error {
 
 // MergeConfigInputLimit16 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit16
 func (t *ConfigInputLimit) MergeConfigInputLimit16(v ConfigInputLimit16) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit17 returns the union data inside the ConfigInputLimit as a ConfigInputLimit17
@@ -10491,7 +10478,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit17(v ConfigInputLimit17) error {
 
 // MergeConfigInputLimit17 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit17
 func (t *ConfigInputLimit) MergeConfigInputLimit17(v ConfigInputLimit17) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit18 returns the union data inside the ConfigInputLimit as a ConfigInputLimit18
@@ -10508,7 +10495,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit18(v ConfigInputLimit18) error {
 
 // MergeConfigInputLimit18 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit18
 func (t *ConfigInputLimit) MergeConfigInputLimit18(v ConfigInputLimit18) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit19 returns the union data inside the ConfigInputLimit as a ConfigInputLimit19
@@ -10525,7 +10512,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit19(v ConfigInputLimit19) error {
 
 // MergeConfigInputLimit19 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit19
 func (t *ConfigInputLimit) MergeConfigInputLimit19(v ConfigInputLimit19) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit20 returns the union data inside the ConfigInputLimit as a ConfigInputLimit20
@@ -10542,7 +10529,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit20(v ConfigInputLimit20) error {
 
 // MergeConfigInputLimit20 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit20
 func (t *ConfigInputLimit) MergeConfigInputLimit20(v ConfigInputLimit20) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit21 returns the union data inside the ConfigInputLimit as a ConfigInputLimit21
@@ -10559,7 +10546,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit21(v ConfigInputLimit21) error {
 
 // MergeConfigInputLimit21 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit21
 func (t *ConfigInputLimit) MergeConfigInputLimit21(v ConfigInputLimit21) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit22 returns the union data inside the ConfigInputLimit as a ConfigInputLimit22
@@ -10576,7 +10563,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit22(v ConfigInputLimit22) error {
 
 // MergeConfigInputLimit22 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit22
 func (t *ConfigInputLimit) MergeConfigInputLimit22(v ConfigInputLimit22) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit23 returns the union data inside the ConfigInputLimit as a ConfigInputLimit23
@@ -10593,7 +10580,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit23(v ConfigInputLimit23) error {
 
 // MergeConfigInputLimit23 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit23
 func (t *ConfigInputLimit) MergeConfigInputLimit23(v ConfigInputLimit23) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit24 returns the union data inside the ConfigInputLimit as a ConfigInputLimit24
@@ -10610,7 +10597,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit24(v ConfigInputLimit24) error {
 
 // MergeConfigInputLimit24 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit24
 func (t *ConfigInputLimit) MergeConfigInputLimit24(v ConfigInputLimit24) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit25 returns the union data inside the ConfigInputLimit as a ConfigInputLimit25
@@ -10627,7 +10614,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit25(v ConfigInputLimit25) error {
 
 // MergeConfigInputLimit25 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit25
 func (t *ConfigInputLimit) MergeConfigInputLimit25(v ConfigInputLimit25) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit26 returns the union data inside the ConfigInputLimit as a ConfigInputLimit26
@@ -10644,7 +10631,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit26(v ConfigInputLimit26) error {
 
 // MergeConfigInputLimit26 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit26
 func (t *ConfigInputLimit) MergeConfigInputLimit26(v ConfigInputLimit26) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit27 returns the union data inside the ConfigInputLimit as a ConfigInputLimit27
@@ -10661,7 +10648,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit27(v ConfigInputLimit27) error {
 
 // MergeConfigInputLimit27 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit27
 func (t *ConfigInputLimit) MergeConfigInputLimit27(v ConfigInputLimit27) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit28 returns the union data inside the ConfigInputLimit as a ConfigInputLimit28
@@ -10678,7 +10665,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit28(v ConfigInputLimit28) error {
 
 // MergeConfigInputLimit28 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit28
 func (t *ConfigInputLimit) MergeConfigInputLimit28(v ConfigInputLimit28) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit29 returns the union data inside the ConfigInputLimit as a ConfigInputLimit29
@@ -10695,7 +10682,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit29(v ConfigInputLimit29) error {
 
 // MergeConfigInputLimit29 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit29
 func (t *ConfigInputLimit) MergeConfigInputLimit29(v ConfigInputLimit29) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit30 returns the union data inside the ConfigInputLimit as a ConfigInputLimit30
@@ -10712,7 +10699,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit30(v ConfigInputLimit30) error {
 
 // MergeConfigInputLimit30 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit30
 func (t *ConfigInputLimit) MergeConfigInputLimit30(v ConfigInputLimit30) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit31 returns the union data inside the ConfigInputLimit as a ConfigInputLimit31
@@ -10729,7 +10716,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit31(v ConfigInputLimit31) error {
 
 // MergeConfigInputLimit31 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit31
 func (t *ConfigInputLimit) MergeConfigInputLimit31(v ConfigInputLimit31) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit32 returns the union data inside the ConfigInputLimit as a ConfigInputLimit32
@@ -10746,7 +10733,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit32(v ConfigInputLimit32) error {
 
 // MergeConfigInputLimit32 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit32
 func (t *ConfigInputLimit) MergeConfigInputLimit32(v ConfigInputLimit32) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit33 returns the union data inside the ConfigInputLimit as a ConfigInputLimit33
@@ -10763,7 +10750,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit33(v ConfigInputLimit33) error {
 
 // MergeConfigInputLimit33 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit33
 func (t *ConfigInputLimit) MergeConfigInputLimit33(v ConfigInputLimit33) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit34 returns the union data inside the ConfigInputLimit as a ConfigInputLimit34
@@ -10780,7 +10767,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit34(v ConfigInputLimit34) error {
 
 // MergeConfigInputLimit34 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit34
 func (t *ConfigInputLimit) MergeConfigInputLimit34(v ConfigInputLimit34) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit35 returns the union data inside the ConfigInputLimit as a ConfigInputLimit35
@@ -10797,7 +10784,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit35(v ConfigInputLimit35) error {
 
 // MergeConfigInputLimit35 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit35
 func (t *ConfigInputLimit) MergeConfigInputLimit35(v ConfigInputLimit35) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit36 returns the union data inside the ConfigInputLimit as a ConfigInputLimit36
@@ -10814,7 +10801,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit36(v ConfigInputLimit36) error {
 
 // MergeConfigInputLimit36 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit36
 func (t *ConfigInputLimit) MergeConfigInputLimit36(v ConfigInputLimit36) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit37 returns the union data inside the ConfigInputLimit as a ConfigInputLimit37
@@ -10831,7 +10818,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit37(v ConfigInputLimit37) error {
 
 // MergeConfigInputLimit37 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit37
 func (t *ConfigInputLimit) MergeConfigInputLimit37(v ConfigInputLimit37) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit38 returns the union data inside the ConfigInputLimit as a ConfigInputLimit38
@@ -10848,7 +10835,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit38(v ConfigInputLimit38) error {
 
 // MergeConfigInputLimit38 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit38
 func (t *ConfigInputLimit) MergeConfigInputLimit38(v ConfigInputLimit38) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit39 returns the union data inside the ConfigInputLimit as a ConfigInputLimit39
@@ -10865,7 +10852,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit39(v ConfigInputLimit39) error {
 
 // MergeConfigInputLimit39 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit39
 func (t *ConfigInputLimit) MergeConfigInputLimit39(v ConfigInputLimit39) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit40 returns the union data inside the ConfigInputLimit as a ConfigInputLimit40
@@ -10882,7 +10869,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit40(v ConfigInputLimit40) error {
 
 // MergeConfigInputLimit40 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit40
 func (t *ConfigInputLimit) MergeConfigInputLimit40(v ConfigInputLimit40) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit41 returns the union data inside the ConfigInputLimit as a ConfigInputLimit41
@@ -10899,7 +10886,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit41(v ConfigInputLimit41) error {
 
 // MergeConfigInputLimit41 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit41
 func (t *ConfigInputLimit) MergeConfigInputLimit41(v ConfigInputLimit41) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit42 returns the union data inside the ConfigInputLimit as a ConfigInputLimit42
@@ -10916,7 +10903,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit42(v ConfigInputLimit42) error {
 
 // MergeConfigInputLimit42 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit42
 func (t *ConfigInputLimit) MergeConfigInputLimit42(v ConfigInputLimit42) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit43 returns the union data inside the ConfigInputLimit as a ConfigInputLimit43
@@ -10933,7 +10920,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit43(v ConfigInputLimit43) error {
 
 // MergeConfigInputLimit43 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit43
 func (t *ConfigInputLimit) MergeConfigInputLimit43(v ConfigInputLimit43) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit44 returns the union data inside the ConfigInputLimit as a ConfigInputLimit44
@@ -10950,7 +10937,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit44(v ConfigInputLimit44) error {
 
 // MergeConfigInputLimit44 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit44
 func (t *ConfigInputLimit) MergeConfigInputLimit44(v ConfigInputLimit44) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit45 returns the union data inside the ConfigInputLimit as a ConfigInputLimit45
@@ -10967,7 +10954,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit45(v ConfigInputLimit45) error {
 
 // MergeConfigInputLimit45 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit45
 func (t *ConfigInputLimit) MergeConfigInputLimit45(v ConfigInputLimit45) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit46 returns the union data inside the ConfigInputLimit as a ConfigInputLimit46
@@ -10984,7 +10971,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit46(v ConfigInputLimit46) error {
 
 // MergeConfigInputLimit46 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit46
 func (t *ConfigInputLimit) MergeConfigInputLimit46(v ConfigInputLimit46) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit47 returns the union data inside the ConfigInputLimit as a ConfigInputLimit47
@@ -11001,7 +10988,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit47(v ConfigInputLimit47) error {
 
 // MergeConfigInputLimit47 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit47
 func (t *ConfigInputLimit) MergeConfigInputLimit47(v ConfigInputLimit47) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit48 returns the union data inside the ConfigInputLimit as a ConfigInputLimit48
@@ -11018,7 +11005,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit48(v ConfigInputLimit48) error {
 
 // MergeConfigInputLimit48 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit48
 func (t *ConfigInputLimit) MergeConfigInputLimit48(v ConfigInputLimit48) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit49 returns the union data inside the ConfigInputLimit as a ConfigInputLimit49
@@ -11035,7 +11022,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit49(v ConfigInputLimit49) error {
 
 // MergeConfigInputLimit49 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit49
 func (t *ConfigInputLimit) MergeConfigInputLimit49(v ConfigInputLimit49) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit50 returns the union data inside the ConfigInputLimit as a ConfigInputLimit50
@@ -11052,7 +11039,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit50(v ConfigInputLimit50) error {
 
 // MergeConfigInputLimit50 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit50
 func (t *ConfigInputLimit) MergeConfigInputLimit50(v ConfigInputLimit50) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit51 returns the union data inside the ConfigInputLimit as a ConfigInputLimit51
@@ -11069,7 +11056,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit51(v ConfigInputLimit51) error {
 
 // MergeConfigInputLimit51 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit51
 func (t *ConfigInputLimit) MergeConfigInputLimit51(v ConfigInputLimit51) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit52 returns the union data inside the ConfigInputLimit as a ConfigInputLimit52
@@ -11086,7 +11073,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit52(v ConfigInputLimit52) error {
 
 // MergeConfigInputLimit52 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit52
 func (t *ConfigInputLimit) MergeConfigInputLimit52(v ConfigInputLimit52) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit53 returns the union data inside the ConfigInputLimit as a ConfigInputLimit53
@@ -11103,7 +11090,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit53(v ConfigInputLimit53) error {
 
 // MergeConfigInputLimit53 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit53
 func (t *ConfigInputLimit) MergeConfigInputLimit53(v ConfigInputLimit53) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit54 returns the union data inside the ConfigInputLimit as a ConfigInputLimit54
@@ -11120,7 +11107,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit54(v ConfigInputLimit54) error {
 
 // MergeConfigInputLimit54 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit54
 func (t *ConfigInputLimit) MergeConfigInputLimit54(v ConfigInputLimit54) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit55 returns the union data inside the ConfigInputLimit as a ConfigInputLimit55
@@ -11137,7 +11124,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit55(v ConfigInputLimit55) error {
 
 // MergeConfigInputLimit55 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit55
 func (t *ConfigInputLimit) MergeConfigInputLimit55(v ConfigInputLimit55) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit56 returns the union data inside the ConfigInputLimit as a ConfigInputLimit56
@@ -11154,7 +11141,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit56(v ConfigInputLimit56) error {
 
 // MergeConfigInputLimit56 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit56
 func (t *ConfigInputLimit) MergeConfigInputLimit56(v ConfigInputLimit56) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit57 returns the union data inside the ConfigInputLimit as a ConfigInputLimit57
@@ -11171,7 +11158,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit57(v ConfigInputLimit57) error {
 
 // MergeConfigInputLimit57 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit57
 func (t *ConfigInputLimit) MergeConfigInputLimit57(v ConfigInputLimit57) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit58 returns the union data inside the ConfigInputLimit as a ConfigInputLimit58
@@ -11188,7 +11175,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit58(v ConfigInputLimit58) error {
 
 // MergeConfigInputLimit58 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit58
 func (t *ConfigInputLimit) MergeConfigInputLimit58(v ConfigInputLimit58) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit59 returns the union data inside the ConfigInputLimit as a ConfigInputLimit59
@@ -11205,7 +11192,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit59(v ConfigInputLimit59) error {
 
 // MergeConfigInputLimit59 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit59
 func (t *ConfigInputLimit) MergeConfigInputLimit59(v ConfigInputLimit59) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit60 returns the union data inside the ConfigInputLimit as a ConfigInputLimit60
@@ -11222,7 +11209,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit60(v ConfigInputLimit60) error {
 
 // MergeConfigInputLimit60 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit60
 func (t *ConfigInputLimit) MergeConfigInputLimit60(v ConfigInputLimit60) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit61 returns the union data inside the ConfigInputLimit as a ConfigInputLimit61
@@ -11239,7 +11226,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit61(v ConfigInputLimit61) error {
 
 // MergeConfigInputLimit61 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit61
 func (t *ConfigInputLimit) MergeConfigInputLimit61(v ConfigInputLimit61) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit62 returns the union data inside the ConfigInputLimit as a ConfigInputLimit62
@@ -11256,7 +11243,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit62(v ConfigInputLimit62) error {
 
 // MergeConfigInputLimit62 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit62
 func (t *ConfigInputLimit) MergeConfigInputLimit62(v ConfigInputLimit62) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit63 returns the union data inside the ConfigInputLimit as a ConfigInputLimit63
@@ -11273,7 +11260,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit63(v ConfigInputLimit63) error {
 
 // MergeConfigInputLimit63 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit63
 func (t *ConfigInputLimit) MergeConfigInputLimit63(v ConfigInputLimit63) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit64 returns the union data inside the ConfigInputLimit as a ConfigInputLimit64
@@ -11290,7 +11277,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit64(v ConfigInputLimit64) error {
 
 // MergeConfigInputLimit64 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit64
 func (t *ConfigInputLimit) MergeConfigInputLimit64(v ConfigInputLimit64) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit65 returns the union data inside the ConfigInputLimit as a ConfigInputLimit65
@@ -11307,7 +11294,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit65(v ConfigInputLimit65) error {
 
 // MergeConfigInputLimit65 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit65
 func (t *ConfigInputLimit) MergeConfigInputLimit65(v ConfigInputLimit65) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit66 returns the union data inside the ConfigInputLimit as a ConfigInputLimit66
@@ -11324,7 +11311,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit66(v ConfigInputLimit66) error {
 
 // MergeConfigInputLimit66 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit66
 func (t *ConfigInputLimit) MergeConfigInputLimit66(v ConfigInputLimit66) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 // AsConfigInputLimit67 returns the union data inside the ConfigInputLimit as a ConfigInputLimit67
@@ -11341,7 +11328,7 @@ func (t *ConfigInputLimit) FromConfigInputLimit67(v ConfigInputLimit67) error {
 
 // MergeConfigInputLimit67 performs a merge with any union data inside the ConfigInputLimit, using the provided ConfigInputLimit67
 func (t *ConfigInputLimit) MergeConfigInputLimit67(v ConfigInputLimit67) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeConfigInputLimitUnion(&t.union, v)
 }
 
 func (t ConfigInputLimit) MarshalJSON() ([]byte, error) {
@@ -11361,6 +11348,9 @@ func (t *ConfigInputLimit) UnmarshalJSON(b []byte) error {
 // AsConfigSettingsView returns the union data inside the ConfigSettingsMutationView as a ConfigSettingsView
 func (t ConfigSettingsMutationView) AsConfigSettingsView() (ConfigSettingsView, error) {
 	var body ConfigSettingsView
+	if err := validateUnionVariant(t.union, "ConfigSettingsMutationView", "ConfigSettingsView"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11378,6 +11368,9 @@ func (t *ConfigSettingsMutationView) MergeConfigSettingsView(v ConfigSettingsVie
 // AsConfigDocumentMutationView returns the union data inside the ConfigSettingsMutationView as a ConfigDocumentMutationView
 func (t ConfigSettingsMutationView) AsConfigDocumentMutationView() (ConfigDocumentMutationView, error) {
 	var body ConfigDocumentMutationView
+	if err := validateUnionVariant(t.union, "ConfigSettingsMutationView", "ConfigDocumentMutationView"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11457,6 +11450,9 @@ func (t *HookPosition) UnmarshalJSON(b []byte) error {
 // AsLibraryCredentialView0 returns the union data inside the LibraryCredentialView as a LibraryCredentialView0
 func (t LibraryCredentialView) AsLibraryCredentialView0() (LibraryCredentialView0, error) {
 	var body LibraryCredentialView0
+	if err := validateUnionVariant(t.union, "LibraryCredentialView", "LibraryCredentialView0"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11474,6 +11470,9 @@ func (t *LibraryCredentialView) MergeLibraryCredentialView0(v LibraryCredentialV
 // AsLibraryCredentialView1 returns the union data inside the LibraryCredentialView as a LibraryCredentialView1
 func (t LibraryCredentialView) AsLibraryCredentialView1() (LibraryCredentialView1, error) {
 	var body LibraryCredentialView1
+	if err := validateUnionVariant(t.union, "LibraryCredentialView", "LibraryCredentialView1"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11491,6 +11490,9 @@ func (t *LibraryCredentialView) MergeLibraryCredentialView1(v LibraryCredentialV
 // AsLibraryCredentialView2 returns the union data inside the LibraryCredentialView as a LibraryCredentialView2
 func (t LibraryCredentialView) AsLibraryCredentialView2() (LibraryCredentialView2, error) {
 	var body LibraryCredentialView2
+	if err := validateUnionVariant(t.union, "LibraryCredentialView", "LibraryCredentialView2"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11522,6 +11524,9 @@ func (t *LibraryCredentialView) UnmarshalJSON(b []byte) error {
 // AsMetricSample returns the union data inside the MetricFamily_Series_Item as a MetricSample
 func (t MetricFamily_Series_Item) AsMetricSample() (MetricSample, error) {
 	var body MetricSample
+	if err := validateUnionVariant(t.union, "MetricFamily_Series_Item", "MetricSample"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11539,6 +11544,9 @@ func (t *MetricFamily_Series_Item) MergeMetricSample(v MetricSample) error {
 // AsMetricHistogram returns the union data inside the MetricFamily_Series_Item as a MetricHistogram
 func (t MetricFamily_Series_Item) AsMetricHistogram() (MetricHistogram, error) {
 	var body MetricHistogram
+	if err := validateUnionVariant(t.union, "MetricFamily_Series_Item", "MetricHistogram"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11646,7 +11654,7 @@ func (t *PutConfigSettingsJSONBody_0_AdminTls) FromPutConfigSettingsJSONBody0Adm
 
 // MergePutConfigSettingsJSONBody0AdminTls0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_AdminTls, using the provided PutConfigSettingsJSONBody0AdminTls0
 func (t *PutConfigSettingsJSONBody_0_AdminTls) MergePutConfigSettingsJSONBody0AdminTls0(v PutConfigSettingsJSONBody0AdminTls0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 // AsPutConfigSettingsJSONBody0AdminTls1 returns the union data inside the PutConfigSettingsJSONBody_0_AdminTls as a PutConfigSettingsJSONBody0AdminTls1
@@ -11663,7 +11671,7 @@ func (t *PutConfigSettingsJSONBody_0_AdminTls) FromPutConfigSettingsJSONBody0Adm
 
 // MergePutConfigSettingsJSONBody0AdminTls1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_AdminTls, using the provided PutConfigSettingsJSONBody0AdminTls1
 func (t *PutConfigSettingsJSONBody_0_AdminTls) MergePutConfigSettingsJSONBody0AdminTls1(v PutConfigSettingsJSONBody0AdminTls1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 func (t PutConfigSettingsJSONBody_0_AdminTls) MarshalJSON() ([]byte, error) {
@@ -11694,7 +11702,7 @@ func (t *PutConfigSettingsJSONBody_0_Advanced) FromPutConfigSettingsJSONBody0Adv
 
 // MergePutConfigSettingsJSONBody0Advanced0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Advanced, using the provided PutConfigSettingsJSONBody0Advanced0
 func (t *PutConfigSettingsJSONBody_0_Advanced) MergePutConfigSettingsJSONBody0Advanced0(v PutConfigSettingsJSONBody0Advanced0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 // AsPutConfigSettingsJSONBody0Advanced1 returns the union data inside the PutConfigSettingsJSONBody_0_Advanced as a PutConfigSettingsJSONBody0Advanced1
@@ -11711,7 +11719,7 @@ func (t *PutConfigSettingsJSONBody_0_Advanced) FromPutConfigSettingsJSONBody0Adv
 
 // MergePutConfigSettingsJSONBody0Advanced1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Advanced, using the provided PutConfigSettingsJSONBody0Advanced1
 func (t *PutConfigSettingsJSONBody_0_Advanced) MergePutConfigSettingsJSONBody0Advanced1(v PutConfigSettingsJSONBody0Advanced1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 func (t PutConfigSettingsJSONBody_0_Advanced) MarshalJSON() ([]byte, error) {
@@ -11742,7 +11750,7 @@ func (t *PutConfigSettingsJSONBody_0_Health) FromPutConfigSettingsJSONBody0Healt
 
 // MergePutConfigSettingsJSONBody0Health0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Health, using the provided PutConfigSettingsJSONBody0Health0
 func (t *PutConfigSettingsJSONBody_0_Health) MergePutConfigSettingsJSONBody0Health0(v PutConfigSettingsJSONBody0Health0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 // AsPutConfigSettingsJSONBody0Health1 returns the union data inside the PutConfigSettingsJSONBody_0_Health as a PutConfigSettingsJSONBody0Health1
@@ -11759,7 +11767,7 @@ func (t *PutConfigSettingsJSONBody_0_Health) FromPutConfigSettingsJSONBody0Healt
 
 // MergePutConfigSettingsJSONBody0Health1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Health, using the provided PutConfigSettingsJSONBody0Health1
 func (t *PutConfigSettingsJSONBody_0_Health) MergePutConfigSettingsJSONBody0Health1(v PutConfigSettingsJSONBody0Health1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 func (t PutConfigSettingsJSONBody_0_Health) MarshalJSON() ([]byte, error) {
@@ -11790,7 +11798,7 @@ func (t *PutConfigSettingsJSONBody_0_Limits) FromPutConfigSettingsJSONBody0Limit
 
 // MergePutConfigSettingsJSONBody0Limits0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Limits, using the provided PutConfigSettingsJSONBody0Limits0
 func (t *PutConfigSettingsJSONBody_0_Limits) MergePutConfigSettingsJSONBody0Limits0(v PutConfigSettingsJSONBody0Limits0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 // AsPutConfigSettingsJSONBody0Limits1 returns the union data inside the PutConfigSettingsJSONBody_0_Limits as a PutConfigSettingsJSONBody0Limits1
@@ -11807,7 +11815,7 @@ func (t *PutConfigSettingsJSONBody_0_Limits) FromPutConfigSettingsJSONBody0Limit
 
 // MergePutConfigSettingsJSONBody0Limits1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Limits, using the provided PutConfigSettingsJSONBody0Limits1
 func (t *PutConfigSettingsJSONBody_0_Limits) MergePutConfigSettingsJSONBody0Limits1(v PutConfigSettingsJSONBody0Limits1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 func (t PutConfigSettingsJSONBody_0_Limits) MarshalJSON() ([]byte, error) {
@@ -11838,7 +11846,7 @@ func (t *PutConfigSettingsJSONBody_0_Routing) FromPutConfigSettingsJSONBody0Rout
 
 // MergePutConfigSettingsJSONBody0Routing0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Routing, using the provided PutConfigSettingsJSONBody0Routing0
 func (t *PutConfigSettingsJSONBody_0_Routing) MergePutConfigSettingsJSONBody0Routing0(v PutConfigSettingsJSONBody0Routing0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 // AsPutConfigSettingsJSONBody0Routing1 returns the union data inside the PutConfigSettingsJSONBody_0_Routing as a PutConfigSettingsJSONBody0Routing1
@@ -11855,7 +11863,7 @@ func (t *PutConfigSettingsJSONBody_0_Routing) FromPutConfigSettingsJSONBody0Rout
 
 // MergePutConfigSettingsJSONBody0Routing1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Routing, using the provided PutConfigSettingsJSONBody0Routing1
 func (t *PutConfigSettingsJSONBody_0_Routing) MergePutConfigSettingsJSONBody0Routing1(v PutConfigSettingsJSONBody0Routing1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 func (t PutConfigSettingsJSONBody_0_Routing) MarshalJSON() ([]byte, error) {
@@ -11886,7 +11894,7 @@ func (t *PutConfigSettingsJSONBody_0_Security) FromPutConfigSettingsJSONBody0Sec
 
 // MergePutConfigSettingsJSONBody0Security0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Security, using the provided PutConfigSettingsJSONBody0Security0
 func (t *PutConfigSettingsJSONBody_0_Security) MergePutConfigSettingsJSONBody0Security0(v PutConfigSettingsJSONBody0Security0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 // AsPutConfigSettingsJSONBody0Security1 returns the union data inside the PutConfigSettingsJSONBody_0_Security as a PutConfigSettingsJSONBody0Security1
@@ -11903,7 +11911,7 @@ func (t *PutConfigSettingsJSONBody_0_Security) FromPutConfigSettingsJSONBody0Sec
 
 // MergePutConfigSettingsJSONBody0Security1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Security, using the provided PutConfigSettingsJSONBody0Security1
 func (t *PutConfigSettingsJSONBody_0_Security) MergePutConfigSettingsJSONBody0Security1(v PutConfigSettingsJSONBody0Security1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 func (t PutConfigSettingsJSONBody_0_Security) MarshalJSON() ([]byte, error) {
@@ -11934,7 +11942,7 @@ func (t *PutConfigSettingsJSONBody_0_Store) FromPutConfigSettingsJSONBody0Store0
 
 // MergePutConfigSettingsJSONBody0Store0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Store, using the provided PutConfigSettingsJSONBody0Store0
 func (t *PutConfigSettingsJSONBody_0_Store) MergePutConfigSettingsJSONBody0Store0(v PutConfigSettingsJSONBody0Store0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 // AsPutConfigSettingsJSONBody0Store1 returns the union data inside the PutConfigSettingsJSONBody_0_Store as a PutConfigSettingsJSONBody0Store1
@@ -11951,7 +11959,7 @@ func (t *PutConfigSettingsJSONBody_0_Store) FromPutConfigSettingsJSONBody0Store1
 
 // MergePutConfigSettingsJSONBody0Store1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Store, using the provided PutConfigSettingsJSONBody0Store1
 func (t *PutConfigSettingsJSONBody_0_Store) MergePutConfigSettingsJSONBody0Store1(v PutConfigSettingsJSONBody0Store1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 func (t PutConfigSettingsJSONBody_0_Store) MarshalJSON() ([]byte, error) {
@@ -11982,7 +11990,7 @@ func (t *PutConfigSettingsJSONBody_0_Tls) FromPutConfigSettingsJSONBody0Tls0(v P
 
 // MergePutConfigSettingsJSONBody0Tls0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Tls, using the provided PutConfigSettingsJSONBody0Tls0
 func (t *PutConfigSettingsJSONBody_0_Tls) MergePutConfigSettingsJSONBody0Tls0(v PutConfigSettingsJSONBody0Tls0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 // AsPutConfigSettingsJSONBody0Tls1 returns the union data inside the PutConfigSettingsJSONBody_0_Tls as a PutConfigSettingsJSONBody0Tls1
@@ -11999,7 +12007,7 @@ func (t *PutConfigSettingsJSONBody_0_Tls) FromPutConfigSettingsJSONBody0Tls1(v P
 
 // MergePutConfigSettingsJSONBody0Tls1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Tls, using the provided PutConfigSettingsJSONBody0Tls1
 func (t *PutConfigSettingsJSONBody_0_Tls) MergePutConfigSettingsJSONBody0Tls1(v PutConfigSettingsJSONBody0Tls1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeRootSettingsSectionUnion(&t.union, v)
 }
 
 func (t PutConfigSettingsJSONBody_0_Tls) MarshalJSON() ([]byte, error) {
@@ -12019,6 +12027,9 @@ func (t *PutConfigSettingsJSONBody_0_Tls) UnmarshalJSON(b []byte) error {
 // AsError returns the union data inside the DeleteKeysId409JSONResponseBody as a Error
 func (t DeleteKeysId409JSONResponseBody) AsError() (Error, error) {
 	var body Error
+	if err := validateUnionVariant(t.union, "DeleteKeysId409JSONResponseBody", "Error"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -12036,6 +12047,9 @@ func (t *DeleteKeysId409JSONResponseBody) MergeError(v Error) error {
 // AsMutationAppliedError returns the union data inside the DeleteKeysId409JSONResponseBody as a MutationAppliedError
 func (t DeleteKeysId409JSONResponseBody) AsMutationAppliedError() (MutationAppliedError, error) {
 	var body MutationAppliedError
+	if err := validateUnionVariant(t.union, "DeleteKeysId409JSONResponseBody", "MutationAppliedError"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -12067,6 +12081,9 @@ func (t *DeleteKeysId409JSONResponseBody) UnmarshalJSON(b []byte) error {
 // AsError returns the union data inside the PatchKeysId409JSONResponseBody as a Error
 func (t PatchKeysId409JSONResponseBody) AsError() (Error, error) {
 	var body Error
+	if err := validateUnionVariant(t.union, "PatchKeysId409JSONResponseBody", "Error"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -12084,6 +12101,9 @@ func (t *PatchKeysId409JSONResponseBody) MergeError(v Error) error {
 // AsMutationAppliedError returns the union data inside the PatchKeysId409JSONResponseBody as a MutationAppliedError
 func (t PatchKeysId409JSONResponseBody) AsMutationAppliedError() (MutationAppliedError, error) {
 	var body MutationAppliedError
+	if err := validateUnionVariant(t.union, "PatchKeysId409JSONResponseBody", "MutationAppliedError"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -12115,6 +12135,9 @@ func (t *PatchKeysId409JSONResponseBody) UnmarshalJSON(b []byte) error {
 // AsError returns the union data inside the PostKeysIdRotate409JSONResponseBody as a Error
 func (t PostKeysIdRotate409JSONResponseBody) AsError() (Error, error) {
 	var body Error
+	if err := validateUnionVariant(t.union, "PostKeysIdRotate409JSONResponseBody", "Error"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -12132,6 +12155,9 @@ func (t *PostKeysIdRotate409JSONResponseBody) MergeError(v Error) error {
 // AsMutationAppliedError returns the union data inside the PostKeysIdRotate409JSONResponseBody as a MutationAppliedError
 func (t PostKeysIdRotate409JSONResponseBody) AsMutationAppliedError() (MutationAppliedError, error) {
 	var body MutationAppliedError
+	if err := validateUnionVariant(t.union, "PostKeysIdRotate409JSONResponseBody", "MutationAppliedError"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -39534,49 +39560,49 @@ func parseGetAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 	switch {
 	case isJSON && status.code == 200:
 		var dest AdminAuthView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -39837,70 +39863,70 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 	switch {
 	case isJSON && status.code == 200:
 		var dest AdminAuthPutView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -40248,56 +40274,56 @@ func parseGetAuditResponse(rsp *http.Response, abort context.CancelFunc) (result
 	switch {
 	case isJSON && status.code == 200:
 		var dest AuditPageView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -40579,42 +40605,42 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 	switch {
 	case isJSON && status.code == 200:
 		var dest AuditChainHeadView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -40836,49 +40862,49 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 	switch {
 	case isJSON && status.code == 200:
 		var dest AuditChainKeysView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -41127,49 +41153,49 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 	switch {
 	case isJSON && status.code == 200:
 		var dest AuditChainRangeView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -41430,56 +41456,56 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc, t
 	switch {
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 410:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON410 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -41786,49 +41812,49 @@ func parseGetAuthResponse(rsp *http.Response, abort context.CancelFunc) (result 
 	switch {
 	case isJSON && status.code == 200:
 		var dest AuthView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -42083,63 +42109,63 @@ func parsePostAuthCacheFlushResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest CacheFlushView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -42457,49 +42483,49 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -42787,63 +42813,63 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 	switch {
 	case isJSON && status.code == 200:
 		var dest CommitUpgradeView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -43158,49 +43184,49 @@ func parseGetConfigResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	switch {
 	case isJSON && status.code == 200:
 		var dest EffectiveConfigView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -43461,70 +43487,70 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigApplyView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -43872,63 +43898,63 @@ func parseGetConfigDiffResponse(rsp *http.Response, abort context.CancelFunc) (r
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigDiffView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -44237,63 +44263,63 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigReloadView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -44614,77 +44640,77 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigRollbackView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -45059,49 +45085,49 @@ func parseGetConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigSettingsView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -45362,77 +45388,77 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigSettingsMutationView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -45807,49 +45833,49 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigTreeView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -46098,70 +46124,70 @@ func parsePostConfigValidateResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigValidateView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -46503,56 +46529,56 @@ func parseGetConfigVersionsResponse(rsp *http.Response, abort context.CancelFunc
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigVersionPageView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -46834,63 +46860,63 @@ func parseGetConfigVersionsVResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest ConfigVersionDetailView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -47199,56 +47225,56 @@ func parseGetGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	switch {
 	case isJSON && status.code == 200:
 		var dest PageGroupView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -47536,77 +47562,77 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	switch {
 	case isJSON && status.code == 200:
 		var dest GroupView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 201:
 		var dest GroupView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -47990,70 +48016,70 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -48428,63 +48454,63 @@ func parseGetGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 	switch {
 	case isJSON && status.code == 200:
 		var dest GroupView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -48799,77 +48825,77 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 	switch {
 	case isJSON && status.code == 200:
 		var dest GroupView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -49244,77 +49270,77 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 	switch {
 	case isJSON && status.code == 200:
 		var dest GroupView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -49689,70 +49715,70 @@ func parseGetGroupsNameUsageResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest GroupUsageView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -50088,56 +50114,56 @@ func parseGetHooksResponse(rsp *http.Response, abort context.CancelFunc) (result
 	switch {
 	case isJSON && status.code == 200:
 		var dest PageHookView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -50425,77 +50451,77 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	switch {
 	case isJSON && status.code == 200:
 		var dest HookView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 201:
 		var dest HookView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -50879,70 +50905,70 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -51317,63 +51343,63 @@ func parseGetHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 	switch {
 	case isJSON && status.code == 200:
 		var dest HookView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -51688,77 +51714,77 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 	switch {
 	case isJSON && status.code == 200:
 		var dest HookView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -52133,70 +52159,70 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 	switch {
 	case isJSON && status.code == 200:
 		var dest HookView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -52538,70 +52564,70 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 	switch {
 	case isJSON && status.code == 200:
 		var dest HookView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -52943,63 +52969,63 @@ func parseGetHooksNameHealthResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest HookHealthView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -53308,63 +53334,63 @@ func parseGetHooksNameSchemaResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest HookSchemaView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -53673,77 +53699,77 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 	switch {
 	case isJSON && status.code == 200:
 		var dest HookView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -54118,63 +54144,63 @@ func parseGetHooksNameStatusResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest HookStatusView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -54483,49 +54509,49 @@ func parseGetInfoResponse(rsp *http.Response, abort context.CancelFunc) (result 
 	switch {
 	case isJSON && status.code == 200:
 		var dest InfoView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -54780,56 +54806,56 @@ func parseGetKeysResponse(rsp *http.Response, abort context.CancelFunc) (result 
 	switch {
 	case isJSON && status.code == 200:
 		var dest KeyPageView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -55111,70 +55137,70 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 	switch {
 	case isJSON && status.code == 201:
 		var dest CreatedKeyView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -55519,70 +55545,70 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest DeleteKeysId409JSONResponseBody
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -55951,63 +55977,63 @@ func parseGetKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	switch {
 	case isJSON && status.code == 200:
 		var dest KeyView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -56322,77 +56348,77 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 	switch {
 	case isJSON && status.code == 200:
 		var dest KeyView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest PatchKeysId409JSONResponseBody
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -56761,77 +56787,77 @@ func parsePostKeysIdRevokeResponse(rsp *http.Response, abort context.CancelFunc)
 	switch {
 	case isJSON && status.code == 200:
 		var dest RevokeView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -57200,77 +57226,77 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 	switch {
 	case isJSON && status.code == 200:
 		var dest RotatedKeyView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest PostKeysIdRotate409JSONResponseBody
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -57639,70 +57665,70 @@ func parseGetKeysIdUsageResponse(rsp *http.Response, abort context.CancelFunc) (
 	switch {
 	case isJSON && status.code == 200:
 		var dest KeyMeteringView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -58038,42 +58064,42 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 	switch {
 	case isJSON && status.code == 200:
 		var dest KindsPage
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -58295,49 +58321,49 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 	switch {
 	case isJSON && status.code == 200:
 		var dest InstancesPage
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -58586,49 +58612,49 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 	switch {
 	case isJSON && status.code == 200:
 		var dest Describe
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -58877,56 +58903,56 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 	switch {
 	case isJSON && status.code == 200:
 		var dest ViewPage
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 410:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON410 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -59202,70 +59228,70 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 	switch {
 	case isJSON && status.code == 200:
 		var dest AmendRateHistoryView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -59607,35 +59633,35 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 	switch {
 	case isJSON && status.code == 200:
 		var dest LedgerCheckpoints
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -59830,35 +59856,35 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest LedgerMigration
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -60053,42 +60079,42 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 	switch {
 	case isJSON && status.code == 200:
 		var dest RateHistoryPage
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -60310,35 +60336,35 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 	switch {
 	case isJSON && status.code == 200:
 		var dest LedgerReconciliation
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -60533,35 +60559,35 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 	switch {
 	case isJSON && status.code == 200:
 		var dest LedgerTotals
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -60756,49 +60782,49 @@ func parseGetOpenapiJsonResponse(rsp *http.Response, abort context.CancelFunc) (
 	switch {
 	case isJSON && status.code == 200:
 		var dest map[string]interface{}
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -61053,56 +61079,56 @@ func parseGetOperationsKeyResponse(rsp *http.Response, abort context.CancelFunc)
 	switch {
 	case isJSON && status.code == 200:
 		var dest OperationView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -61384,70 +61410,70 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 	switch {
 	case isJSON && status.code == 200:
 		var dest OverlayResetView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -61795,70 +61821,70 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 	switch {
 	case isJSON && status.code == 200:
 		var dest PlaneRecordWriteView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -62200,56 +62226,56 @@ func parseGetPluginsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	switch {
 	case isJSON && status.code == 200:
 		var dest PagePluginView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -62531,70 +62557,70 @@ func parsePostPluginsResponse(rsp *http.Response, abort context.CancelFunc) (res
 	switch {
 	case isJSON && status.code == 201:
 		var dest PluginInstallView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON201 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -62936,63 +62962,63 @@ func parsePostPluginsInspectResponse(rsp *http.Response, abort context.CancelFun
 	switch {
 	case isJSON && status.code == 200:
 		var dest PluginSchemaView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -63307,63 +63333,63 @@ func parsePostPluginsReloadResponse(rsp *http.Response, abort context.CancelFunc
 	switch {
 	case isJSON && status.code == 200:
 		var dest PluginReloadView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -63678,77 +63704,77 @@ func parsePostPluginsRollbackResponse(rsp *http.Response, abort context.CancelFu
 	switch {
 	case isJSON && status.code == 200:
 		var dest PluginRollbackView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -64126,70 +64152,70 @@ func parseDeletePluginsFileResponse(rsp *http.Response, abort context.CancelFunc
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -64558,70 +64584,70 @@ func parseGetPluginsFileSchemaResponse(rsp *http.Response, abort context.CancelF
 	switch {
 	case isJSON && status.code == 200:
 		var dest PluginSchemaView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -64960,63 +64986,63 @@ func parsePostPluginsKindNameReopenResponse(rsp *http.Response, abort context.Ca
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -65358,56 +65384,56 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	switch {
 	case isJSON && status.code == 200:
 		var dest RecordsPage
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 410:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON410 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -65695,56 +65721,56 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc,
 	switch {
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 410:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON410 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -66051,70 +66077,70 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 	switch {
 	case isJSON && status.code == 202:
 		var dest RestartView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON202 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -66456,42 +66482,42 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 	switch {
 	case isJSON && status.code == 200:
 		var dest TrustListView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -66713,77 +66739,77 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 	switch {
 	case isJSON && status.code == 200:
 		var dest TrustKeyView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 428:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON428 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -67188,77 +67214,77 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 	switch {
 	case isJSON && status.code == 200:
 		var dest TrustKeyView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 428:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON428 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -67663,63 +67689,63 @@ func parseGetUsageResponse(rsp *http.Response, abort context.CancelFunc) (result
 	switch {
 	case isJSON && status.code == 200:
 		var dest UsageView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -68028,35 +68054,35 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	switch {
 	case isJSON && status.code == 200:
 		var dest VerifyView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -68251,35 +68277,35 @@ func parseGetWhoamiResponse(rsp *http.Response, abort context.CancelFunc) (resul
 	switch {
 	case isJSON && status.code == 200:
 		var dest WhoamiView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -68474,70 +68500,70 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 	switch {
 	case isJSON && status.code == 200:
 		var dest MemberApproveView
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 400:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 404:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON404 = &dest
 
 	case isJSON && status.code == 409:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON409 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON429 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -68969,49 +68995,49 @@ func parseGetMetricsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 	switch {
 	case isJSON && status.code == 200:
 		var dest MetricsDocument
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest
@@ -69275,49 +69301,49 @@ func parseGetMetricsHooksResponse(rsp *http.Response, abort context.CancelFunc) 
 	switch {
 	case isJSON && status.code == 200:
 		var dest MetricsDocument
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case isJSON && status.code == 401:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON401 = &dest
 
 	case isJSON && status.code == 403:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON403 = &dest
 
 	case isJSON && status.code == 413:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
 
 	case isJSON && status.code == 500:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON500 = &dest
 
 	case isJSON && status.code == 503:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON503 = &dest
 
 	case isJSON && true:
 		var dest Error
-		if err := unmarshalJSONExact(bodyBytes, &dest); err != nil {
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSONDefault = &dest

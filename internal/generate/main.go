@@ -431,7 +431,7 @@ func rewriteJSONDecoders(path string) error {
 			return false
 		}
 		if function, ok := node.(*ast.FuncDecl); ok {
-			rewriteResponseJSONChecks(function, sourceFile, input)
+			replaced += rewriteResponseJSONChecks(function, sourceFile, input)
 		}
 		if assign, ok := node.(*ast.AssignStmt); ok {
 			changed, err := rewriteOperationPath(assign)

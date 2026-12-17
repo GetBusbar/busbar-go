@@ -8,7 +8,7 @@ import (
 
 // UnmarshalJSON requires an unquoted count and preserves its exact token.
 func (usage *ClassUsage) UnmarshalJSON(data []byte) error {
-	decoded := *usage
+	var decoded ClassUsage
 	if err := decodeUsageCount(data, &decoded.Count, "cost", &decoded.Cost); err != nil {
 		return err
 	}
@@ -18,7 +18,7 @@ func (usage *ClassUsage) UnmarshalJSON(data []byte) error {
 
 // UnmarshalJSON requires an unquoted count and preserves its exact token.
 func (usage *UnitCountView) UnmarshalJSON(data []byte) error {
-	decoded := *usage
+	var decoded UnitCountView
 	if err := decodeUsageCount(data, &decoded.Count, "unit", &decoded.Unit); err != nil {
 		return err
 	}
@@ -57,6 +57,9 @@ func decodeUsageCount(data []byte, count *json.Number, otherKey string, otherFie
 		case "count":
 			field = count
 		case otherKey:
+			if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+				return fmt.Errorf("usage count field %q: expected non-null value, got null", key)
+			}
 			field = otherField
 		default:
 			continue
@@ -67,6 +70,9 @@ func decodeUsageCount(data []byte, count *json.Number, otherKey string, otherFie
 	}
 	if !seen["count"] {
 		return fmt.Errorf("missing usage count field %q", "count")
+	}
+	if !seen[otherKey] {
+		return fmt.Errorf("missing usage count field %q", otherKey)
 	}
 	return nil
 }
