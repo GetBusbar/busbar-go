@@ -79,6 +79,9 @@ func request() {
 	_ = json.Unmarshal(nil, nil)
 }`
 
+// publishedClientFixture is generatedClientFixture after the publish rewrites.
+const publishedClientFixture = "package busbar\n\nfunc request() {\n\toperationPath := \"./status\"\n\t_ = operationPath\n\t_ = unmarshalJSONExact(nil, nil)\n}\n"
+
 func TestConcurrentGenerationIsIsolated(t *testing.T) {
 	dir := t.TempDir()
 	digest := writeGenerationSchema(t, dir, `{}`)
@@ -125,9 +128,8 @@ func TestConcurrentGenerationIsIsolated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "package busbar\n\nfunc request() {\n\toperationPath := \"./status\"\n\t_ = operationPath\n\t_ = unmarshalJSONExact(nil, nil)\n}\n"
-	if !bytes.Equal(got, []byte(want)) {
-		t.Fatalf("published client = %q, want %q", got, want)
+	if !bytes.Equal(got, []byte(publishedClientFixture)) {
+		t.Fatalf("published client = %q, want %q", got, publishedClientFixture)
 	}
 	assertNoGenerationTemps(t, dir)
 }

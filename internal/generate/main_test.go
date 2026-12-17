@@ -391,3 +391,93 @@ func TestGenerateOutputPublishesClientWithMode0644(t *testing.T) {
 		t.Fatalf("published client.gen.go mode = %04o, want 0644", got)
 	}
 }
+
+func TestDeriveSchemaFailsClosedOnAdapterDrift(t *testing.T) {
+	input := readCanonicalSchema(t)
+	for _, tc := range []struct {
+		name, old, replacement, wantError string
+	}{
+		{"view filter renamed", `"name": "filter"`, `"name": "filters"`, `exactly one query parameter "filter"`},
+		{"audit entry renamed", `"AuditEntry": {`, `"RenamedAuditEntry": {`, "missing AuditEntry schema"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			modified := bytes.Replace(input, []byte(tc.old), []byte(tc.replacement), 1)
+			if bytes.Equal(modified, input) {
+				t.Fatal("canonical fixture is missing the target")
+			}
+			output, err := deriveSchema(modified)
+			if output != nil || err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("expected adapter drift error containing %q, got %v", tc.wantError, err)
+			}
+		})
+	}
+}
+
+func TestAdaptViewFiltersFailsClosedOnDrift(t *testing.T) {
+	document := func(parameters ...any) map[string]any {
+		return map[string]any{"paths": map[string]any{
+			instanceViewPath: map[string]any{"get": map[string]any{"parameters": parameters}},
+		}}
+	}
+	filter := func(schema map[string]any) map[string]any {
+		return map[string]any{"in": "query", "name": "filter", "schema": schema}
+	}
+	for _, tc := range []struct {
+		name      string
+		document  map[string]any
+		wantError string
+	}{
+		{"missing path", map[string]any{"paths": map[string]any{}}, "found 0"},
+		{"ref parameter", document(map[string]any{"$ref": "#/components/parameters/ViewFilter"}), "found 0"},
+		{"non-string schema", document(filter(map[string]any{"type": "integer"})), "requires a string schema"},
+		{"duplicate", document(filter(map[string]any{"type": "string"}), filter(map[string]any{"type": "string"})), "found 2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := adaptViewFilters(tc.document); err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("adaptViewFilters = %v, want error containing %q", err, tc.wantError)
+			}
+		})
+	}
+
+	parameter := filter(map[string]any{"type": "string"})
+	if err := adaptViewFilters(document(parameter)); err != nil {
+		t.Fatal(err)
+	}
+	schema, _ := parameter["schema"].(map[string]any)
+	if schema["type"] != "array" || parameter["style"] != "form" || parameter["explode"] != true {
+		t.Fatalf("filter parameter not rewritten to a repeatable array: %v", parameter)
+	}
+}
+
+func TestAdaptAuditEntryFailsClosedOnDrift(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		schemas   map[string]any
+		wantError string
+	}{
+		{"missing schema", map[string]any{}, "missing AuditEntry schema"},
+		{"allOf without properties", map[string]any{"AuditEntry": map[string]any{
+			"allOf": []any{map[string]any{"$ref": "#/components/schemas/AuditEntryBase"}},
+		}}, "AuditEntry missing properties"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			document := map[string]any{"components": map[string]any{"schemas": tc.schemas}}
+			if err := adaptAuditEntry(document); err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("adaptAuditEntry = %v, want error containing %q", err, tc.wantError)
+			}
+		})
+	}
+
+	properties := map[string]any{}
+	document := map[string]any{"components": map[string]any{"schemas": map[string]any{
+		"AuditEntry": map[string]any{"properties": properties},
+	}}}
+	if err := adaptAuditEntry(document); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"on_behalf_of", "before_digest", "after_digest"} {
+		if _, ok := properties[name]; !ok {
+			t.Fatalf("AuditEntry missing injected %s property", name)
+		}
+	}
+}

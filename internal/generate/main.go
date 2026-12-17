@@ -78,11 +78,15 @@ func deriveSchema(input []byte) ([]byte, error) {
 		if err := annotateNumericModels(schema); err != nil {
 			return err
 		}
-		adaptViewFilters(schema)
+		if err := adaptViewFilters(schema); err != nil {
+			return err
+		}
 		if err := adaptKeyGrantMaps(schema); err != nil {
 			return err
 		}
-		adaptAuditEntry(schema)
+		if err := adaptAuditEntry(schema); err != nil {
+			return err
+		}
 		return adaptCounts(schema)
 	})
 }
@@ -174,21 +178,31 @@ func annotateUnsignedParameters(document any) error {
 	return nil
 }
 
-func adaptViewFilters(document any) {
+func adaptViewFilters(document any) error {
 	root, _ := document.(map[string]any)
 	paths, _ := root["paths"].(map[string]any)
 	view, _ := paths[instanceViewPath].(map[string]any)
 	get, _ := view["get"].(map[string]any)
 	parameters, _ := get["parameters"].([]any)
+	rewritten := 0
 	for _, value := range parameters {
 		parameter, _ := value.(map[string]any)
-		schema, _ := parameter["schema"].(map[string]any)
-		if parameter["in"] == "query" && parameter["name"] == "filter" && schemaHasType(schema, "string") {
-			parameter["schema"] = map[string]any{"type": "array", "items": schema}
-			parameter["style"] = "form"
-			parameter["explode"] = true
+		if parameter["in"] != "query" || parameter["name"] != "filter" {
+			continue
 		}
+		schema, _ := parameter["schema"].(map[string]any)
+		if !schemaHasType(schema, "string") {
+			return fmt.Errorf("GET %s query parameter %q requires a string schema for the repeatable filter override", instanceViewPath, "filter")
+		}
+		parameter["schema"] = map[string]any{"type": "array", "items": schema}
+		parameter["style"] = "form"
+		parameter["explode"] = true
+		rewritten++
 	}
+	if rewritten != 1 {
+		return fmt.Errorf("GET %s requires exactly one query parameter %q for the repeatable filter override, found %d", instanceViewPath, "filter", rewritten)
+	}
+	return nil
 }
 
 func annotateNumericModels(document any) error {
@@ -225,20 +239,24 @@ func annotateNumericModels(document any) error {
 }
 
 // Preserve the scheme-4 fields named by the audit hash recipe.
-func adaptAuditEntry(document any) {
+func adaptAuditEntry(document any) error {
 	root, _ := document.(map[string]any)
 	components, _ := root["components"].(map[string]any)
 	schemas, _ := components["schemas"].(map[string]any)
-	entry, _ := schemas["AuditEntry"].(map[string]any)
-	properties, _ := entry["properties"].(map[string]any)
-	if properties == nil {
-		return
+	entry, ok := schemas["AuditEntry"].(map[string]any)
+	if !ok {
+		return fmt.Errorf("missing AuditEntry schema for scheme-4 field adaptation")
+	}
+	properties, ok := entry["properties"].(map[string]any)
+	if !ok {
+		return fmt.Errorf("AuditEntry missing properties for scheme-4 field adaptation")
 	}
 	for _, name := range []string{"on_behalf_of", "before_digest", "after_digest"} {
 		if _, exists := properties[name]; !exists {
 			properties[name] = map[string]any{"type": []any{"string", "null"}}
 		}
 	}
+	return nil
 }
 
 // oapi-codegen has no struct field for patternProperties. Use its extension
