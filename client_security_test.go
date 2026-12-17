@@ -10,10 +10,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/iotest"
+	"time"
 )
 
 func TestDefaultClientDoesNotForwardAuthenticationAcrossOrigins(t *testing.T) {
@@ -577,6 +581,50 @@ func TestDefaultClientHasSafeTimeout(t *testing.T) {
 	}
 }
 
+func TestDefaultTimeoutOutlastsLongPollWait(t *testing.T) {
+	spec, err := os.ReadFile("openapi.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Paths map[string]map[string]struct {
+			Parameters []struct {
+				Name        string `json:"name"`
+				Description string `json:"description"`
+				Schema      struct {
+					Maximum json.Number `json:"maximum"`
+				} `json:"schema"`
+			} `json:"parameters"`
+		} `json:"paths"`
+	}
+	if err := json.Unmarshal(spec, &document); err != nil {
+		t.Fatal(err)
+	}
+	describedMaximum := regexp.MustCompile(`\(0\.\.(\d+)\)`)
+	for _, path := range []string{"/api/v1/admin/audit", "/api/v1/admin/records"} {
+		longest := -1
+		for _, parameter := range document.Paths[path]["get"].Parameters {
+			if parameter.Name != "wait" {
+				continue
+			}
+			bound := parameter.Schema.Maximum.String()
+			if match := describedMaximum.FindStringSubmatch(parameter.Description); bound == "" && match != nil {
+				bound = match[1]
+			}
+			if seconds, err := strconv.Atoi(bound); err == nil {
+				longest = seconds
+			}
+		}
+		if longest < 0 {
+			t.Fatalf("GET %s: no bounded wait parameter", path)
+		}
+		// Leave room for connecting and transferring the response after the wait.
+		if wait := time.Duration(longest) * time.Second; DefaultHTTPTimeout < wait+15*time.Second {
+			t.Errorf("GET %s waits up to %v, DefaultHTTPTimeout %v leaves no room for the response", path, wait, DefaultHTTPTimeout)
+		}
+	}
+}
+
 func TestDefaultClientRejectsSchemeChangeOnSameHostAndPort(t *testing.T) {
 	from, _ := http.NewRequest(http.MethodGet, "https://example.test:8443/info", nil)
 	to, _ := http.NewRequest(http.MethodGet, "http://example.test:8443/info", nil)
@@ -720,6 +768,43 @@ func TestUpdateKeyReqUnmarshalReplacesLabelsOnReuse(t *testing.T) {
 	}
 	if req.Labels == nil || len(*req.Labels) != 1 || (*req.Labels)["only"] != "new" {
 		t.Fatalf("got labels=%v, want map[only:new]", req.Labels)
+	}
+}
+
+func TestUpdateKeyReqUnmarshalDoesNotWriteCallerStorage(t *testing.T) {
+	for _, tc := range []struct {
+		name, input string
+		wantErr     bool
+	}{
+		{"failed decode", `{"labels":{"env":"dev"},"allow_caller_credential":["b"],"enabled":"off"}`, true},
+		{"successful decode", `{"labels":{"env":"dev"},"allow_caller_credential":["b"]}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			labels := map[string]string{"env": "prod"}
+			callerLabels := labels
+			credentials := make([]string, 1, 4)
+			credentials[0] = "a"
+			callerCredentials := credentials[:cap(credentials)]
+			req := UpdateKeyReq{Labels: &labels, AllowCallerCredential: &credentials}
+			if err := json.Unmarshal([]byte(tc.input), &req); (err != nil) != tc.wantErr {
+				t.Fatalf("Unmarshal error = %v, wantErr %v", err, tc.wantErr)
+			}
+			if callerLabels["env"] != "prod" || len(callerLabels) != 1 {
+				t.Errorf("decode wrote into the caller's labels map: %v", callerLabels)
+			}
+			if callerCredentials[0] != "a" {
+				t.Errorf("decode wrote into the caller's credential storage: %v", callerCredentials)
+			}
+			if tc.wantErr {
+				return
+			}
+			if req.Labels == nil || (*req.Labels)["env"] != "dev" {
+				t.Errorf("labels = %v, want env=dev", req.Labels)
+			}
+			if req.AllowCallerCredential == nil || len(*req.AllowCallerCredential) != 1 || (*req.AllowCallerCredential)[0] != "b" {
+				t.Errorf("allow_caller_credential = %v, want [b]", req.AllowCallerCredential)
+			}
+		})
 	}
 }
 

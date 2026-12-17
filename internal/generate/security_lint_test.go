@@ -18,11 +18,14 @@ import (
 var bannedProcessMembers = map[string][]string{
 	"os/exec":                  nil,
 	"golang.org/x/sys/unix":    nil,
+	"golang.org/x/sys/windows": nil,
 	"golang.org/x/sys/execabs": nil,
 	"os":                       {"StartProcess"},
 	"syscall": {
 		"CreateProcess", "CreateProcessAsUser", "Exec", "ForkExec", "StartProcess",
 		"RawSyscall", "RawSyscall6", "Syscall", "Syscall6", "Syscall9",
+		"Syscall12", "Syscall15", "Syscall18", "SyscallN",
+		"LoadDLL", "MustLoadDLL", "NewLazyDLL", "LoadLibrary", "GetProcAddress",
 	},
 }
 
@@ -137,6 +140,10 @@ func TestNoSubprocessLintCatchesFunctionValues(t *testing.T) {
 		{"argument", "package main\nimport \"syscall\"\nfunc bad() { use(syscall.Exec) }\n", 1},
 		{"parenthesized call", "package main\nimport \"os\"\nfunc bad() { _, _ = (os.StartProcess)(\"/bin/sh\", nil, nil) }\n", 1},
 		{"dot import", "package main\nimport . \"syscall\"\nvar run = ForkExec\n", 1},
+		{"windows package", "package main\nimport \"golang.org/x/sys/windows\"\nvar _ = windows.CreateProcess\n", 2},
+		{"lazy DLL", "package main\nimport \"syscall\"\nvar _ = syscall.NewLazyDLL(\"kernel32.dll\").NewProc(\"CreateProcessW\")\n", 1},
+		{"variadic syscall", "package main\nimport \"syscall\"\nfunc bad(p uintptr) { _, _, _ = syscall.SyscallN(p) }\n", 1},
+		{"DLL loader", "package main\nimport \"syscall\"\nvar _, _ = syscall.LoadDLL(\"kernel32.dll\")\n", 1},
 		{"allowed members", "package main\nimport (\"os\"; \"syscall\")\nvar _ = os.ReadFile\nvar _ = syscall.SIGTERM\n", 0},
 		{"unrelated selector", "package main\ntype cli struct{ Command string }\nfunc ok(c cli) string { return c.Command }\n", 0},
 	} {

@@ -128,20 +128,26 @@ func TestUsageDecodersRequireNonNullCompanionFields(t *testing.T) {
 		`{"count":1}`,
 		`{"count":1,"cost":null}`,
 	} {
-		var u ClassUsage
-		u.Cost = 99
+		seeded := ClassUsage{Cost: 99, Count: "7"}
+		u := seeded
 		if err := json.Unmarshal([]byte(bad), &u); err == nil {
 			t.Fatalf("ClassUsage accepted malformed %s: %#v", bad, u)
+		}
+		if u != seeded {
+			t.Fatalf("failed ClassUsage decode of %s mutated the receiver: %#v", bad, u)
 		}
 	}
 	for _, bad := range []string{
 		`{"count":1}`,
 		`{"count":1,"unit":null}`,
 	} {
-		var u UnitCountView
-		u.Unit = "tokens"
+		seeded := UnitCountView{Unit: "tokens", Count: "7"}
+		u := seeded
 		if err := json.Unmarshal([]byte(bad), &u); err == nil {
 			t.Fatalf("UnitCountView accepted malformed %s: %#v", bad, u)
+		}
+		if u != seeded {
+			t.Fatalf("failed UnitCountView decode of %s mutated the receiver: %#v", bad, u)
 		}
 	}
 }

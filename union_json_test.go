@@ -358,6 +358,22 @@ func TestAuditRecipeAccessorsRejectNull(t *testing.T) {
 	}
 }
 
+func TestAuditRecipeObjectRejectsNullMembers(t *testing.T) {
+	var element AuditRecipeElement
+	if err := json.Unmarshal([]byte(`{"name":"a","amount":null}`), &element); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := element.AsAuditRecipeElement1(); err == nil {
+		t.Fatalf("decoded a null member as %q", got["amount"])
+	}
+	if err := json.Unmarshal([]byte(`{"name":"a","amount":""}`), &element); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := element.AsAuditRecipeElement1(); err != nil || got["amount"] != "" || got["name"] != "a" {
+		t.Fatalf("empty member = (%v, %v)", got, err)
+	}
+}
+
 func TestModuleSettingsMergeUsesWireModes(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
 	checkModuleSettingsMerge(t, &patch, patch.MergePatchHooksNameSettingsJSONBody0, patch.MergePatchHooksNameSettingsJSONBody1)

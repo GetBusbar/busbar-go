@@ -1,0 +1,52 @@
+package busbar
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"testing"
+)
+
+func TestRecordAttributeFilterEncodesQuery(t *testing.T) {
+	queries := make(chan url.Values, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		queries <- r.URL.Query()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	client, err := NewClient(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	limit := 5
+	rsp, err := client.GetRecords(context.Background(), &GetRecordsParams{Limit: &limit},
+		WithRecordAttributeFilter("region", "eu west"), WithRecordAttributeFilter("tier", "a&b=c"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = rsp.Body.Close()
+	query := <-queries
+	for name, want := range map[string]string{"limit": "5", "attr.region": "eu west", "attr.tier": "a&b=c"} {
+		if got := query[name]; len(got) != 1 || got[0] != want {
+			t.Errorf("query %s = %q, want %q (all: %v)", name, got, want, query)
+		}
+	}
+}
+
+func TestRecordAttributeFilterRejectsMisuse(t *testing.T) {
+	records, err := NewGetRecordsRequest("https://example.test/api/v1/admin", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WithRecordAttributeFilter("", "x")(context.Background(), records); err == nil {
+		t.Error("accepted an empty attribute name")
+	}
+	info, err := NewGetInfoRequest("https://example.test/api/v1/admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WithRecordAttributeFilter("region", "eu")(context.Background(), info); err == nil || info.URL.RawQuery != "" {
+		t.Errorf("filtered a request other than GET /records: %v, %q", err, info.URL.RawQuery)
+	}
+}
