@@ -79,7 +79,9 @@ func deriveSchema(input []byte) ([]byte, error) {
 			return err
 		}
 		adaptViewFilters(schema)
-		adaptKeyGrantMaps(schema)
+		if err := adaptKeyGrantMaps(schema); err != nil {
+			return err
+		}
 		adaptAuditEntry(schema)
 		return adaptCounts(schema)
 	})
@@ -241,17 +243,35 @@ func adaptAuditEntry(document any) {
 
 // oapi-codegen has no struct field for patternProperties. Use its extension
 // map for the key write schemas and validate names in the generated codec.
-func adaptKeyGrantMaps(document any) {
-	root, _ := document.(map[string]any)
-	components, _ := root["components"].(map[string]any)
-	schemas, _ := components["schemas"].(map[string]any)
-	for _, name := range []string{"CreateKeyReq", "UpdateKeyReq"} {
-		schema, _ := schemas[name].(map[string]any)
-		patterns, _ := schema["patternProperties"].(map[string]any)
-		if grant, ok := patterns[keyGrantPattern].(map[string]any); ok {
-			schema["additionalProperties"] = grant
-		}
+func adaptKeyGrantMaps(document any) error {
+	root, ok := document.(map[string]any)
+	if !ok {
+		return fmt.Errorf("expected OpenAPI document object")
 	}
+	components, ok := root["components"].(map[string]any)
+	if !ok {
+		return fmt.Errorf("missing components in OpenAPI document")
+	}
+	schemas, ok := components["schemas"].(map[string]any)
+	if !ok {
+		return fmt.Errorf("missing components.schemas in OpenAPI document")
+	}
+	for _, name := range []string{"CreateKeyReq", "UpdateKeyReq"} {
+		schema, ok := schemas[name].(map[string]any)
+		if !ok {
+			return fmt.Errorf("missing %s schema for key grant adaptation", name)
+		}
+		patterns, ok := schema["patternProperties"].(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s missing patternProperties for key grant adaptation", name)
+		}
+		grant, ok := patterns[keyGrantPattern].(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s missing patternProperties[%q]", name, keyGrantPattern)
+		}
+		schema["additionalProperties"] = grant
+	}
+	return nil
 }
 
 const keyGrantPattern = "^allowed_[a-z][a-z0-9_]*$"

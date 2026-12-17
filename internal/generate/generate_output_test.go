@@ -313,3 +313,36 @@ func TestPublicationLockTimeoutReportsRecoveryAndLeavesExistingLock(t *testing.T
 		t.Fatalf("publication lock removed or replaced while held: %v", err)
 	}
 }
+
+func TestAdaptKeyGrantMapsFailsClosedOnPatternDriftAndMatchesCodec(t *testing.T) {
+	// Ensure keyGrantPattern matches update_key.go's keyGrantName regex source.
+	src, err := os.ReadFile(filepath.Join("..", "..", "update_key.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantDecl := "regexp.MustCompile(`" + keyGrantPattern + "`)"
+	if !strings.Contains(string(src), wantDecl) {
+		t.Fatalf("update_key.go must declare %s so generator and codec patterns never drift", wantDecl)
+	}
+
+	// Missing or changed patternProperties key must return an error rather than silently dropping grants.
+	drifted := map[string]any{
+		"components": map[string]any{
+			"schemas": map[string]any{
+				"CreateKeyReq": map[string]any{
+					"patternProperties": map[string]any{
+						"^allowed_[a-z][a-z0-9_-]*$": map[string]any{"type": "array"},
+					},
+				},
+				"UpdateKeyReq": map[string]any{
+					"patternProperties": map[string]any{
+						keyGrantPattern: map[string]any{"type": "array"},
+					},
+				},
+			},
+		},
+	}
+	if err := adaptKeyGrantMaps(drifted); err == nil || !strings.Contains(err.Error(), "CreateKeyReq") {
+		t.Fatalf("adaptKeyGrantMaps(drifted) = %v, want error naming CreateKeyReq", err)
+	}
+}
