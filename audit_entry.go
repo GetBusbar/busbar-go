@@ -108,6 +108,9 @@ func UnmarshalAuditPage(data []byte, page *AuditPageView) error {
 }
 
 func unmarshalAuditPage(data []byte, page *AuditPageView, limit int) error {
+	if isJSONNull(data) {
+		return errors.New("audit page must be an object")
+	}
 	type plain AuditPageView
 	var staged plain
 	fields := struct {

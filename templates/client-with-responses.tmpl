@@ -266,10 +266,7 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc{{if $st
     if streaming && rsp.Body != nil && rsp.Body != http.NoBody {
         defer func() {
             if err != nil {
-                if abort != nil {
-                    abort()
-                }
-                _ = rsp.Body.Close()
+                _ = streamResponseBodyForCaller(rsp.Body, abort).Close()
             }
         }()
     }
@@ -324,9 +321,11 @@ func parse{{$responseType}}(rsp *http.Response, abort context.CancelFunc{{if $st
 
 
 {{if $streamsOK -}}
-    if streaming && transferred != nil && rsp.Body != nil && rsp.Body != http.NoBody {
-        rsp.Body = streamResponseBody{ReadCloser: rsp.Body, cancel: abort}
-        *transferred = true
+    if streaming && rsp.Body != nil && rsp.Body != http.NoBody {
+        rsp.Body = streamResponseBodyForCaller(rsp.Body, abort)
+        if transferred != nil {
+            *transferred = true
+        }
     }
 {{end -}}
     return response, nil

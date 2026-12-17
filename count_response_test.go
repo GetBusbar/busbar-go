@@ -110,21 +110,30 @@ func TestUsageMalformedCountRetainsHTTPContext(t *testing.T) {
 		parse func(*http.Response) error
 	}{
 		{"class", func(fields string) string {
-			return `{"total":{"classes":{"input":{` + fields + `}}}}`
+			return `{"total":{"classes":{"input":{"cost":1` + fields + `}}}}`
 		}, func(rsp *http.Response) error {
 			_, err := ParseGetUsageResponse(rsp)
 			return err
 		}},
 		{"unit", func(fields string) string {
-			return `{"units":[{` + fields + `}]}`
+			return `{"units":[{"unit":"tokens"` + fields + `}]}`
 		}, func(rsp *http.Response) error {
 			_, err := ParseGetKeysIdUsageResponse(rsp)
 			return err
 		}},
 	} {
+		t.Run(endpoint.name+"/valid", func(t *testing.T) {
+			if err := endpoint.parse(&http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": {"application/json"}},
+				Body:       io.NopCloser(strings.NewReader(endpoint.wrap(`,"count":1`))),
+			}); err != nil {
+				t.Fatalf("fixture is invalid apart from its count: %v", err)
+			}
+		})
 		for _, fields := range []string{
-			`"count":null`, `"count":"123"`, `"count":true`, "",
-			`"count":1,"count":2`,
+			`,"count":null`, `,"count":"123"`, `,"count":true`, "",
+			`,"count":1,"count":2`,
 		} {
 			t.Run(endpoint.name+"/"+fields, func(t *testing.T) {
 				original := &http.Response{
@@ -136,6 +145,9 @@ func TestUsageMalformedCountRetainsHTTPContext(t *testing.T) {
 				var parse *ResponseParseError
 				if !errors.As(err, &parse) || parse.HTTPResponse != original {
 					t.Fatalf("malformed Count lost response context: %v", err)
+				}
+				if cause := parse.Unwrap(); cause == nil || !strings.Contains(cause.Error(), `usage count field "count"`) {
+					t.Fatalf("error does not concern the count: %v", cause)
 				}
 			})
 		}

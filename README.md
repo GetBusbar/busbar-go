@@ -160,7 +160,7 @@ Use `count.String()` to inspect or keep the exact decimal value. Converting with
 
 ### Standalone response parsers
 
-When you call a standalone `Parse*Response` function, pass a response body whose `Close` returns without draining. If the response came from `http.ReadResponse`, wrap `resp.Body` with `WithResponseAbort` and pass a callback that closes the underlying connection. The parser calls that callback before closing a body that is too large.
+When you call a standalone `Parse*Response` function, pass a response body whose `Close` returns without draining. If the response came from `http.ReadResponse`, wrap `resp.Body` with `WithResponseAbort` and pass a callback that closes the underlying connection. The parser calls that callback before closing a body that is too large or that arrives on a status without content, such as 205. When a standalone parser returns an open event stream, closing the stream also calls the callback first.
 
 ## Building & Testing
 

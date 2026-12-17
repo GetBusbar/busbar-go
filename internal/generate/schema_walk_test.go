@@ -100,3 +100,14 @@ func TestSchemaWalkSchemaKeywords(t *testing.T) {
 		t.Fatalf("schema keyword skipped: %s", output)
 	}
 }
+
+func TestSchemaWalkTypesBooleanConstants(t *testing.T) {
+	output, err := deriveSchemaWith([]byte(`{"properties":{"recoverable":{"const":false}}}`), adaptCounts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `{"properties":{"recoverable":{"const":false,"type":"boolean","x-go-type":"bool"}}}`
+	if string(output) != want {
+		t.Fatalf("derived schema = %s, want %s", output, want)
+	}
+}

@@ -122,7 +122,7 @@ const responseBodyPresizeLimit int64 = 8 << 20
 
 var errResponseBodyTooLarge = fmt.Errorf("response body exceeds %d bytes", MaxResponseBodyBytes)
 
-// streamResponseBody transfers ownership of the request cancellation to the caller.
+// streamResponseBody transfers ownership of the stream's abort to the caller.
 type streamResponseBody struct {
 	io.ReadCloser
 	cancel context.CancelFunc
@@ -139,7 +139,9 @@ type abortableResponseBody struct {
 }
 
 // WithResponseAbort wraps a standalone parser's response body with an abort
-// callback. On an oversized response the parser calls abort before Close.
+// callback. The parser calls abort before closing a body it refuses to finish
+// reading: an oversized one, or one on a status that carries no content, such as
+// 205. Closing an event stream returned by a parser also calls abort first.
 // For a response from http.ReadResponse, abort should close the connection.
 // A body passed directly to a parser must have a non-draining Close.
 func WithResponseAbort(body io.ReadCloser, abort func()) io.ReadCloser {
@@ -147,6 +149,34 @@ func WithResponseAbort(body io.ReadCloser, abort func()) io.ReadCloser {
 		return body
 	}
 	return abortableResponseBody{ReadCloser: body, abort: abort}
+}
+
+// abortResponseBody runs the available abort callbacks so that a later Close
+// cannot block draining the rest of the body.
+func abortResponseBody(body io.ReadCloser, abort context.CancelFunc) {
+	if abort != nil {
+		abort()
+	}
+	if body, ok := body.(abortableResponseBody); ok {
+		body.abort()
+	}
+}
+
+// streamResponseBodyForCaller returns a body whose Close aborts the stream
+// before closing it. A body without abort callbacks is returned unchanged.
+func streamResponseBodyForCaller(body io.ReadCloser, abort context.CancelFunc) io.ReadCloser {
+	abortable, ok := body.(abortableResponseBody)
+	if !ok && abort == nil {
+		return body
+	}
+	underlying := body
+	if ok {
+		underlying = abortable.ReadCloser
+	}
+	return streamResponseBody{
+		ReadCloser: underlying,
+		cancel:     sync.OnceFunc(func() { abortResponseBody(body, abort) }),
+	}
 }
 
 func readStreamResponseForParsing(response *http.Response, abort context.CancelFunc, streaming bool) ([]byte, string, bool, error) {
@@ -174,17 +204,14 @@ func readResponseForParsing(response *http.Response, abort context.CancelFunc) (
 	bodyBytes := []byte{}
 	if body := response.Body; body != nil && body != http.NoBody {
 		defer func() { _ = body.Close() }()
-		if !bodyless {
+		if bodyless {
+			abortResponseBody(body, abort)
+		} else {
 			var err error
 			bodyBytes, err = readResponseBody(body, response.ContentLength)
 			if err != nil {
 				if errors.Is(err, errResponseBodyTooLarge) {
-					if abort != nil {
-						abort()
-					}
-					if body, ok := body.(abortableResponseBody); ok {
-						body.abort()
-					}
+					abortResponseBody(body, abort)
 				}
 				return nil, "", false, err
 			}
