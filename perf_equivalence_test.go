@@ -220,6 +220,21 @@ func TestReadResponseBodySizedAllocatesOnce(t *testing.T) {
 	}
 }
 
+func TestReadResponseBodyCapsPreallocationForLargeDeclaredLength(t *testing.T) {
+	for _, declared := range []int64{responseBodyPresizeLimit + 1, MaxResponseBodyBytes} {
+		got, err := readResponseBody(bytes.NewReader([]byte("ok")), declared)
+		if err != nil {
+			t.Fatalf("declared %d: %v", declared, err)
+		}
+		if string(got) != "ok" {
+			t.Fatalf("declared %d: got %q, want %q", declared, got, "ok")
+		}
+		if cap(got) > 4096 {
+			t.Fatalf("declared %d: cap(got)=%d exceeds small growth cap (preallocation limit not enforced)", declared, cap(got))
+		}
+	}
+}
+
 func TestParsedServerCacheIsPerClient(t *testing.T) {
 	firstClient := &Client{Server: "http://one.test/base"}
 	secondClient := &Client{Server: "http://two.test/"}

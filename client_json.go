@@ -210,8 +210,25 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 	} else {
 		if mode == configSettingsDocument {
 			for _, field := range []string{"document_patch", "providers_patch"} {
+				if v, exists := patch[field]; exists && v == nil {
+					delete(patch, field)
+					continue
+				}
 				current, _ := base[field].(map[string]any)
 				update, _ := patch[field].(map[string]any)
+				if update != nil {
+					droppedNull := false
+					for _, member := range []string{"set", "remove"} {
+						if v, exists := update[member]; exists && v == nil {
+							delete(update, member)
+							droppedNull = true
+						}
+					}
+					if droppedNull && len(update) == 0 {
+						delete(patch, field)
+						continue
+					}
+				}
 				if err := mergeConfigPatchRemovals(field, current, update); err != nil {
 					return err
 				}

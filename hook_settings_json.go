@@ -174,7 +174,12 @@ func mergeSettingsEdit(currentEdit, patchEdit map[string]any) (map[string]any, e
 
 	edit := make(map[string]any, len(currentEdit))
 	maps.Copy(edit, currentEdit)
-	maps.Copy(edit, patchEdit)
+	for key, value := range patchEdit {
+		if (key == "set" || key == "remove") && value == nil {
+			continue
+		}
+		edit[key] = value
+	}
 	if patchSet != nil || len(patchRemove) > 0 {
 		setValue := edit["set"]
 		if patchSet != nil {
