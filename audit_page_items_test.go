@@ -115,6 +115,21 @@ func TestAuditEntryDirectJSONDefaultsScheme(t *testing.T) {
 	if len(page.Items) != 2 || page.Items[0].Scheme != 1 || page.Items[1].Scheme != 2 {
 		t.Fatalf("unexpected page schemes: %+v", page.Items)
 	}
+	if err := UnmarshalAuditPage([]byte(`{"items":[{"action":"new","scheme":2},{"action":"old"}]}`), &page); err != nil {
+		t.Fatalf("UnmarshalAuditPage: %v", err)
+	}
+	if len(page.Items) != 2 || page.Items[0].Scheme != 2 || page.Items[1].Scheme != 1 || page.Items[1].Action != "old" {
+		t.Fatalf("entry state leaked between page items: %+v", page.Items)
+	}
+	for _, bad := range []string{`{"items":[{},null]}`, `{"items":[{"scheme":null}]}`, `{"items":["invalid"]}`} {
+		before := page
+		if err := UnmarshalAuditPage([]byte(bad), &page); err == nil {
+			t.Fatalf("expected error for %s, got %+v", bad, page.Items)
+		}
+		if !reflect.DeepEqual(page, before) {
+			t.Fatalf("failed UnmarshalAuditPage of %s mutated page: %+v", bad, page)
+		}
+	}
 
 	preserved := AuditEntry{Action: "keep", Scheme: 2}
 	for _, bad := range []string{`null`, `{"scheme":null}`, `"invalid"`} {

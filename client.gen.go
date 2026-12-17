@@ -10070,8 +10070,8 @@ func (t *AuditEvidenceView) UnmarshalJSON(b []byte) error {
 // AsAuditRecipeScalar returns the union data inside the AuditRecipeElement as a AuditRecipeScalar
 func (t AuditRecipeElement) AsAuditRecipeScalar() (AuditRecipeScalar, error) {
 	var body AuditRecipeScalar
-	if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
-		return body, fmt.Errorf("expected an audit recipe value, got null")
+	if err := validateAuditRecipe(t.union); err != nil {
+		return body, err
 	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
@@ -10090,8 +10090,8 @@ func (t *AuditRecipeElement) MergeAuditRecipeScalar(v AuditRecipeScalar) error {
 // AsAuditRecipeElement1 returns the union data inside the AuditRecipeElement as a AuditRecipeElement1
 func (t AuditRecipeElement) AsAuditRecipeElement1() (AuditRecipeElement1, error) {
 	var body AuditRecipeElement1
-	if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
-		return body, fmt.Errorf("expected an audit recipe value, got null")
+	if err := validateAuditRecipe(t.union); err != nil {
+		return body, err
 	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
@@ -10124,8 +10124,8 @@ func (t *AuditRecipeElement) UnmarshalJSON(b []byte) error {
 // AsAuditRecipeScalar returns the union data inside the AuditRecipeValue as a AuditRecipeScalar
 func (t AuditRecipeValue) AsAuditRecipeScalar() (AuditRecipeScalar, error) {
 	var body AuditRecipeScalar
-	if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
-		return body, fmt.Errorf("expected an audit recipe value, got null")
+	if err := validateAuditRecipe(t.union); err != nil {
+		return body, err
 	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
@@ -10144,8 +10144,8 @@ func (t *AuditRecipeValue) MergeAuditRecipeScalar(v AuditRecipeScalar) error {
 // AsAuditRecipeValue1 returns the union data inside the AuditRecipeValue as a AuditRecipeValue1
 func (t AuditRecipeValue) AsAuditRecipeValue1() (AuditRecipeValue1, error) {
 	var body AuditRecipeValue1
-	if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
-		return body, fmt.Errorf("expected an audit recipe value, got null")
+	if err := validateAuditRecipe(t.union); err != nil {
+		return body, err
 	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
@@ -12413,8 +12413,12 @@ type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
 // Doer performs HTTP requests.
 //
-// The standard http.Client implements this interface. Custom doers must finish
-// using an editor-replaced request body before returning from Do.
+// The standard http.Client implements this interface and owns the request
+// body: its transport may still read the body after Do returns, then closes it.
+// A custom doer that delegates to an http.Client or http.RoundTripper must
+// declare that ownership with a ClosesRequestBody() bool method returning true.
+// Otherwise the client closes an editor-replaced body as soon as Do returns, so
+// a doer without that method must finish using the body before returning.
 type HttpRequestDoer interface {
 	Do(req *http.Request) (*http.Response, error)
 }
@@ -12472,7 +12476,9 @@ func NewClient(server string, opts ...ClientOption) (*Client, error) {
 }
 
 // WithHTTPClient allows overriding the default Doer, which is
-// automatically created using http.Client. This is useful for tests.
+// automatically created using http.Client. This is useful for tests. A doer
+// that wraps an http.Client must implement ClosesRequestBody() bool and return
+// true; see HttpRequestDoer.
 func WithHTTPClient(doer HttpRequestDoer) ClientOption {
 	return func(c *Client) error {
 		c.Client = doer

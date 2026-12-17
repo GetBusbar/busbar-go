@@ -36,19 +36,29 @@ func UnmarshalAuditEntry(data []byte, entry *AuditEntry) error {
 		return errors.New("audit entry target must be non-nil")
 	}
 	if bytes.Equal(bytes.Trim(data, " \t\r\n"), []byte("null")) {
-		return errors.New("audit entry must be an object")
+		return errNullAuditEntry
 	}
-	type plain AuditEntry
-	staged := struct {
-		plain
-		Scheme auditScheme `json:"scheme"`
-	}{Scheme: 1}
+	staged := auditEntryWire{Scheme: 1}
 	if err := unmarshalJSONExact(data, &staged); err != nil {
 		return err
 	}
-	staged.plain.Scheme = uint8(staged.Scheme)
-	*entry = AuditEntry(staged.plain)
+	*entry = staged.entry()
 	return nil
+}
+
+var errNullAuditEntry = errors.New("audit entry must be an object")
+
+type auditEntryPlain AuditEntry
+
+// auditEntryWire stages an AuditEntry whose omitted scheme defaults to 1.
+type auditEntryWire struct {
+	auditEntryPlain
+	Scheme auditScheme `json:"scheme"`
+}
+
+func (wire *auditEntryWire) entry() AuditEntry {
+	wire.auditEntryPlain.Scheme = uint8(wire.Scheme)
+	return AuditEntry(wire.auditEntryPlain)
 }
 
 // MaxAuditPageItems is the opt-in item limit enforced by UnmarshalAuditPage.
@@ -65,6 +75,7 @@ func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 		return nil
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
 	start, err := decoder.Token()
 	if err != nil {
 		return err
@@ -77,15 +88,16 @@ func (items *auditWireItems) UnmarshalJSON(data []byte) error {
 		if items.limit > 0 && len(entries) == items.limit {
 			return fmt.Errorf("audit page exceeds %d items", items.limit)
 		}
-		var raw json.RawMessage
-		if err := decoder.Decode(&raw); err != nil {
+		// Decoding null into the pointer clears it instead of the staged entry.
+		staged := &auditEntryWire{Scheme: 1}
+		target := staged
+		if err := decoder.Decode(&target); err != nil {
 			return err
 		}
-		var entry AuditEntry
-		if err := UnmarshalAuditEntry(raw, &entry); err != nil {
-			return err
+		if target == nil {
+			return errNullAuditEntry
 		}
-		entries = append(entries, entry)
+		entries = append(entries, staged.entry())
 	}
 	if _, err := decoder.Token(); err != nil {
 		return err

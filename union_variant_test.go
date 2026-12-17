@@ -144,6 +144,28 @@ func TestConfigSettingsAccessorsRejectOtherModes(t *testing.T) {
 	}
 }
 
+func TestConfigMutationAccessorsUseCompleteRequiredSets(t *testing.T) {
+	for _, tc := range []struct {
+		input              string
+		settings, document bool
+	}{
+		{settingsPayload, true, false},
+		{documentPayload, false, true},
+		{`{"applied":true,"config_version":1,"settings":{},"persisted":true}`, true, false},
+		{`{"applied":true,"config_version":1,"settings":{},"configuration":{}}`, true, false},
+		{`{"applied":true,"config_version":1,"settings":{},"configuration":{},"persisted":true}`, false, true},
+		{`{"applied":true,"config_version":1,"persisted":true}`, false, false},
+	} {
+		view := decodeVariant[ConfigSettingsMutationView](t, tc.input)
+		if _, err := view.AsConfigSettingsView(); (err == nil) != tc.settings {
+			t.Errorf("%s as settings: %v", tc.input, err)
+		}
+		if _, err := view.AsConfigDocumentMutationView(); (err == nil) != tc.document {
+			t.Errorf("%s as document: %v", tc.input, err)
+		}
+	}
+}
+
 func TestMetricSeriesAccessorsAcceptNonFiniteValues(t *testing.T) {
 	sample := decodeVariant[MetricFamily_Series_Item](t, `{"labels":{},"value":null}`)
 	if got, err := sample.AsMetricSample(); err != nil || got.Value != nil {
@@ -168,6 +190,8 @@ func TestMetricSeriesAccessorsAcceptNonFiniteValues(t *testing.T) {
 		`{"labels":{}}`, `{"labels":{},"buckets":null,"sum":1,"count":1}`,
 		`{"labels":{},"buckets":[],"count":1}`, `{"labels":{},"buckets":[],"sum":1}`,
 		`{"labels":{},"buckets":[],"sum":1,"count":1,"value":null}`,
+		`{"value":1}`, `{"labels":null,"value":1}`,
+		`{"buckets":[],"sum":1,"count":1}`, `{"labels":null,"buckets":[],"sum":1,"count":1}`,
 	} {
 		series := decodeVariant[MetricFamily_Series_Item](t, input)
 		if _, err := series.AsMetricSample(); err == nil {

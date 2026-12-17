@@ -103,3 +103,36 @@ func TestStandaloneStreamWithoutAbortKeepsBody(t *testing.T) {
 type errorReader struct{}
 
 func (errorReader) Read([]byte) (int, error) { return 0, errors.New("unexpected read") }
+
+// stalledBody fails its reads and, like a draining transport body, blocks in
+// Close until the response is aborted.
+type stalledBody struct{ aborted chan struct{} }
+
+var errStalledRead = errors.New("connection reset mid-body")
+
+func (stalledBody) Read([]byte) (int, error) { return 0, errStalledRead }
+
+func (b stalledBody) Close() error {
+	select {
+	case <-b.aborted:
+	case <-time.After(10 * time.Second):
+	}
+	return nil
+}
+
+func TestReadErrorAbortsBeforeClose(t *testing.T) {
+	body := stalledBody{aborted: make(chan struct{})}
+	aborts := 0
+	rsp := &http.Response{
+		StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}},
+		Body: WithResponseAbort(body, func() { aborts++; close(body.aborted) }),
+	}
+	var err error
+	requireReturns(t, "parsing a failed read", func() { _, err = ParseGetInfoResponse(rsp) })
+	if !errors.Is(err, errStalledRead) {
+		t.Fatalf("parse error = %v, want the read error", err)
+	}
+	if aborts != 1 {
+		t.Fatalf("abort ran %d times, want once", aborts)
+	}
+}
