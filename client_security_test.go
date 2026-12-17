@@ -1010,13 +1010,21 @@ func TestRequestEditorClosesBodiesFromRepeatedSetRequestBody(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			var editedReq *http.Request
 			response, err := client.PostGroupsWithBody(t.Context(), nil, "text/plain", original, func(_ context.Context, req *http.Request) error {
+				editedReq = req
 				SetRequestBody(req, sliceFieldRequestBody{ReadCloser: intermediate}, 2, nil)
 				SetRequestBody(req, sliceFieldRequestBody{ReadCloser: final}, 3, nil)
 				return tt.err
 			})
 			if err != tt.err {
 				t.Fatalf("request error = %v, want %v", err, tt.err)
+			}
+			if editedReq == nil {
+				t.Fatal("request editor was not invoked")
+			}
+			if _, leaked := activeRequestBodyEdits.Load(editedReq); leaked {
+				t.Fatal("activeRequestBodyEdits retained entry after request editors finished")
 			}
 			if response != nil {
 				_ = response.Body.Close()
