@@ -3,18 +3,46 @@ package busbar
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
 func TestPathDotSegmentsRemainResourceNames(t *testing.T) {
-	for _, name := range []string{".", ".."} {
-		req, err := NewGetHooksNameRequest("https://example.test/", name)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("X-Test-Request-URI", req.RequestURI)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer server.Close()
+
+	client, err := NewClientWithResponses(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name        string
+		wantPath    string
+		wantEscaped string
+	}{
+		{name: ".", wantPath: "/api/v1/admin/hooks/.", wantEscaped: "/api/v1/admin/hooks/%2e"},
+		{name: "..", wantPath: "/api/v1/admin/hooks/..", wantEscaped: "/api/v1/admin/hooks/%2e%2e"},
+	} {
+		req, err := NewGetHooksNameRequest("https://example.test/", tc.name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := "/api/v1/admin/hooks/" + name
-		if req.URL.Path != want {
-			t.Errorf("name %q resolved to %q, want %q", name, req.URL.Path, want)
+		if req.URL.Path != tc.wantPath {
+			t.Errorf("name %q resolved to %q, want %q", tc.name, req.URL.Path, tc.wantPath)
+		}
+		if got := strings.ToLower(req.URL.EscapedPath()); got != tc.wantEscaped {
+			t.Errorf("name %q EscapedPath = %q, want %q", tc.name, req.URL.EscapedPath(), tc.wantEscaped)
+		}
+		reply, err := client.GetHooksNameWithResponse(t.Context(), tc.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.ToLower(reply.HTTPResponse.Header.Get("X-Test-Request-URI")); got != tc.wantEscaped {
+			t.Errorf("name %q wire RequestURI = %q, want %q", tc.name, reply.HTTPResponse.Header.Get("X-Test-Request-URI"), tc.wantEscaped)
 		}
 	}
 }

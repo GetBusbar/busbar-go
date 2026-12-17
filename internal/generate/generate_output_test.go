@@ -171,19 +171,45 @@ func assertNoGenerationTemps(t *testing.T, dir string) {
 	}
 }
 
+type cancelAfterChecksContext struct {
+	context.Context
+	remaining int
+}
+
+func (c *cancelAfterChecksContext) Err() error {
+	if c.remaining > 0 {
+		c.remaining--
+		return nil
+	}
+	return context.Canceled
+}
+
 func TestCanceledGenerationDoesNotExportDiagnostic(t *testing.T) {
-	t.Chdir(t.TempDir())
-	if err := os.WriteFile("openapi.json", []byte(`{}`), 0600); err != nil {
+	realSpec, err := os.ReadFile(filepath.Join("..", "..", "openapi.json"))
+	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", "derived.json")
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if err := generateContext(ctx); !errors.Is(err, context.Canceled) {
-		t.Fatalf("expected cancellation: %v", err)
-	}
-	if _, err := os.Stat("derived.json"); !os.IsNotExist(err) {
-		t.Fatalf("unexpected diagnostic file: %v", err)
+	for _, tc := range []struct {
+		name      string
+		remaining int
+	}{
+		{name: "canceled before read", remaining: 0},
+		{name: "canceled after derive before export", remaining: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			if err := os.WriteFile("openapi.json", realSpec, 0600); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("BUSBAR_GO_DERIVED_SCHEMA", "derived.json")
+			ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: tc.remaining}
+			if err := generateContext(ctx); !errors.Is(err, context.Canceled) {
+				t.Fatalf("expected cancellation: %v", err)
+			}
+			if _, err := os.Stat("derived.json"); !os.IsNotExist(err) {
+				t.Fatalf("unexpected diagnostic file: %v", err)
+			}
+		})
 	}
 }
 
