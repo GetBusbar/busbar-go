@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"go/ast"
@@ -11,6 +13,7 @@ import (
 	"io"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -365,5 +368,26 @@ func TestDeriveSchemaRejectsMissingNumericOverrides(t *testing.T) {
 				t.Fatalf("expected missing target error containing %q, got %v", tc.wantError, err)
 			}
 		})
+	}
+}
+
+func TestGenerateOutputPublishesClientWithMode0644(t *testing.T) {
+	dir := t.TempDir()
+	schema := []byte(`{"openapi":"3.1.0"}`)
+	if err := os.WriteFile(filepath.Join(dir, "openapi.json"), schema, 0644); err != nil {
+		t.Fatal(err)
+	}
+	stub := func(_ context.Context, _, output string) error {
+		return os.WriteFile(output, []byte(generatedClientFixture), 0600)
+	}
+	if err := generateOutput(t.Context(), dir, sha256.Sum256(schema), schema, stub); err != nil {
+		t.Fatalf("generateOutput failed: %v", err)
+	}
+	info, err := os.Stat(filepath.Join(dir, "client.gen.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != 0644 {
+		t.Fatalf("published client.gen.go mode = %04o, want 0644", got)
 	}
 }

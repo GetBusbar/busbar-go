@@ -133,6 +133,9 @@ func generateOutput(ctx context.Context, dir string, schemaDigest [sha256.Size]b
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if err := os.Chmod(output, 0644); err != nil {
+		return err
+	}
 	return os.Rename(output, filepath.Join(dir, "client.gen.go"))
 }
 
