@@ -74,6 +74,19 @@ func mergeUnionValues(base, patch json.RawMessage) (json.RawMessage, error) {
 		if err != nil {
 			return nil, err
 		}
+		// Reject any patch key that is not a canonical in-range array index so
+		// callers never get a silent nil return after their patch was dropped.
+		var badKeys []string
+		for key := range object {
+			idx, convErr := strconv.Atoi(key)
+			if convErr != nil || idx < 0 || idx >= len(array) || strconv.Itoa(idx) != key {
+				badKeys = append(badKeys, key)
+			}
+		}
+		if len(badKeys) > 0 {
+			slices.Sort(badKeys)
+			return nil, fmt.Errorf("cannot merge key %q into array of length %d; use From to replace", badKeys[0], len(array))
+		}
 		for index, value := range array {
 			if update, ok := object[strconv.Itoa(index)]; ok {
 				array[index] = mergeUnionValue(value, update)

@@ -216,6 +216,14 @@ func TestUnionMergePreservesArrayIndexOverlay(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireUnionJSON(t, store, `[18446744073709551615,true]`)
+
+	// Out-of-range, non-numeric, and non-canonical index keys must fail rather than drop silently.
+	for _, key := range []string{"2", "-1", "b", "01", "-"} {
+		if err := store.MergePutConfigSettingsJSONBody0Store0(PutConfigSettingsJSONBody0Store0{key: true}); err == nil {
+			t.Errorf("expected error merging invalid array overlay key %q, got nil", key)
+		}
+	}
+	requireUnionJSON(t, store, `[18446744073709551615,true]`)
 }
 
 func TestUnionMergeFailurePreservesPreviousValue(t *testing.T) {
