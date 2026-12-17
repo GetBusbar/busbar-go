@@ -4,6 +4,8 @@
     {{if eq $typeName "PatchHooksNameSettingsJSONBody"}}{{continue}}{{end -}}
     {{$discriminator := .Schema.Discriminator}}
     {{$schema := .Schema -}}
+    {{$checksVariant := or (eq $typeName "DeleteKeysId409JSONResponseBody") (eq $typeName "PatchKeysId409JSONResponseBody") (eq $typeName "PostKeysIdRotate409JSONResponseBody") (eq $typeName "ConfigSettingsMutationView") (eq $typeName "AuditEvidenceView") (eq $typeName "MetricFamily_Series_Item") (eq $typeName "LibraryCredentialView") -}}
+    {{$closedVariants := or (eq $typeName "ConfigInputLimit") (eq $typeName "PutConfigSettingsJSONBody") -}}
     {{range .Schema.UnionElements}}
         {{$stamp := $schema.DiscriminatorStampFor . -}}
         // As{{ .Method }} returns the union data inside the {{$typeName}} as a {{.}}
@@ -13,8 +15,16 @@
             if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
                 return body, fmt.Errorf("expected an audit recipe value, got null")
             }
-            {{else if or (eq $typeName "DeleteKeysId409JSONResponseBody") (eq $typeName "PatchKeysId409JSONResponseBody") (eq $typeName "PostKeysIdRotate409JSONResponseBody") (eq $typeName "ConfigSettingsMutationView") (eq $typeName "AuditEvidenceView") (eq $typeName "MetricFamily_Series_Item") (eq $typeName "LibraryCredentialView") -}}
+            {{else if $checksVariant -}}
             if err := validateUnionVariant(t.union, "{{$typeName}}", "{{.Method}}"); err != nil {
+                return body, err
+            }
+            {{else if $closedVariants -}}
+            if err := validateClosedUnionVariant(t.union, "{{$typeName}}", "{{.Method}}", body); err != nil {
+                return body, err
+            }
+            {{else if eq $typeName "HookPosition" -}}
+            if err := validateHookPosition(t.union, "{{.Method}}"); err != nil {
                 return body, err
             }
             {{end -}}
@@ -55,10 +65,14 @@
                 return nil
             {{else if eq $typeName "PutConfigSettingsJSONBody" -}}
                 return mergeConfigSettingsUnion(&t.union, v, {{if eq .Method "PutConfigSettingsJSONBody1"}}configSettingsDocument{{else if eq .Method "PutConfigSettingsJSONBody2"}}configSettingsInstance{{else}}configSettingsRoot{{end}})
-            {{else if or (eq $typeName "PutConfigSettingsJSONBody_0_AdminTls") (eq $typeName "PutConfigSettingsJSONBody_0_Advanced") (eq $typeName "PutConfigSettingsJSONBody_0_Health") (eq $typeName "PutConfigSettingsJSONBody_0_Limits") (eq $typeName "PutConfigSettingsJSONBody_0_Routing") (eq $typeName "PutConfigSettingsJSONBody_0_Security") (eq $typeName "PutConfigSettingsJSONBody_0_Store") (eq $typeName "PutConfigSettingsJSONBody_0_Tls") -}}
-                return mergeRootSettingsSectionUnion(&t.union, v)
+            {{else if or (eq $typeName "PutConfigSettingsJSONBody_0_Advanced") (eq $typeName "PutConfigSettingsJSONBody_0_Health") (eq $typeName "PutConfigSettingsJSONBody_0_Limits") (eq $typeName "PutConfigSettingsJSONBody_0_Routing") (eq $typeName "PutConfigSettingsJSONBody_0_Security") -}}
+                return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
+            {{else if or (eq $typeName "PutConfigSettingsJSONBody_0_AdminTls") (eq $typeName "PutConfigSettingsJSONBody_0_Store") (eq $typeName "PutConfigSettingsJSONBody_0_Tls") -}}
+                return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
             {{else if eq $typeName "ConfigInputLimit" -}}
                 return mergeConfigInputLimitUnion(&t.union, v)
+            {{else if $checksVariant -}}
+                return mergeUnionVariant(&t.union, v, "{{$typeName}}", "{{.Method}}")
             {{else -}}
                 return mergeUnionJSON(&t.union, v, {{if $stamp}}`{{$stamp.JSONPatch}}`{{else}}""{{end}})
             {{end -}}

@@ -199,3 +199,16 @@ func TestAuditEntryPreservesScheme4Fields(t *testing.T) {
 		}
 	}
 }
+
+func TestUnmarshalAuditPageRejectsNull(t *testing.T) {
+	cursor := "next"
+	page := AuditPageView{Items: []AuditEntry{{Seq: 7}}, NextCursor: &cursor, Truncated: true}
+	for _, input := range []string{"null", " \n null\t"} {
+		if err := UnmarshalAuditPage([]byte(input), &page); err == nil {
+			t.Fatalf("decoded %q as an audit page", input)
+		}
+		if len(page.Items) != 1 || page.Items[0].Seq != 7 || page.NextCursor != &cursor || !page.Truncated {
+			t.Fatalf("rejected null changed the page: %#v", page)
+		}
+	}
+}

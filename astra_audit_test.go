@@ -74,15 +74,16 @@ func TestRotatedKeyViewReuseClearsPreviousRepresentation(t *testing.T) {
 
 func TestConfigInputLimitRejectsCrossVariantMerge(t *testing.T) {
 	var lim ConfigInputLimit
-	if err := lim.FromConfigInputLimit0(ConfigInputLimit0{Requests: 10}); err != nil {
+	if err := lim.FromConfigInputLimit0(ConfigInputLimit0{Requests: 10, Per: "day"}); err != nil {
 		t.Fatal(err)
 	}
 	before, err := json.Marshal(lim)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := lim.MergeConfigInputLimit1(ConfigInputLimit1{Tokens: 20}); err == nil {
-		t.Fatal("MergeConfigInputLimit1 merged different limit variant into requests limit")
+	err = lim.MergeConfigInputLimit1(ConfigInputLimit1{Tokens: 20, Per: "day"})
+	if err == nil || !strings.Contains(err.Error(), `cannot merge "tokens" limit into a limit with "requests"`) {
+		t.Fatalf("cross-variant limit merge error = %v", err)
 	}
 	after, err := json.Marshal(lim)
 	if err != nil {
@@ -161,16 +162,42 @@ func TestTopLevelNullJSONResponseRejected(t *testing.T) {
 	}
 }
 
-func TestSettingsEditMergeEnforcesMaxProperties(t *testing.T) {
-	base := make(map[string]any, 256)
-	for i := range 256 {
+func TestOnlyInstanceEditMergeEnforcesMaxProperties(t *testing.T) {
+	base := make(map[string]any, maxInstanceEditSetProperties)
+	for i := range maxInstanceEditSetProperties {
 		base[fmt.Sprintf("k%03d", i)] = i
 	}
-	if _, err := mergeSettingsEdit(
-		map[string]any{"set": base},
-		map[string]any{"set": map[string]any{"overflow": 1}},
-	); err == nil {
-		t.Fatal("mergeSettingsEdit accepted 257 properties")
+	overflow := map[string]any{"overflow": 1}
+
+	var hook PatchHooksNameSettingsJSONBody
+	var hookEdit PatchHooksNameSettingsJSONBody1
+	hookEdit.Edit.Set = &base
+	if err := hook.MergePatchHooksNameSettingsJSONBody1(hookEdit); err != nil {
+		t.Fatal(err)
+	}
+	hookEdit.Edit.Set = &overflow
+	if err := hook.MergePatchHooksNameSettingsJSONBody1(hookEdit); err != nil {
+		t.Fatalf("hook settings edit inherited the instance edit limit: %v", err)
+	}
+	merged, err := hook.AsPatchHooksNameSettingsJSONBody1()
+	if err != nil || merged.Edit.Set == nil || len(*merged.Edit.Set) != maxInstanceEditSetProperties+1 {
+		t.Fatalf("hook settings edit lost properties: %v", err)
+	}
+
+	var body PutConfigSettingsJSONBody
+	var instance PutConfigSettingsJSONBody2
+	instance.InstanceEdit.Kind, instance.InstanceEdit.Id, instance.InstanceEdit.TargetRevision = "plane", "routing", "7"
+	instance.InstanceEdit.Edit.Set = &base
+	if err := body.MergePutConfigSettingsJSONBody2(instance); err != nil {
+		t.Fatalf("instance edit rejected the maximum number of properties: %v", err)
+	}
+	before := string(body.union)
+	instance.InstanceEdit.Edit.Set = &overflow
+	if err := body.MergePutConfigSettingsJSONBody2(instance); err == nil || !strings.Contains(err.Error(), "maximum of 256") {
+		t.Fatalf("instance edit overflow error = %v", err)
+	}
+	if string(body.union) != before {
+		t.Fatal("failed instance edit merge changed the union")
 	}
 }
 

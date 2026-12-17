@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -138,6 +140,10 @@ func mergeUnionValue(base, patch any) any {
 	return patch
 }
 
+// maxInstanceEditSetProperties mirrors maxProperties on instance_edit.edit.set.
+// The hook settings edit has no such bound.
+const maxInstanceEditSetProperties = 256
+
 type configSettingsMode string
 
 const (
@@ -196,6 +202,9 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 		if err != nil {
 			return err
 		}
+		if set, _ := edit["set"].(map[string]any); len(set) > maxInstanceEditSetProperties {
+			return fmt.Errorf("instance edit set exceeds maximum of %d properties (got %d)", maxInstanceEditSetProperties, len(set))
+		}
 		update["edit"] = edit
 		base = patch
 	} else {
@@ -214,9 +223,6 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 			}
 			mergeUnionObjects(base, patch)
 		} else {
-			// Root settings and their per-field patch sections use null to
-			// preserve existing values, so a null member must not erase a
-			// pending non-null edit already staged in base.
 			mergeRootSettingsObjects(base, patch)
 		}
 	}
@@ -227,113 +233,238 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 	return err
 }
 
+// rootSectionNulls selects what a null member means inside a root section.
+type rootSectionNulls bool
+
+const (
+	// The per-field patch sections define a null member as "preserve".
+	rootSectionNullsPreserve rootSectionNulls = true
+	// Other sections carry whole values, so a null member is ordinary data.
+	rootSectionNullsReplace rootSectionNulls = false
+)
+
+func rootSectionNullsFor(section string) rootSectionNulls {
+	switch section {
+	case "advanced", "health", "limits", "routing", "security":
+		return rootSectionNullsPreserve
+	default:
+		return rootSectionNullsReplace
+	}
+}
+
+// mergeRootSettingsObjects merges whole root settings updates. A null section
+// always preserves the section already staged in base.
 func mergeRootSettingsObjects(base, patch map[string]any) {
 	for key, value := range patch {
-		if value == nil {
-			if existing, exists := base[key]; exists && existing != nil {
-				continue
-			}
+		if value == nil && base[key] != nil {
+			continue
 		}
-		if baseObj, ok := base[key].(map[string]any); ok {
-			if patchObj, ok := value.(map[string]any); ok {
-				mergeRootSettingsObjects(baseObj, patchObj)
-				base[key] = baseObj
-				continue
-			}
+		baseSection, baseIsObject := base[key].(map[string]any)
+		patchSection, patchIsObject := value.(map[string]any)
+		if baseIsObject && patchIsObject {
+			mergeRootSectionObjects(baseSection, patchSection, rootSectionNullsFor(key))
+			continue
 		}
 		base[key] = value
 	}
 }
 
-func mergeRootSettingsSectionUnion(dst *json.RawMessage, value any) error {
-	encoded, err := json.Marshal(value)
+func mergeRootSectionObjects(base, patch map[string]any, nulls rootSectionNulls) {
+	if nulls == rootSectionNullsReplace {
+		mergeUnionObjects(base, patch)
+		return
+	}
+	for key, value := range patch {
+		if value == nil && base[key] != nil {
+			continue
+		}
+		baseObject, baseIsObject := base[key].(map[string]any)
+		patchObject, patchIsObject := value.(map[string]any)
+		if baseIsObject && patchIsObject {
+			mergeRootSectionObjects(baseObject, patchObject, nulls)
+			continue
+		}
+		base[key] = value
+	}
+}
+
+func mergeRootSettingsSectionUnion(dst *json.RawMessage, value any, nulls rootSectionNulls) error {
+	patch, err := json.Marshal(value)
 	if err != nil {
 		return err
 	}
-	trimmed := bytes.TrimSpace(encoded)
-	if *dst != nil && len(trimmed) > 0 && trimmed[0] == '{' {
-		if baseTrim := bytes.TrimSpace(*dst); len(baseTrim) > 0 && baseTrim[0] == '{' {
-			base, err := decodeUnionObject(*dst)
-			if err != nil {
-				return err
-			}
-			patch, err := decodeUnionObject(encoded)
-			if err != nil {
-				return err
-			}
-			mergeRootSettingsObjects(base, patch)
-			merged, err := json.Marshal(base)
-			if err == nil {
-				*dst = merged
-			}
+	base := bytes.TrimSpace(*dst)
+	if isJSONNull(patch) && json.Valid(base) && !isJSONNull(base) {
+		// A null section preserves the edit already staged.
+		return nil
+	}
+	var merged json.RawMessage
+	if patch[0] == '{' && len(base) > 0 && base[0] == '{' {
+		var object, update map[string]any
+		if object, err = decodeUnionObject(base); err != nil {
 			return err
 		}
+		if update, err = decodeUnionObject(patch); err != nil {
+			return err
+		}
+		mergeRootSectionObjects(object, update, nulls)
+		merged, err = json.Marshal(object)
+	} else {
+		merged, err = mergeUnionValues(*dst, patch)
 	}
-	return mergeUnionJSON(dst, value, "")
+	if err == nil {
+		*dst = merged
+	}
+	return err
+}
+
+func isJSONNull(raw []byte) bool {
+	return bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
+}
+
+// closedVariantFields maps each JSON field declared by a generated variant
+// struct to whether the schema requires it. Required fields omit "omitempty".
+func closedVariantFields(variant any) map[string]bool {
+	t := reflect.TypeOf(variant)
+	fields := make(map[string]bool, t.NumField())
+	for i := range t.NumField() {
+		name, options, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+		fields[name] = options != "omitempty"
+	}
+	return fields
 }
 
 func mergeConfigInputLimitUnion(dst *json.RawMessage, value any) error {
-	encoded, err := json.Marshal(value)
+	patch, err := json.Marshal(value)
 	if err != nil {
 		return err
 	}
-	patch, err := decodeUnionObject(encoded)
+	if *dst == nil {
+		*dst = patch
+		return nil
+	}
+	base, err := decodeUnionObject(*dst)
 	if err != nil {
 		return err
 	}
-	if len(patch) != 1 {
-		return fmt.Errorf("config limit variant must declare exactly one metric key, got %d", len(patch))
+	// Each variant requires its own metric, and a period for all but concurrent.
+	// Fields the variant does not declare therefore belong to another metric.
+	known := closedVariantFields(value)
+	var metric string
+	for name, required := range known {
+		if required && name != "per" {
+			metric = name
+		}
 	}
-	var patchKey string
-	for k := range patch {
-		patchKey = k
+	for _, name := range slices.Sorted(maps.Keys(base)) {
+		if _, ok := known[name]; !ok {
+			return fmt.Errorf("cannot merge %q limit into a limit with %q; use From to switch variants", metric, name)
+		}
 	}
-	if *dst != nil {
+	merged, err := mergeUnionDocuments(*dst, patch)
+	if err == nil {
+		*dst = merged
+	}
+	return err
+}
+
+// mergeUnionVariant merges into an empty union or one that already holds the
+// same variant, and commits the result only if it is still that variant.
+func mergeUnionVariant(dst *json.RawMessage, value any, unionType, variant string) error {
+	merged, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	if *dst != nil && !isJSONNull(*dst) {
 		base, err := decodeUnionObject(*dst)
 		if err != nil {
 			return err
 		}
 		if len(base) > 0 {
-			for baseKey := range base {
-				if baseKey != patchKey {
-					return fmt.Errorf("cannot merge %q limit into %q limit; use From to switch variants", patchKey, baseKey)
-				}
+			if err := validateUnionVariant(*dst, unionType, variant); err != nil {
+				return fmt.Errorf("cannot merge %s into a different variant; use From to switch variants: %w", variant, err)
 			}
 		}
-		mergeUnionObjects(base, patch)
-		merged, err := json.Marshal(base)
-		if err == nil {
-			*dst = merged
+		if merged, err = mergeUnionDocuments(*dst, merged); err != nil {
+			return err
 		}
+	}
+	if err := validateUnionVariant(merged, unionType, variant); err != nil {
+		return fmt.Errorf("cannot merge %s: %w", variant, err)
+	}
+	*dst = merged
+	return nil
+}
+
+func decodeVariantFields(raw json.RawMessage, unionType, variant string) (map[string]json.RawMessage, error) {
+	if len(bytes.TrimSpace(raw)) == 0 || isJSONNull(raw) {
+		return nil, fmt.Errorf("%s.%s: expected JSON object, got empty or null", unionType, variant)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return nil, err
+	}
+	return fields, nil
+}
+
+// validateClosedUnionVariant checks an object against a variant whose schema
+// forbids additional properties: every field must be declared by the variant,
+// and every required field must be present.
+func validateClosedUnionVariant(raw json.RawMessage, unionType, variant string, body any) error {
+	fields, err := decodeVariantFields(raw, unionType, variant)
+	if err != nil {
 		return err
 	}
-	*dst = encoded
+	known := closedVariantFields(body)
+	for _, name := range sortedRawObjectKeys(fields) {
+		if _, ok := known[name]; !ok {
+			return fmt.Errorf("%s.%s: payload has undeclared field %q", unionType, variant, name)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(known)) {
+		if known[name] && (fields[name] == nil || isJSONNull(fields[name])) {
+			return fmt.Errorf("%s.%s: missing required field %q", unionType, variant, name)
+		}
+	}
+	return nil
+}
+
+func validateHookPosition(raw json.RawMessage, variant string) error {
+	if len(bytes.TrimSpace(raw)) == 0 || isJSONNull(raw) {
+		return fmt.Errorf("HookPosition.%s: expected a position, got empty or null", variant)
+	}
+	if variant == "HookPositionWord" {
+		var word HookPositionWord
+		if err := json.Unmarshal(raw, &word); err != nil {
+			return err
+		}
+		if !word.Valid() {
+			return fmt.Errorf("HookPosition.%s: unknown position word %q", variant, word)
+		}
+	}
 	return nil
 }
 
 func validateUnionVariant(raw json.RawMessage, unionType, variant string) error {
-	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
-		return fmt.Errorf("%s.%s: expected JSON object, got empty or null", unionType, variant)
-	}
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(trimmed, &fields); err != nil {
+	fields, err := decodeVariantFields(raw, unionType, variant)
+	if err != nil {
 		return err
 	}
-	has := func(key string) bool {
-		v, ok := fields[key]
-		return ok && !bytes.Equal(bytes.TrimSpace(v), []byte("null"))
+	present := func(key string) bool {
+		_, ok := fields[key]
+		return ok
 	}
+	has := func(key string) bool {
+		return present(key) && !isJSONNull(fields[key])
+	}
+	// Discriminators are non-empty strings. Decoding null into a string would
+	// succeed and leave it empty.
 	stringVal := func(key string) (string, bool) {
-		v, ok := fields[key]
-		if !ok {
-			return "", false
-		}
 		var s string
-		if err := json.Unmarshal(v, &s); err != nil {
+		if !has(key) || json.Unmarshal(fields[key], &s) != nil {
 			return "", false
 		}
-		return s, true
+		return s, s != ""
 	}
 	switch unionType {
 	case "DeleteKeysId409JSONResponseBody", "PatchKeysId409JSONResponseBody", "PostKeysIdRotate409JSONResponseBody":
@@ -347,6 +478,21 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 			if eff, ok := stringVal("effect"); !ok || eff != string(Applied) {
 				return fmt.Errorf("%s.%s: effect must be %q", unionType, variant, Applied)
 			}
+			if !bytes.Equal(bytes.TrimSpace(fields["credential_recoverable"]), []byte("false")) {
+				return fmt.Errorf("%s.%s: credential_recoverable must be false", unionType, variant)
+			}
+			var nested map[string]json.RawMessage
+			if err := json.Unmarshal(fields["error"], &nested); err != nil {
+				return fmt.Errorf("%s.%s: error: %w", unionType, variant, err)
+			}
+			var code, message *string
+			if json.Unmarshal(nested["code"], &code) != nil || code == nil || *code != string(MutationApplied) {
+				return fmt.Errorf("%s.%s: error code must be %q", unionType, variant, MutationApplied)
+			}
+			if json.Unmarshal(nested["message"], &message) != nil || message == nil {
+				return fmt.Errorf("%s.%s: error message must be a string", unionType, variant)
+			}
+			return nil
 		case "Error":
 			if !has("error") {
 				return fmt.Errorf("%s.%s: missing required field %q", unionType, variant, "error")
@@ -356,6 +502,7 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 					return fmt.Errorf("%s.%s: payload is a MutationAppliedError (has %q)", unionType, variant, forbidden)
 				}
 			}
+			return nil
 		}
 	case "ConfigSettingsMutationView":
 		switch variant {
@@ -365,6 +512,7 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 					return fmt.Errorf("%s.%s: missing required field %q", unionType, variant, req)
 				}
 			}
+			return nil
 		case "ConfigSettingsView":
 			for _, req := range []string{"applied", "config_version", "settings"} {
 				if !has(req) {
@@ -374,6 +522,7 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 			if has("persisted") {
 				return fmt.Errorf("%s.%s: payload is a ConfigDocumentMutationView (has %q)", unionType, variant, "persisted")
 			}
+			return nil
 		}
 	case "AuditEvidenceView":
 		kind, ok := stringVal("kind")
@@ -385,21 +534,26 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 			if kind != "break" {
 				return fmt.Errorf("%s.%s: expected kind %q, got %q", unionType, variant, "break", kind)
 			}
+			return nil
 		case "AuditStampView":
 			if kind == "break" {
 				return fmt.Errorf("%s.%s: payload is an AuditBreakView", unionType, variant)
 			}
+			return nil
 		}
 	case "MetricFamily_Series_Item":
+		// value, sum and count are required but null when not a finite number.
 		switch variant {
 		case "MetricSample":
-			if !has("value") || has("buckets") {
+			if !present("value") || has("buckets") {
 				return fmt.Errorf("%s.%s: payload is not a MetricSample", unionType, variant)
 			}
+			return nil
 		case "MetricHistogram":
-			if !has("buckets") || !has("sum") || !has("count") || has("value") {
+			if !has("buckets") || !present("sum") || !present("count") || present("value") {
 				return fmt.Errorf("%s.%s: payload is not a MetricHistogram", unionType, variant)
 			}
+			return nil
 		}
 	case "LibraryCredentialView":
 		binding, ok := stringVal("binding")
@@ -411,17 +565,21 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 			if binding != "none" {
 				return fmt.Errorf("%s.%s: expected binding %q, got %q", unionType, variant, "none", binding)
 			}
+			return nil
 		case "LibraryCredentialView1":
 			if binding != "inline" {
 				return fmt.Errorf("%s.%s: expected binding %q, got %q", unionType, variant, "inline", binding)
 			}
+			return nil
 		case "LibraryCredentialView2":
 			if binding != "instance" || !has("instance") {
 				return fmt.Errorf("%s.%s: expected binding %q with instance", unionType, variant, "instance")
 			}
+			return nil
 		}
 	}
-	return nil
+	// A template guard without a matching case must not pass unchecked.
+	return fmt.Errorf("%s.%s: no variant check defined", unionType, variant)
 }
 
 // Check both inputs before the object merge can overwrite duplicate set keys.

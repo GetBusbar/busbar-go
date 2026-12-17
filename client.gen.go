@@ -5886,7 +5886,7 @@ type MetricsDocument struct {
 
 // MutationAppliedError The key mutation is known committed; a later cache/readback step failed. This is not a rejected/no-effect mutation. Reconcile the named resource. Rotation's new secret is not recoverable from this response; never repeat the old action to rotate again.
 type MutationAppliedError struct {
-	CredentialRecoverable interface{}                `json:"credential_recoverable"`
+	CredentialRecoverable bool                       `json:"credential_recoverable"`
 	Effect                MutationAppliedErrorEffect `json:"effect"`
 	Error                 struct {
 		Code    MutationAppliedErrorErrorCode `json:"code"`
@@ -10030,7 +10030,7 @@ func (t *AuditEvidenceView) FromAuditStampView(v AuditStampView) error {
 
 // MergeAuditStampView performs a merge with any union data inside the AuditEvidenceView, using the provided AuditStampView
 func (t *AuditEvidenceView) MergeAuditStampView(v AuditStampView) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "AuditEvidenceView", "AuditStampView")
 }
 
 // AsAuditBreakView returns the union data inside the AuditEvidenceView as a AuditBreakView
@@ -10050,7 +10050,7 @@ func (t *AuditEvidenceView) FromAuditBreakView(v AuditBreakView) error {
 
 // MergeAuditBreakView performs a merge with any union data inside the AuditEvidenceView, using the provided AuditBreakView
 func (t *AuditEvidenceView) MergeAuditBreakView(v AuditBreakView) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "AuditEvidenceView", "AuditBreakView")
 }
 
 func (t AuditEvidenceView) MarshalJSON() ([]byte, error) {
@@ -10178,6 +10178,9 @@ func (t *AuditRecipeValue) UnmarshalJSON(b []byte) error {
 // AsConfigInputLimit0 returns the union data inside the ConfigInputLimit as a ConfigInputLimit0
 func (t ConfigInputLimit) AsConfigInputLimit0() (ConfigInputLimit0, error) {
 	var body ConfigInputLimit0
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit0", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10195,6 +10198,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit0(v ConfigInputLimit0) error {
 // AsConfigInputLimit1 returns the union data inside the ConfigInputLimit as a ConfigInputLimit1
 func (t ConfigInputLimit) AsConfigInputLimit1() (ConfigInputLimit1, error) {
 	var body ConfigInputLimit1
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit1", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10212,6 +10218,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit1(v ConfigInputLimit1) error {
 // AsConfigInputLimit2 returns the union data inside the ConfigInputLimit as a ConfigInputLimit2
 func (t ConfigInputLimit) AsConfigInputLimit2() (ConfigInputLimit2, error) {
 	var body ConfigInputLimit2
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit2", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10229,6 +10238,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit2(v ConfigInputLimit2) error {
 // AsConfigInputLimit3 returns the union data inside the ConfigInputLimit as a ConfigInputLimit3
 func (t ConfigInputLimit) AsConfigInputLimit3() (ConfigInputLimit3, error) {
 	var body ConfigInputLimit3
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit3", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10246,6 +10258,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit3(v ConfigInputLimit3) error {
 // AsConfigInputLimit4 returns the union data inside the ConfigInputLimit as a ConfigInputLimit4
 func (t ConfigInputLimit) AsConfigInputLimit4() (ConfigInputLimit4, error) {
 	var body ConfigInputLimit4
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit4", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10263,6 +10278,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit4(v ConfigInputLimit4) error {
 // AsConfigInputLimit5 returns the union data inside the ConfigInputLimit as a ConfigInputLimit5
 func (t ConfigInputLimit) AsConfigInputLimit5() (ConfigInputLimit5, error) {
 	var body ConfigInputLimit5
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit5", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10280,6 +10298,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit5(v ConfigInputLimit5) error {
 // AsConfigInputLimit6 returns the union data inside the ConfigInputLimit as a ConfigInputLimit6
 func (t ConfigInputLimit) AsConfigInputLimit6() (ConfigInputLimit6, error) {
 	var body ConfigInputLimit6
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit6", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10297,6 +10318,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit6(v ConfigInputLimit6) error {
 // AsConfigInputLimit7 returns the union data inside the ConfigInputLimit as a ConfigInputLimit7
 func (t ConfigInputLimit) AsConfigInputLimit7() (ConfigInputLimit7, error) {
 	var body ConfigInputLimit7
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit7", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10314,6 +10338,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit7(v ConfigInputLimit7) error {
 // AsConfigInputLimit8 returns the union data inside the ConfigInputLimit as a ConfigInputLimit8
 func (t ConfigInputLimit) AsConfigInputLimit8() (ConfigInputLimit8, error) {
 	var body ConfigInputLimit8
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit8", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10331,6 +10358,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit8(v ConfigInputLimit8) error {
 // AsConfigInputLimit9 returns the union data inside the ConfigInputLimit as a ConfigInputLimit9
 func (t ConfigInputLimit) AsConfigInputLimit9() (ConfigInputLimit9, error) {
 	var body ConfigInputLimit9
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit9", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10348,6 +10378,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit9(v ConfigInputLimit9) error {
 // AsConfigInputLimit10 returns the union data inside the ConfigInputLimit as a ConfigInputLimit10
 func (t ConfigInputLimit) AsConfigInputLimit10() (ConfigInputLimit10, error) {
 	var body ConfigInputLimit10
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit10", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10365,6 +10398,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit10(v ConfigInputLimit10) error {
 // AsConfigInputLimit11 returns the union data inside the ConfigInputLimit as a ConfigInputLimit11
 func (t ConfigInputLimit) AsConfigInputLimit11() (ConfigInputLimit11, error) {
 	var body ConfigInputLimit11
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit11", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10382,6 +10418,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit11(v ConfigInputLimit11) error {
 // AsConfigInputLimit12 returns the union data inside the ConfigInputLimit as a ConfigInputLimit12
 func (t ConfigInputLimit) AsConfigInputLimit12() (ConfigInputLimit12, error) {
 	var body ConfigInputLimit12
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit12", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10399,6 +10438,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit12(v ConfigInputLimit12) error {
 // AsConfigInputLimit13 returns the union data inside the ConfigInputLimit as a ConfigInputLimit13
 func (t ConfigInputLimit) AsConfigInputLimit13() (ConfigInputLimit13, error) {
 	var body ConfigInputLimit13
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit13", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10416,6 +10458,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit13(v ConfigInputLimit13) error {
 // AsConfigInputLimit14 returns the union data inside the ConfigInputLimit as a ConfigInputLimit14
 func (t ConfigInputLimit) AsConfigInputLimit14() (ConfigInputLimit14, error) {
 	var body ConfigInputLimit14
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit14", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10433,6 +10478,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit14(v ConfigInputLimit14) error {
 // AsConfigInputLimit15 returns the union data inside the ConfigInputLimit as a ConfigInputLimit15
 func (t ConfigInputLimit) AsConfigInputLimit15() (ConfigInputLimit15, error) {
 	var body ConfigInputLimit15
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit15", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10450,6 +10498,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit15(v ConfigInputLimit15) error {
 // AsConfigInputLimit16 returns the union data inside the ConfigInputLimit as a ConfigInputLimit16
 func (t ConfigInputLimit) AsConfigInputLimit16() (ConfigInputLimit16, error) {
 	var body ConfigInputLimit16
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit16", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10467,6 +10518,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit16(v ConfigInputLimit16) error {
 // AsConfigInputLimit17 returns the union data inside the ConfigInputLimit as a ConfigInputLimit17
 func (t ConfigInputLimit) AsConfigInputLimit17() (ConfigInputLimit17, error) {
 	var body ConfigInputLimit17
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit17", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10484,6 +10538,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit17(v ConfigInputLimit17) error {
 // AsConfigInputLimit18 returns the union data inside the ConfigInputLimit as a ConfigInputLimit18
 func (t ConfigInputLimit) AsConfigInputLimit18() (ConfigInputLimit18, error) {
 	var body ConfigInputLimit18
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit18", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10501,6 +10558,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit18(v ConfigInputLimit18) error {
 // AsConfigInputLimit19 returns the union data inside the ConfigInputLimit as a ConfigInputLimit19
 func (t ConfigInputLimit) AsConfigInputLimit19() (ConfigInputLimit19, error) {
 	var body ConfigInputLimit19
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit19", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10518,6 +10578,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit19(v ConfigInputLimit19) error {
 // AsConfigInputLimit20 returns the union data inside the ConfigInputLimit as a ConfigInputLimit20
 func (t ConfigInputLimit) AsConfigInputLimit20() (ConfigInputLimit20, error) {
 	var body ConfigInputLimit20
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit20", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10535,6 +10598,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit20(v ConfigInputLimit20) error {
 // AsConfigInputLimit21 returns the union data inside the ConfigInputLimit as a ConfigInputLimit21
 func (t ConfigInputLimit) AsConfigInputLimit21() (ConfigInputLimit21, error) {
 	var body ConfigInputLimit21
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit21", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10552,6 +10618,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit21(v ConfigInputLimit21) error {
 // AsConfigInputLimit22 returns the union data inside the ConfigInputLimit as a ConfigInputLimit22
 func (t ConfigInputLimit) AsConfigInputLimit22() (ConfigInputLimit22, error) {
 	var body ConfigInputLimit22
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit22", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10569,6 +10638,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit22(v ConfigInputLimit22) error {
 // AsConfigInputLimit23 returns the union data inside the ConfigInputLimit as a ConfigInputLimit23
 func (t ConfigInputLimit) AsConfigInputLimit23() (ConfigInputLimit23, error) {
 	var body ConfigInputLimit23
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit23", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10586,6 +10658,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit23(v ConfigInputLimit23) error {
 // AsConfigInputLimit24 returns the union data inside the ConfigInputLimit as a ConfigInputLimit24
 func (t ConfigInputLimit) AsConfigInputLimit24() (ConfigInputLimit24, error) {
 	var body ConfigInputLimit24
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit24", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10603,6 +10678,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit24(v ConfigInputLimit24) error {
 // AsConfigInputLimit25 returns the union data inside the ConfigInputLimit as a ConfigInputLimit25
 func (t ConfigInputLimit) AsConfigInputLimit25() (ConfigInputLimit25, error) {
 	var body ConfigInputLimit25
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit25", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10620,6 +10698,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit25(v ConfigInputLimit25) error {
 // AsConfigInputLimit26 returns the union data inside the ConfigInputLimit as a ConfigInputLimit26
 func (t ConfigInputLimit) AsConfigInputLimit26() (ConfigInputLimit26, error) {
 	var body ConfigInputLimit26
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit26", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10637,6 +10718,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit26(v ConfigInputLimit26) error {
 // AsConfigInputLimit27 returns the union data inside the ConfigInputLimit as a ConfigInputLimit27
 func (t ConfigInputLimit) AsConfigInputLimit27() (ConfigInputLimit27, error) {
 	var body ConfigInputLimit27
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit27", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10654,6 +10738,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit27(v ConfigInputLimit27) error {
 // AsConfigInputLimit28 returns the union data inside the ConfigInputLimit as a ConfigInputLimit28
 func (t ConfigInputLimit) AsConfigInputLimit28() (ConfigInputLimit28, error) {
 	var body ConfigInputLimit28
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit28", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10671,6 +10758,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit28(v ConfigInputLimit28) error {
 // AsConfigInputLimit29 returns the union data inside the ConfigInputLimit as a ConfigInputLimit29
 func (t ConfigInputLimit) AsConfigInputLimit29() (ConfigInputLimit29, error) {
 	var body ConfigInputLimit29
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit29", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10688,6 +10778,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit29(v ConfigInputLimit29) error {
 // AsConfigInputLimit30 returns the union data inside the ConfigInputLimit as a ConfigInputLimit30
 func (t ConfigInputLimit) AsConfigInputLimit30() (ConfigInputLimit30, error) {
 	var body ConfigInputLimit30
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit30", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10705,6 +10798,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit30(v ConfigInputLimit30) error {
 // AsConfigInputLimit31 returns the union data inside the ConfigInputLimit as a ConfigInputLimit31
 func (t ConfigInputLimit) AsConfigInputLimit31() (ConfigInputLimit31, error) {
 	var body ConfigInputLimit31
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit31", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10722,6 +10818,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit31(v ConfigInputLimit31) error {
 // AsConfigInputLimit32 returns the union data inside the ConfigInputLimit as a ConfigInputLimit32
 func (t ConfigInputLimit) AsConfigInputLimit32() (ConfigInputLimit32, error) {
 	var body ConfigInputLimit32
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit32", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10739,6 +10838,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit32(v ConfigInputLimit32) error {
 // AsConfigInputLimit33 returns the union data inside the ConfigInputLimit as a ConfigInputLimit33
 func (t ConfigInputLimit) AsConfigInputLimit33() (ConfigInputLimit33, error) {
 	var body ConfigInputLimit33
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit33", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10756,6 +10858,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit33(v ConfigInputLimit33) error {
 // AsConfigInputLimit34 returns the union data inside the ConfigInputLimit as a ConfigInputLimit34
 func (t ConfigInputLimit) AsConfigInputLimit34() (ConfigInputLimit34, error) {
 	var body ConfigInputLimit34
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit34", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10773,6 +10878,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit34(v ConfigInputLimit34) error {
 // AsConfigInputLimit35 returns the union data inside the ConfigInputLimit as a ConfigInputLimit35
 func (t ConfigInputLimit) AsConfigInputLimit35() (ConfigInputLimit35, error) {
 	var body ConfigInputLimit35
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit35", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10790,6 +10898,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit35(v ConfigInputLimit35) error {
 // AsConfigInputLimit36 returns the union data inside the ConfigInputLimit as a ConfigInputLimit36
 func (t ConfigInputLimit) AsConfigInputLimit36() (ConfigInputLimit36, error) {
 	var body ConfigInputLimit36
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit36", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10807,6 +10918,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit36(v ConfigInputLimit36) error {
 // AsConfigInputLimit37 returns the union data inside the ConfigInputLimit as a ConfigInputLimit37
 func (t ConfigInputLimit) AsConfigInputLimit37() (ConfigInputLimit37, error) {
 	var body ConfigInputLimit37
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit37", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10824,6 +10938,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit37(v ConfigInputLimit37) error {
 // AsConfigInputLimit38 returns the union data inside the ConfigInputLimit as a ConfigInputLimit38
 func (t ConfigInputLimit) AsConfigInputLimit38() (ConfigInputLimit38, error) {
 	var body ConfigInputLimit38
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit38", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10841,6 +10958,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit38(v ConfigInputLimit38) error {
 // AsConfigInputLimit39 returns the union data inside the ConfigInputLimit as a ConfigInputLimit39
 func (t ConfigInputLimit) AsConfigInputLimit39() (ConfigInputLimit39, error) {
 	var body ConfigInputLimit39
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit39", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10858,6 +10978,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit39(v ConfigInputLimit39) error {
 // AsConfigInputLimit40 returns the union data inside the ConfigInputLimit as a ConfigInputLimit40
 func (t ConfigInputLimit) AsConfigInputLimit40() (ConfigInputLimit40, error) {
 	var body ConfigInputLimit40
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit40", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10875,6 +10998,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit40(v ConfigInputLimit40) error {
 // AsConfigInputLimit41 returns the union data inside the ConfigInputLimit as a ConfigInputLimit41
 func (t ConfigInputLimit) AsConfigInputLimit41() (ConfigInputLimit41, error) {
 	var body ConfigInputLimit41
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit41", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10892,6 +11018,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit41(v ConfigInputLimit41) error {
 // AsConfigInputLimit42 returns the union data inside the ConfigInputLimit as a ConfigInputLimit42
 func (t ConfigInputLimit) AsConfigInputLimit42() (ConfigInputLimit42, error) {
 	var body ConfigInputLimit42
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit42", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10909,6 +11038,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit42(v ConfigInputLimit42) error {
 // AsConfigInputLimit43 returns the union data inside the ConfigInputLimit as a ConfigInputLimit43
 func (t ConfigInputLimit) AsConfigInputLimit43() (ConfigInputLimit43, error) {
 	var body ConfigInputLimit43
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit43", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10926,6 +11058,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit43(v ConfigInputLimit43) error {
 // AsConfigInputLimit44 returns the union data inside the ConfigInputLimit as a ConfigInputLimit44
 func (t ConfigInputLimit) AsConfigInputLimit44() (ConfigInputLimit44, error) {
 	var body ConfigInputLimit44
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit44", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10943,6 +11078,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit44(v ConfigInputLimit44) error {
 // AsConfigInputLimit45 returns the union data inside the ConfigInputLimit as a ConfigInputLimit45
 func (t ConfigInputLimit) AsConfigInputLimit45() (ConfigInputLimit45, error) {
 	var body ConfigInputLimit45
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit45", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10960,6 +11098,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit45(v ConfigInputLimit45) error {
 // AsConfigInputLimit46 returns the union data inside the ConfigInputLimit as a ConfigInputLimit46
 func (t ConfigInputLimit) AsConfigInputLimit46() (ConfigInputLimit46, error) {
 	var body ConfigInputLimit46
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit46", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10977,6 +11118,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit46(v ConfigInputLimit46) error {
 // AsConfigInputLimit47 returns the union data inside the ConfigInputLimit as a ConfigInputLimit47
 func (t ConfigInputLimit) AsConfigInputLimit47() (ConfigInputLimit47, error) {
 	var body ConfigInputLimit47
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit47", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -10994,6 +11138,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit47(v ConfigInputLimit47) error {
 // AsConfigInputLimit48 returns the union data inside the ConfigInputLimit as a ConfigInputLimit48
 func (t ConfigInputLimit) AsConfigInputLimit48() (ConfigInputLimit48, error) {
 	var body ConfigInputLimit48
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit48", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11011,6 +11158,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit48(v ConfigInputLimit48) error {
 // AsConfigInputLimit49 returns the union data inside the ConfigInputLimit as a ConfigInputLimit49
 func (t ConfigInputLimit) AsConfigInputLimit49() (ConfigInputLimit49, error) {
 	var body ConfigInputLimit49
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit49", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11028,6 +11178,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit49(v ConfigInputLimit49) error {
 // AsConfigInputLimit50 returns the union data inside the ConfigInputLimit as a ConfigInputLimit50
 func (t ConfigInputLimit) AsConfigInputLimit50() (ConfigInputLimit50, error) {
 	var body ConfigInputLimit50
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit50", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11045,6 +11198,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit50(v ConfigInputLimit50) error {
 // AsConfigInputLimit51 returns the union data inside the ConfigInputLimit as a ConfigInputLimit51
 func (t ConfigInputLimit) AsConfigInputLimit51() (ConfigInputLimit51, error) {
 	var body ConfigInputLimit51
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit51", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11062,6 +11218,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit51(v ConfigInputLimit51) error {
 // AsConfigInputLimit52 returns the union data inside the ConfigInputLimit as a ConfigInputLimit52
 func (t ConfigInputLimit) AsConfigInputLimit52() (ConfigInputLimit52, error) {
 	var body ConfigInputLimit52
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit52", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11079,6 +11238,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit52(v ConfigInputLimit52) error {
 // AsConfigInputLimit53 returns the union data inside the ConfigInputLimit as a ConfigInputLimit53
 func (t ConfigInputLimit) AsConfigInputLimit53() (ConfigInputLimit53, error) {
 	var body ConfigInputLimit53
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit53", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11096,6 +11258,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit53(v ConfigInputLimit53) error {
 // AsConfigInputLimit54 returns the union data inside the ConfigInputLimit as a ConfigInputLimit54
 func (t ConfigInputLimit) AsConfigInputLimit54() (ConfigInputLimit54, error) {
 	var body ConfigInputLimit54
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit54", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11113,6 +11278,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit54(v ConfigInputLimit54) error {
 // AsConfigInputLimit55 returns the union data inside the ConfigInputLimit as a ConfigInputLimit55
 func (t ConfigInputLimit) AsConfigInputLimit55() (ConfigInputLimit55, error) {
 	var body ConfigInputLimit55
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit55", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11130,6 +11298,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit55(v ConfigInputLimit55) error {
 // AsConfigInputLimit56 returns the union data inside the ConfigInputLimit as a ConfigInputLimit56
 func (t ConfigInputLimit) AsConfigInputLimit56() (ConfigInputLimit56, error) {
 	var body ConfigInputLimit56
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit56", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11147,6 +11318,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit56(v ConfigInputLimit56) error {
 // AsConfigInputLimit57 returns the union data inside the ConfigInputLimit as a ConfigInputLimit57
 func (t ConfigInputLimit) AsConfigInputLimit57() (ConfigInputLimit57, error) {
 	var body ConfigInputLimit57
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit57", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11164,6 +11338,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit57(v ConfigInputLimit57) error {
 // AsConfigInputLimit58 returns the union data inside the ConfigInputLimit as a ConfigInputLimit58
 func (t ConfigInputLimit) AsConfigInputLimit58() (ConfigInputLimit58, error) {
 	var body ConfigInputLimit58
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit58", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11181,6 +11358,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit58(v ConfigInputLimit58) error {
 // AsConfigInputLimit59 returns the union data inside the ConfigInputLimit as a ConfigInputLimit59
 func (t ConfigInputLimit) AsConfigInputLimit59() (ConfigInputLimit59, error) {
 	var body ConfigInputLimit59
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit59", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11198,6 +11378,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit59(v ConfigInputLimit59) error {
 // AsConfigInputLimit60 returns the union data inside the ConfigInputLimit as a ConfigInputLimit60
 func (t ConfigInputLimit) AsConfigInputLimit60() (ConfigInputLimit60, error) {
 	var body ConfigInputLimit60
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit60", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11215,6 +11398,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit60(v ConfigInputLimit60) error {
 // AsConfigInputLimit61 returns the union data inside the ConfigInputLimit as a ConfigInputLimit61
 func (t ConfigInputLimit) AsConfigInputLimit61() (ConfigInputLimit61, error) {
 	var body ConfigInputLimit61
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit61", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11232,6 +11418,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit61(v ConfigInputLimit61) error {
 // AsConfigInputLimit62 returns the union data inside the ConfigInputLimit as a ConfigInputLimit62
 func (t ConfigInputLimit) AsConfigInputLimit62() (ConfigInputLimit62, error) {
 	var body ConfigInputLimit62
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit62", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11249,6 +11438,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit62(v ConfigInputLimit62) error {
 // AsConfigInputLimit63 returns the union data inside the ConfigInputLimit as a ConfigInputLimit63
 func (t ConfigInputLimit) AsConfigInputLimit63() (ConfigInputLimit63, error) {
 	var body ConfigInputLimit63
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit63", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11266,6 +11458,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit63(v ConfigInputLimit63) error {
 // AsConfigInputLimit64 returns the union data inside the ConfigInputLimit as a ConfigInputLimit64
 func (t ConfigInputLimit) AsConfigInputLimit64() (ConfigInputLimit64, error) {
 	var body ConfigInputLimit64
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit64", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11283,6 +11478,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit64(v ConfigInputLimit64) error {
 // AsConfigInputLimit65 returns the union data inside the ConfigInputLimit as a ConfigInputLimit65
 func (t ConfigInputLimit) AsConfigInputLimit65() (ConfigInputLimit65, error) {
 	var body ConfigInputLimit65
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit65", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11300,6 +11498,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit65(v ConfigInputLimit65) error {
 // AsConfigInputLimit66 returns the union data inside the ConfigInputLimit as a ConfigInputLimit66
 func (t ConfigInputLimit) AsConfigInputLimit66() (ConfigInputLimit66, error) {
 	var body ConfigInputLimit66
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit66", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11317,6 +11518,9 @@ func (t *ConfigInputLimit) MergeConfigInputLimit66(v ConfigInputLimit66) error {
 // AsConfigInputLimit67 returns the union data inside the ConfigInputLimit as a ConfigInputLimit67
 func (t ConfigInputLimit) AsConfigInputLimit67() (ConfigInputLimit67, error) {
 	var body ConfigInputLimit67
+	if err := validateClosedUnionVariant(t.union, "ConfigInputLimit", "ConfigInputLimit67", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11362,7 +11566,7 @@ func (t *ConfigSettingsMutationView) FromConfigSettingsView(v ConfigSettingsView
 
 // MergeConfigSettingsView performs a merge with any union data inside the ConfigSettingsMutationView, using the provided ConfigSettingsView
 func (t *ConfigSettingsMutationView) MergeConfigSettingsView(v ConfigSettingsView) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "ConfigSettingsMutationView", "ConfigSettingsView")
 }
 
 // AsConfigDocumentMutationView returns the union data inside the ConfigSettingsMutationView as a ConfigDocumentMutationView
@@ -11382,7 +11586,7 @@ func (t *ConfigSettingsMutationView) FromConfigDocumentMutationView(v ConfigDocu
 
 // MergeConfigDocumentMutationView performs a merge with any union data inside the ConfigSettingsMutationView, using the provided ConfigDocumentMutationView
 func (t *ConfigSettingsMutationView) MergeConfigDocumentMutationView(v ConfigDocumentMutationView) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "ConfigSettingsMutationView", "ConfigDocumentMutationView")
 }
 
 func (t ConfigSettingsMutationView) MarshalJSON() ([]byte, error) {
@@ -11402,6 +11606,9 @@ func (t *ConfigSettingsMutationView) UnmarshalJSON(b []byte) error {
 // AsHookPositionWord returns the union data inside the HookPosition as a HookPositionWord
 func (t HookPosition) AsHookPositionWord() (HookPositionWord, error) {
 	var body HookPositionWord
+	if err := validateHookPosition(t.union, "HookPositionWord"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11419,6 +11626,9 @@ func (t *HookPosition) MergeHookPositionWord(v HookPositionWord) error {
 // AsHookPosition1 returns the union data inside the HookPosition as a HookPosition1
 func (t HookPosition) AsHookPosition1() (HookPosition1, error) {
 	var body HookPosition1
+	if err := validateHookPosition(t.union, "HookPosition1"); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11464,7 +11674,7 @@ func (t *LibraryCredentialView) FromLibraryCredentialView0(v LibraryCredentialVi
 
 // MergeLibraryCredentialView0 performs a merge with any union data inside the LibraryCredentialView, using the provided LibraryCredentialView0
 func (t *LibraryCredentialView) MergeLibraryCredentialView0(v LibraryCredentialView0) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "LibraryCredentialView", "LibraryCredentialView0")
 }
 
 // AsLibraryCredentialView1 returns the union data inside the LibraryCredentialView as a LibraryCredentialView1
@@ -11484,7 +11694,7 @@ func (t *LibraryCredentialView) FromLibraryCredentialView1(v LibraryCredentialVi
 
 // MergeLibraryCredentialView1 performs a merge with any union data inside the LibraryCredentialView, using the provided LibraryCredentialView1
 func (t *LibraryCredentialView) MergeLibraryCredentialView1(v LibraryCredentialView1) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "LibraryCredentialView", "LibraryCredentialView1")
 }
 
 // AsLibraryCredentialView2 returns the union data inside the LibraryCredentialView as a LibraryCredentialView2
@@ -11504,7 +11714,7 @@ func (t *LibraryCredentialView) FromLibraryCredentialView2(v LibraryCredentialVi
 
 // MergeLibraryCredentialView2 performs a merge with any union data inside the LibraryCredentialView, using the provided LibraryCredentialView2
 func (t *LibraryCredentialView) MergeLibraryCredentialView2(v LibraryCredentialView2) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "LibraryCredentialView", "LibraryCredentialView2")
 }
 
 func (t LibraryCredentialView) MarshalJSON() ([]byte, error) {
@@ -11538,7 +11748,7 @@ func (t *MetricFamily_Series_Item) FromMetricSample(v MetricSample) error {
 
 // MergeMetricSample performs a merge with any union data inside the MetricFamily_Series_Item, using the provided MetricSample
 func (t *MetricFamily_Series_Item) MergeMetricSample(v MetricSample) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "MetricFamily_Series_Item", "MetricSample")
 }
 
 // AsMetricHistogram returns the union data inside the MetricFamily_Series_Item as a MetricHistogram
@@ -11558,7 +11768,7 @@ func (t *MetricFamily_Series_Item) FromMetricHistogram(v MetricHistogram) error 
 
 // MergeMetricHistogram performs a merge with any union data inside the MetricFamily_Series_Item, using the provided MetricHistogram
 func (t *MetricFamily_Series_Item) MergeMetricHistogram(v MetricHistogram) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "MetricFamily_Series_Item", "MetricHistogram")
 }
 
 func (t MetricFamily_Series_Item) MarshalJSON() ([]byte, error) {
@@ -11578,6 +11788,9 @@ func (t *MetricFamily_Series_Item) UnmarshalJSON(b []byte) error {
 // AsPutConfigSettingsJSONBody0 returns the union data inside the PutConfigSettingsJSONBody as a PutConfigSettingsJSONBody0
 func (t PutConfigSettingsJSONBody) AsPutConfigSettingsJSONBody0() (PutConfigSettingsJSONBody0, error) {
 	var body PutConfigSettingsJSONBody0
+	if err := validateClosedUnionVariant(t.union, "PutConfigSettingsJSONBody", "PutConfigSettingsJSONBody0", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11595,6 +11808,9 @@ func (t *PutConfigSettingsJSONBody) MergePutConfigSettingsJSONBody0(v PutConfigS
 // AsPutConfigSettingsJSONBody1 returns the union data inside the PutConfigSettingsJSONBody as a PutConfigSettingsJSONBody1
 func (t PutConfigSettingsJSONBody) AsPutConfigSettingsJSONBody1() (PutConfigSettingsJSONBody1, error) {
 	var body PutConfigSettingsJSONBody1
+	if err := validateClosedUnionVariant(t.union, "PutConfigSettingsJSONBody", "PutConfigSettingsJSONBody1", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11612,6 +11828,9 @@ func (t *PutConfigSettingsJSONBody) MergePutConfigSettingsJSONBody1(v PutConfigS
 // AsPutConfigSettingsJSONBody2 returns the union data inside the PutConfigSettingsJSONBody as a PutConfigSettingsJSONBody2
 func (t PutConfigSettingsJSONBody) AsPutConfigSettingsJSONBody2() (PutConfigSettingsJSONBody2, error) {
 	var body PutConfigSettingsJSONBody2
+	if err := validateClosedUnionVariant(t.union, "PutConfigSettingsJSONBody", "PutConfigSettingsJSONBody2", body); err != nil {
+		return body, err
+	}
 	err := unmarshalJSONExact(t.union, &body)
 	return body, err
 }
@@ -11654,7 +11873,7 @@ func (t *PutConfigSettingsJSONBody_0_AdminTls) FromPutConfigSettingsJSONBody0Adm
 
 // MergePutConfigSettingsJSONBody0AdminTls0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_AdminTls, using the provided PutConfigSettingsJSONBody0AdminTls0
 func (t *PutConfigSettingsJSONBody_0_AdminTls) MergePutConfigSettingsJSONBody0AdminTls0(v PutConfigSettingsJSONBody0AdminTls0) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
 }
 
 // AsPutConfigSettingsJSONBody0AdminTls1 returns the union data inside the PutConfigSettingsJSONBody_0_AdminTls as a PutConfigSettingsJSONBody0AdminTls1
@@ -11671,7 +11890,7 @@ func (t *PutConfigSettingsJSONBody_0_AdminTls) FromPutConfigSettingsJSONBody0Adm
 
 // MergePutConfigSettingsJSONBody0AdminTls1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_AdminTls, using the provided PutConfigSettingsJSONBody0AdminTls1
 func (t *PutConfigSettingsJSONBody_0_AdminTls) MergePutConfigSettingsJSONBody0AdminTls1(v PutConfigSettingsJSONBody0AdminTls1) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
 }
 
 func (t PutConfigSettingsJSONBody_0_AdminTls) MarshalJSON() ([]byte, error) {
@@ -11702,7 +11921,7 @@ func (t *PutConfigSettingsJSONBody_0_Advanced) FromPutConfigSettingsJSONBody0Adv
 
 // MergePutConfigSettingsJSONBody0Advanced0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Advanced, using the provided PutConfigSettingsJSONBody0Advanced0
 func (t *PutConfigSettingsJSONBody_0_Advanced) MergePutConfigSettingsJSONBody0Advanced0(v PutConfigSettingsJSONBody0Advanced0) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 // AsPutConfigSettingsJSONBody0Advanced1 returns the union data inside the PutConfigSettingsJSONBody_0_Advanced as a PutConfigSettingsJSONBody0Advanced1
@@ -11719,7 +11938,7 @@ func (t *PutConfigSettingsJSONBody_0_Advanced) FromPutConfigSettingsJSONBody0Adv
 
 // MergePutConfigSettingsJSONBody0Advanced1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Advanced, using the provided PutConfigSettingsJSONBody0Advanced1
 func (t *PutConfigSettingsJSONBody_0_Advanced) MergePutConfigSettingsJSONBody0Advanced1(v PutConfigSettingsJSONBody0Advanced1) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 func (t PutConfigSettingsJSONBody_0_Advanced) MarshalJSON() ([]byte, error) {
@@ -11750,7 +11969,7 @@ func (t *PutConfigSettingsJSONBody_0_Health) FromPutConfigSettingsJSONBody0Healt
 
 // MergePutConfigSettingsJSONBody0Health0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Health, using the provided PutConfigSettingsJSONBody0Health0
 func (t *PutConfigSettingsJSONBody_0_Health) MergePutConfigSettingsJSONBody0Health0(v PutConfigSettingsJSONBody0Health0) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 // AsPutConfigSettingsJSONBody0Health1 returns the union data inside the PutConfigSettingsJSONBody_0_Health as a PutConfigSettingsJSONBody0Health1
@@ -11767,7 +11986,7 @@ func (t *PutConfigSettingsJSONBody_0_Health) FromPutConfigSettingsJSONBody0Healt
 
 // MergePutConfigSettingsJSONBody0Health1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Health, using the provided PutConfigSettingsJSONBody0Health1
 func (t *PutConfigSettingsJSONBody_0_Health) MergePutConfigSettingsJSONBody0Health1(v PutConfigSettingsJSONBody0Health1) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 func (t PutConfigSettingsJSONBody_0_Health) MarshalJSON() ([]byte, error) {
@@ -11798,7 +12017,7 @@ func (t *PutConfigSettingsJSONBody_0_Limits) FromPutConfigSettingsJSONBody0Limit
 
 // MergePutConfigSettingsJSONBody0Limits0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Limits, using the provided PutConfigSettingsJSONBody0Limits0
 func (t *PutConfigSettingsJSONBody_0_Limits) MergePutConfigSettingsJSONBody0Limits0(v PutConfigSettingsJSONBody0Limits0) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 // AsPutConfigSettingsJSONBody0Limits1 returns the union data inside the PutConfigSettingsJSONBody_0_Limits as a PutConfigSettingsJSONBody0Limits1
@@ -11815,7 +12034,7 @@ func (t *PutConfigSettingsJSONBody_0_Limits) FromPutConfigSettingsJSONBody0Limit
 
 // MergePutConfigSettingsJSONBody0Limits1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Limits, using the provided PutConfigSettingsJSONBody0Limits1
 func (t *PutConfigSettingsJSONBody_0_Limits) MergePutConfigSettingsJSONBody0Limits1(v PutConfigSettingsJSONBody0Limits1) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 func (t PutConfigSettingsJSONBody_0_Limits) MarshalJSON() ([]byte, error) {
@@ -11846,7 +12065,7 @@ func (t *PutConfigSettingsJSONBody_0_Routing) FromPutConfigSettingsJSONBody0Rout
 
 // MergePutConfigSettingsJSONBody0Routing0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Routing, using the provided PutConfigSettingsJSONBody0Routing0
 func (t *PutConfigSettingsJSONBody_0_Routing) MergePutConfigSettingsJSONBody0Routing0(v PutConfigSettingsJSONBody0Routing0) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 // AsPutConfigSettingsJSONBody0Routing1 returns the union data inside the PutConfigSettingsJSONBody_0_Routing as a PutConfigSettingsJSONBody0Routing1
@@ -11863,7 +12082,7 @@ func (t *PutConfigSettingsJSONBody_0_Routing) FromPutConfigSettingsJSONBody0Rout
 
 // MergePutConfigSettingsJSONBody0Routing1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Routing, using the provided PutConfigSettingsJSONBody0Routing1
 func (t *PutConfigSettingsJSONBody_0_Routing) MergePutConfigSettingsJSONBody0Routing1(v PutConfigSettingsJSONBody0Routing1) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 func (t PutConfigSettingsJSONBody_0_Routing) MarshalJSON() ([]byte, error) {
@@ -11894,7 +12113,7 @@ func (t *PutConfigSettingsJSONBody_0_Security) FromPutConfigSettingsJSONBody0Sec
 
 // MergePutConfigSettingsJSONBody0Security0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Security, using the provided PutConfigSettingsJSONBody0Security0
 func (t *PutConfigSettingsJSONBody_0_Security) MergePutConfigSettingsJSONBody0Security0(v PutConfigSettingsJSONBody0Security0) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 // AsPutConfigSettingsJSONBody0Security1 returns the union data inside the PutConfigSettingsJSONBody_0_Security as a PutConfigSettingsJSONBody0Security1
@@ -11911,7 +12130,7 @@ func (t *PutConfigSettingsJSONBody_0_Security) FromPutConfigSettingsJSONBody0Sec
 
 // MergePutConfigSettingsJSONBody0Security1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Security, using the provided PutConfigSettingsJSONBody0Security1
 func (t *PutConfigSettingsJSONBody_0_Security) MergePutConfigSettingsJSONBody0Security1(v PutConfigSettingsJSONBody0Security1) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
 }
 
 func (t PutConfigSettingsJSONBody_0_Security) MarshalJSON() ([]byte, error) {
@@ -11942,7 +12161,7 @@ func (t *PutConfigSettingsJSONBody_0_Store) FromPutConfigSettingsJSONBody0Store0
 
 // MergePutConfigSettingsJSONBody0Store0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Store, using the provided PutConfigSettingsJSONBody0Store0
 func (t *PutConfigSettingsJSONBody_0_Store) MergePutConfigSettingsJSONBody0Store0(v PutConfigSettingsJSONBody0Store0) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
 }
 
 // AsPutConfigSettingsJSONBody0Store1 returns the union data inside the PutConfigSettingsJSONBody_0_Store as a PutConfigSettingsJSONBody0Store1
@@ -11959,7 +12178,7 @@ func (t *PutConfigSettingsJSONBody_0_Store) FromPutConfigSettingsJSONBody0Store1
 
 // MergePutConfigSettingsJSONBody0Store1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Store, using the provided PutConfigSettingsJSONBody0Store1
 func (t *PutConfigSettingsJSONBody_0_Store) MergePutConfigSettingsJSONBody0Store1(v PutConfigSettingsJSONBody0Store1) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
 }
 
 func (t PutConfigSettingsJSONBody_0_Store) MarshalJSON() ([]byte, error) {
@@ -11990,7 +12209,7 @@ func (t *PutConfigSettingsJSONBody_0_Tls) FromPutConfigSettingsJSONBody0Tls0(v P
 
 // MergePutConfigSettingsJSONBody0Tls0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Tls, using the provided PutConfigSettingsJSONBody0Tls0
 func (t *PutConfigSettingsJSONBody_0_Tls) MergePutConfigSettingsJSONBody0Tls0(v PutConfigSettingsJSONBody0Tls0) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
 }
 
 // AsPutConfigSettingsJSONBody0Tls1 returns the union data inside the PutConfigSettingsJSONBody_0_Tls as a PutConfigSettingsJSONBody0Tls1
@@ -12007,7 +12226,7 @@ func (t *PutConfigSettingsJSONBody_0_Tls) FromPutConfigSettingsJSONBody0Tls1(v P
 
 // MergePutConfigSettingsJSONBody0Tls1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Tls, using the provided PutConfigSettingsJSONBody0Tls1
 func (t *PutConfigSettingsJSONBody_0_Tls) MergePutConfigSettingsJSONBody0Tls1(v PutConfigSettingsJSONBody0Tls1) error {
-	return mergeRootSettingsSectionUnion(&t.union, v)
+	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
 }
 
 func (t PutConfigSettingsJSONBody_0_Tls) MarshalJSON() ([]byte, error) {
@@ -12041,7 +12260,7 @@ func (t *DeleteKeysId409JSONResponseBody) FromError(v Error) error {
 
 // MergeError performs a merge with any union data inside the DeleteKeysId409JSONResponseBody, using the provided Error
 func (t *DeleteKeysId409JSONResponseBody) MergeError(v Error) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "DeleteKeysId409JSONResponseBody", "Error")
 }
 
 // AsMutationAppliedError returns the union data inside the DeleteKeysId409JSONResponseBody as a MutationAppliedError
@@ -12061,7 +12280,7 @@ func (t *DeleteKeysId409JSONResponseBody) FromMutationAppliedError(v MutationApp
 
 // MergeMutationAppliedError performs a merge with any union data inside the DeleteKeysId409JSONResponseBody, using the provided MutationAppliedError
 func (t *DeleteKeysId409JSONResponseBody) MergeMutationAppliedError(v MutationAppliedError) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "DeleteKeysId409JSONResponseBody", "MutationAppliedError")
 }
 
 func (t DeleteKeysId409JSONResponseBody) MarshalJSON() ([]byte, error) {
@@ -12095,7 +12314,7 @@ func (t *PatchKeysId409JSONResponseBody) FromError(v Error) error {
 
 // MergeError performs a merge with any union data inside the PatchKeysId409JSONResponseBody, using the provided Error
 func (t *PatchKeysId409JSONResponseBody) MergeError(v Error) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "PatchKeysId409JSONResponseBody", "Error")
 }
 
 // AsMutationAppliedError returns the union data inside the PatchKeysId409JSONResponseBody as a MutationAppliedError
@@ -12115,7 +12334,7 @@ func (t *PatchKeysId409JSONResponseBody) FromMutationAppliedError(v MutationAppl
 
 // MergeMutationAppliedError performs a merge with any union data inside the PatchKeysId409JSONResponseBody, using the provided MutationAppliedError
 func (t *PatchKeysId409JSONResponseBody) MergeMutationAppliedError(v MutationAppliedError) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "PatchKeysId409JSONResponseBody", "MutationAppliedError")
 }
 
 func (t PatchKeysId409JSONResponseBody) MarshalJSON() ([]byte, error) {
@@ -12149,7 +12368,7 @@ func (t *PostKeysIdRotate409JSONResponseBody) FromError(v Error) error {
 
 // MergeError performs a merge with any union data inside the PostKeysIdRotate409JSONResponseBody, using the provided Error
 func (t *PostKeysIdRotate409JSONResponseBody) MergeError(v Error) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "PostKeysIdRotate409JSONResponseBody", "Error")
 }
 
 // AsMutationAppliedError returns the union data inside the PostKeysIdRotate409JSONResponseBody as a MutationAppliedError
@@ -12169,7 +12388,7 @@ func (t *PostKeysIdRotate409JSONResponseBody) FromMutationAppliedError(v Mutatio
 
 // MergeMutationAppliedError performs a merge with any union data inside the PostKeysIdRotate409JSONResponseBody, using the provided MutationAppliedError
 func (t *PostKeysIdRotate409JSONResponseBody) MergeMutationAppliedError(v MutationAppliedError) error {
-	return mergeUnionJSON(&t.union, v, "")
+	return mergeUnionVariant(&t.union, v, "PostKeysIdRotate409JSONResponseBody", "MutationAppliedError")
 }
 
 func (t PostKeysIdRotate409JSONResponseBody) MarshalJSON() ([]byte, error) {
@@ -41436,10 +41655,7 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc, t
 	if streaming && rsp.Body != nil && rsp.Body != http.NoBody {
 		defer func() {
 			if err != nil {
-				if abort != nil {
-					abort()
-				}
-				_ = rsp.Body.Close()
+				_ = streamResponseBodyForCaller(rsp.Body, abort).Close()
 			}
 		}()
 	}
@@ -41770,9 +41986,11 @@ func parseGetAuditStreamResponse(rsp *http.Response, abort context.CancelFunc, t
 		response.HeadersDefault = &headers
 	}
 
-	if streaming && transferred != nil && rsp.Body != nil && rsp.Body != http.NoBody {
-		rsp.Body = streamResponseBody{ReadCloser: rsp.Body, cancel: abort}
-		*transferred = true
+	if streaming && rsp.Body != nil && rsp.Body != http.NoBody {
+		rsp.Body = streamResponseBodyForCaller(rsp.Body, abort)
+		if transferred != nil {
+			*transferred = true
+		}
 	}
 	return response, nil
 }
@@ -65701,10 +65919,7 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc,
 	if streaming && rsp.Body != nil && rsp.Body != http.NoBody {
 		defer func() {
 			if err != nil {
-				if abort != nil {
-					abort()
-				}
-				_ = rsp.Body.Close()
+				_ = streamResponseBodyForCaller(rsp.Body, abort).Close()
 			}
 		}()
 	}
@@ -66035,9 +66250,11 @@ func parseGetRecordsStreamResponse(rsp *http.Response, abort context.CancelFunc,
 		response.HeadersDefault = &headers
 	}
 
-	if streaming && transferred != nil && rsp.Body != nil && rsp.Body != http.NoBody {
-		rsp.Body = streamResponseBody{ReadCloser: rsp.Body, cancel: abort}
-		*transferred = true
+	if streaming && rsp.Body != nil && rsp.Body != http.NoBody {
+		rsp.Body = streamResponseBodyForCaller(rsp.Body, abort)
+		if transferred != nil {
+			*transferred = true
+		}
 	}
 	return response, nil
 }

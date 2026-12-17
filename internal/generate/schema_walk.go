@@ -145,8 +145,13 @@ func walkSchema(value any, path string) error {
 		return nil
 	}
 	if _, typed := node["type"]; !typed {
-		if _, ok := node["const"].(string); ok {
+		switch node["const"].(type) {
+		case string:
 			node["type"] = "string"
+		case bool:
+			node["type"] = "boolean"
+			// A plain bool avoids an exported enum constant for a single literal.
+			setGoType(node, "bool")
 		}
 		if values, ok := node["enum"].([]any); ok && len(values) > 0 {
 			allStrings := true
