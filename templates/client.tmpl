@@ -6,8 +6,12 @@ type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
 // Doer performs HTTP requests.
 //
-// The standard http.Client implements this interface. Custom doers must finish
-// using an editor-replaced request body before returning from Do.
+// The standard http.Client implements this interface and owns the request
+// body: its transport may still read the body after Do returns, then closes it.
+// A custom doer that delegates to an http.Client or http.RoundTripper must
+// declare that ownership with a ClosesRequestBody() bool method returning true.
+// Otherwise the client closes an editor-replaced body as soon as Do returns, so
+// a doer without that method must finish using the body before returning.
 type HttpRequestDoer interface {
 	Do(req *http.Request) (*http.Response, error)
 }
@@ -67,7 +71,9 @@ func NewClient(server string, opts ...ClientOption) (*{{ $clientTypeName }}, err
 }
 
 // WithHTTPClient allows overriding the default Doer, which is
-// automatically created using http.Client. This is useful for tests.
+// automatically created using http.Client. This is useful for tests. A doer
+// that wraps an http.Client must implement ClosesRequestBody() bool and return
+// true; see HttpRequestDoer.
 func WithHTTPClient(doer HttpRequestDoer) ClientOption {
 	return func(c *{{ $clientTypeName }}) error {
 		c.Client = doer

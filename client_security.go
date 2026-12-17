@@ -20,9 +20,11 @@ import (
 
 // DefaultHTTPTimeout is the default end-to-end request timeout applied to the
 // SDK's default HTTP client so calls against an unresponsive peer cannot hang
-// indefinitely. Callers consuming long-lived SSE streams should supply a custom
-// *http.Client via WithHTTPClient and bound calls with context deadlines.
-const DefaultHTTPTimeout = 30 * time.Second
+// indefinitely. It exceeds the 30-second maximum `wait` of the audit and
+// records long-poll reads, so a fully used wait can still return its response.
+// Callers consuming long-lived SSE streams should supply a custom *http.Client
+// via WithHTTPClient and bound calls with context deadlines.
+const DefaultHTTPTimeout = 60 * time.Second
 
 // Keep redirects within the original origin to protect Bearer Authorization
 // and custom authentication headers, including across scheme or port changes.
@@ -210,9 +212,8 @@ func readResponseForParsing(response *http.Response, abort context.CancelFunc) (
 			var err error
 			bodyBytes, err = readResponseBody(body, response.ContentLength)
 			if err != nil {
-				if errors.Is(err, errResponseBodyTooLarge) {
-					abortResponseBody(body, abort)
-				}
+				// Close could otherwise block draining a body that failed mid-read.
+				abortResponseBody(body, abort)
 				return nil, "", false, err
 			}
 		}

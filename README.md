@@ -94,7 +94,9 @@ func main() {
 
 ### HTTP client defaults
 
-The default HTTP client has a 30-second timeout (`DefaultHTTPTimeout`). It follows redirects only within the original origin (same scheme, host and port), so bearer credentials are never sent to another origin. If you pass your own client with `WithHTTPClient`, that client's redirect and timeout policy applies instead. For long-lived SSE streams, use a custom client without a fixed total timeout. Set a context deadline for each operation.
+The default HTTP client has a 60-second timeout (`DefaultHTTPTimeout`), longer than the 30-second maximum `wait` of the audit and records long-poll reads. It follows redirects only within the original origin (same scheme, host and port), so bearer credentials are never sent to another origin. If you pass your own client with `WithHTTPClient`, that client's redirect and timeout policy applies instead. For long-lived SSE streams, use a custom client without a fixed total timeout. Set a context deadline for each operation.
+
+A custom doer that wraps an `http.Client` (for logging, metrics or retries) must also implement `ClosesRequestBody() bool` and return `true`. After `Do` returns, the transport may still be reading a request body that a request editor installed. Without that method, the SDK closes that body as soon as `Do` returns.
 
 ### Response size and parse errors
 
@@ -105,6 +107,12 @@ Buffered `WithResponse` calls and standalone response parsers accept bodies up t
 ### Streaming responses (SSE)
 
 `GetAuditStreamWithResponse` and `GetRecordsStreamWithResponse` return on HTTP 200 with `resp.HTTPResponse.Body` still open and unread. Read SSE events as they arrive and close the body when you are done. The request context stays active while you read. The typed response's `Body` byte slice is empty. Non-200 responses still go through the bounded response parser and decode the declared JSON errors.
+
+The stream ends with a `close` event. Decode its `data` into `LiveStreamClose` and compare `Reason` with the `LiveStreamClose*` constants. The reason set is extensible.
+
+### Record attribute filters
+
+`GetRecordsParams` has no field for the dynamic `attr.<name>=<value>` filters. Pass `WithRecordAttributeFilter(name, value)` to `GetRecords` or `GetRecordsWithResponse`, one editor per attribute.
 
 ### Key updates (three-state fields)
 

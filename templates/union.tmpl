@@ -12,8 +12,8 @@
         func (t {{$typeName}}) As{{ .Method }}() ({{.}}, error) {
             var body {{.}}
             {{if or (eq $typeName "AuditRecipeValue") (eq $typeName "AuditRecipeElement") -}}
-            if bytes.Equal(bytes.TrimSpace(t.union), []byte("null")) {
-                return body, fmt.Errorf("expected an audit recipe value, got null")
+            if err := validateAuditRecipe(t.union); err != nil {
+                return body, err
             }
             {{else if $checksVariant -}}
             if err := validateUnionVariant(t.union, "{{$typeName}}", "{{.Method}}"); err != nil {

@@ -341,6 +341,27 @@ func isJSONNull(raw []byte) bool {
 	return bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
 }
 
+// validateAuditRecipe rejects a null audit recipe value, and a null member of
+// an object element, which a string map would otherwise decode as "".
+func validateAuditRecipe(raw json.RawMessage) error {
+	if isJSONNull(raw) {
+		return fmt.Errorf("expected an audit recipe value, got null")
+	}
+	if trimmed := bytes.TrimSpace(raw); len(trimmed) == 0 || trimmed[0] != '{' {
+		return nil
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &members); err != nil {
+		return err
+	}
+	for _, name := range sortedRawObjectKeys(members) {
+		if isJSONNull(members[name]) {
+			return fmt.Errorf("audit recipe member %q must be a string, got null", name)
+		}
+	}
+	return nil
+}
+
 // closedVariantFields maps each JSON field declared by a generated variant
 // struct to whether the schema requires it. Required fields omit "omitempty".
 func closedVariantFields(variant any) map[string]bool {
@@ -538,8 +559,10 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 					return fmt.Errorf("%s.%s: missing required field %q", unionType, variant, req)
 				}
 			}
-			if has("persisted") {
-				return fmt.Errorf("%s.%s: payload is a ConfigDocumentMutationView (has %q)", unionType, variant, "persisted")
+			// Only a payload that also satisfies every document field is the
+			// document variant; settings views may carry configuration alone.
+			if has("persisted") && has("configuration") {
+				return fmt.Errorf("%s.%s: payload is a ConfigDocumentMutationView", unionType, variant)
 			}
 			return nil
 		}
@@ -561,15 +584,16 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 			return nil
 		}
 	case "MetricFamily_Series_Item":
-		// value, sum and count are required but null when not a finite number.
+		// labels are required; value, sum and count are required but null when not
+		// a finite number.
 		switch variant {
 		case "MetricSample":
-			if !present("value") || has("buckets") {
+			if !has("labels") || !present("value") || has("buckets") {
 				return fmt.Errorf("%s.%s: payload is not a MetricSample", unionType, variant)
 			}
 			return nil
 		case "MetricHistogram":
-			if !has("buckets") || !present("sum") || !present("count") || present("value") {
+			if !has("labels") || !has("buckets") || !present("sum") || !present("count") || present("value") {
 				return fmt.Errorf("%s.%s: payload is not a MetricHistogram", unionType, variant)
 			}
 			return nil
