@@ -137,4 +137,42 @@ func TestSettingsMergeTreatsNullSetAndRemoveAsAbsent(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireUnionJSON(t, doc, `{"document_patch":{"remove":["b"],"set":{"a":1}},"providers_patch":{"set":{"p":2}}}`)
+
+	// Merging null document_patch members into an empty union must retain required "document_patch":{}.
+	var emptyWithProviders PutConfigSettingsJSONBody
+	var d3 PutConfigSettingsJSONBody1
+	d3.DocumentPatch.Set = &nilMap
+	d3.ProvidersPatch = &struct {
+		Remove *[]string       `json:"remove,omitempty"`
+		Set    *map[string]any `json:"set,omitempty"`
+	}{Set: &map[string]any{"/p": 2}}
+	if err := emptyWithProviders.MergePutConfigSettingsJSONBody1(d3); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, emptyWithProviders, `{"document_patch":{},"providers_patch":{"set":{"/p":2}}}`)
+	if _, err := emptyWithProviders.AsPutConfigSettingsJSONBody1(); err != nil {
+		t.Fatalf("AsPutConfigSettingsJSONBody1 failed after null document_patch merge: %v", err)
+	}
+
+	var emptyDocOnly PutConfigSettingsJSONBody
+	var d4 PutConfigSettingsJSONBody1
+	d4.DocumentPatch.Set = &nilMap
+	d4.DocumentPatch.Remove = &nilSlice
+	if err := emptyDocOnly.MergePutConfigSettingsJSONBody1(d4); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, emptyDocOnly, `{"document_patch":{}}`)
+	if err := emptyDocOnly.MergePutConfigSettingsJSONBody0(PutConfigSettingsJSONBody0{}); err == nil {
+		t.Fatalf("expected cross-mode merge guard to reject root settings after document_patch merge")
+	}
+
+	var emptyWithReset PutConfigSettingsJSONBody
+	var d5 PutConfigSettingsJSONBody1
+	d5.DocumentPatch.Set = &nilMap
+	reset := []string{"/a"}
+	d5.ResetDocumentPaths = &reset
+	if err := emptyWithReset.MergePutConfigSettingsJSONBody1(d5); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, emptyWithReset, `{"document_patch":{},"reset_document_paths":["/a"]}`)
 }

@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -387,7 +388,11 @@ func TestGenerateOutputPublishesClientWithMode0644(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := info.Mode().Perm(); got != 0644 {
+	if runtime.GOOS == "windows" {
+		if got := info.Mode().Perm(); got != 0666 {
+			t.Fatalf("published client.gen.go mode = %04o, want 0666 on windows", got)
+		}
+	} else if got := info.Mode().Perm(); got != 0644 {
 		t.Fatalf("published client.gen.go mode = %04o, want 0644", got)
 	}
 }
