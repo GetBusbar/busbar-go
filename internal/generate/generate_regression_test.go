@@ -79,7 +79,12 @@ func TestGenerateExportsDerivedSchemaAndRunsInProcess(t *testing.T) {
 	input := readCanonicalSchema(t)
 	t.Chdir(t.TempDir())
 	writeDiagnosticFixtures(t, input)
+	if err := os.WriteFile("client.gen.go", []byte("stale client sentinel"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	called := false
 	withStubGeneratorRunner(t, func(_ context.Context, stagedInput, stagedOutput string) error {
+		called = true
 		if filepath.Dir(stagedInput) != filepath.Dir(stagedOutput) {
 			return errors.New("staged input and output must share staging dir")
 		}
@@ -105,8 +110,12 @@ func TestGenerateExportsDerivedSchemaAndRunsInProcess(t *testing.T) {
 	if err != nil || !bytes.Equal(got, want) {
 		t.Fatalf("diagnostic = %q, want %q (%v)", got, want, err)
 	}
-	if _, err := os.Stat("client.gen.go"); err != nil {
-		t.Fatal(err)
+	if !called {
+		t.Fatal("generator runner was not called after exporting the derived schema")
+	}
+	client, err := os.ReadFile("client.gen.go")
+	if err != nil || !bytes.Equal(client, []byte(publishedClientFixture)) {
+		t.Fatalf("client.gen.go = %q, want published stub output %q (%v)", client, publishedClientFixture, err)
 	}
 	assertNoGenerationTemps(t, ".")
 }
