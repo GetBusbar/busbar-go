@@ -59,3 +59,82 @@ func TestHookSettingsMergeRejectsNullRemoveEntry(t *testing.T) {
 	}
 	requireUnionJSON(t, patch, `{"edit":{"remove":[null]}}`)
 }
+
+func TestSettingsMergeTreatsNullSetAndRemoveAsAbsent(t *testing.T) {
+	var nilMap map[string]any
+	var nilSlice []string
+
+	// Hook edit mode: pointer to nil map/slice must preserve staged set/remove and never emit null.
+	var hook PatchHooksNameSettingsJSONBody
+	var h1 PatchHooksNameSettingsJSONBody1
+	h1.Edit.Set = &map[string]any{"a": 1}
+	h1.Edit.Remove = &[]string{"old"}
+	if err := hook.MergePatchHooksNameSettingsJSONBody1(h1); err != nil {
+		t.Fatal(err)
+	}
+	var h2 PatchHooksNameSettingsJSONBody1
+	h2.Edit.Set = &nilMap
+	h2.Edit.Remove = &[]string{"b"}
+	if err := hook.MergePatchHooksNameSettingsJSONBody1(h2); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, hook, `{"edit":{"remove":["old","b"],"set":{"a":1}}}`)
+
+	var h3 PatchHooksNameSettingsJSONBody1
+	h3.Edit.Set = &nilMap
+	h3.Edit.Remove = &nilSlice
+	if err := hook.MergePatchHooksNameSettingsJSONBody1(h3); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, hook, `{"edit":{"remove":["old","b"],"set":{"a":1}}}`)
+
+	var emptyHook PatchHooksNameSettingsJSONBody
+	if err := emptyHook.MergePatchHooksNameSettingsJSONBody1(h3); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, emptyHook, `{"edit":{}}`)
+
+	// Instance edit mode (PutConfigSettingsJSONBody2).
+	var inst PutConfigSettingsJSONBody
+	var i1 PutConfigSettingsJSONBody2
+	i1.InstanceEdit.Kind = "hook"
+	i1.InstanceEdit.Id = "h1"
+	i1.InstanceEdit.TargetRevision = "rev-1"
+	i1.InstanceEdit.Edit.Set = &map[string]any{"a": 1}
+	if err := inst.MergePutConfigSettingsJSONBody2(i1); err != nil {
+		t.Fatal(err)
+	}
+	var i2 PutConfigSettingsJSONBody2
+	i2.InstanceEdit.Kind = "hook"
+	i2.InstanceEdit.Id = "h1"
+	i2.InstanceEdit.TargetRevision = "rev-1"
+	i2.InstanceEdit.Edit.Set = &nilMap
+	i2.InstanceEdit.Edit.Remove = &[]string{"b"}
+	if err := inst.MergePutConfigSettingsJSONBody2(i2); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, inst, `{"instance_edit":{"edit":{"remove":["b"],"set":{"a":1}},"id":"h1","kind":"hook","target_revision":"rev-1"}}`)
+
+	// Document mode (PutConfigSettingsJSONBody1): document_patch & providers_patch.
+	var doc PutConfigSettingsJSONBody
+	var d1 PutConfigSettingsJSONBody1
+	d1.DocumentPatch.Set = &map[string]any{"a": 1}
+	d1.ProvidersPatch = &struct {
+		Remove *[]string       `json:"remove,omitempty"`
+		Set    *map[string]any `json:"set,omitempty"`
+	}{Set: &map[string]any{"p": 2}}
+	if err := doc.MergePutConfigSettingsJSONBody1(d1); err != nil {
+		t.Fatal(err)
+	}
+	var d2 PutConfigSettingsJSONBody1
+	d2.DocumentPatch.Set = &nilMap
+	d2.DocumentPatch.Remove = &[]string{"b"}
+	d2.ProvidersPatch = &struct {
+		Remove *[]string       `json:"remove,omitempty"`
+		Set    *map[string]any `json:"set,omitempty"`
+	}{Set: &nilMap, Remove: &nilSlice}
+	if err := doc.MergePutConfigSettingsJSONBody1(d2); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, doc, `{"document_patch":{"remove":["b"],"set":{"a":1}},"providers_patch":{"set":{"p":2}}}`)
+}
