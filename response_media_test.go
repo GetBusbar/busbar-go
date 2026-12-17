@@ -105,4 +105,19 @@ func TestResponseHeaderBinding(t *testing.T) {
 	if reply.JSON503 == nil || reply.Headers503 == nil || reply.Headers503.RetryAfter != nil {
 		t.Fatalf("expected parsed 503 body and unset integer Retry-After, got %+v", reply)
 	}
+
+	reply, err = ParseGetAuditResponse(&http.Response{
+		StatusCode: http.StatusServiceUnavailable,
+		Header: http.Header{
+			"Content-Type": {"application/json"},
+			"Retry-After":  {"10"},
+		},
+		Body: io.NopCloser(strings.NewReader(`{}`)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.JSON503 == nil || reply.Headers503 == nil || reply.Headers503.RetryAfter == nil || *reply.Headers503.RetryAfter != 10 {
+		t.Fatalf("expected parsed 503 body and Retry-After=10, got %+v", reply)
+	}
 }

@@ -225,8 +225,10 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 						}
 					}
 					if droppedNull && len(update) == 0 {
-						delete(patch, field)
-						continue
+						if field == "providers_patch" {
+							delete(patch, field)
+							continue
+						}
 					}
 				}
 				if err := mergeConfigPatchRemovals(field, current, update); err != nil {

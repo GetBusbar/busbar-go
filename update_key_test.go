@@ -3,6 +3,7 @@ package busbar
 import (
 	"encoding/json"
 	"io"
+	"strings"
 	"testing"
 )
 
@@ -182,6 +183,21 @@ func TestKeyWriteBuildersPreserveDiscoveredGrants(t *testing.T) {
 	for _, request := range []any{mint, update} {
 		if _, err := json.Marshal(request); err == nil {
 			t.Errorf("%T allowed a grant to overwrite a declared field", request)
+		}
+	}
+
+	// Undeclared non-matching grant names must fail the pattern check on both CreateKeyReq and UpdateKeyReq.
+	for _, badName := range []string{"allow_pools", "allowed-pools", "allowed_"} {
+		var badMint CreateKeyReq
+		badMint.Name = "service"
+		badMint.Set(badName, &[]string{"p"})
+		if _, err := json.Marshal(badMint); err == nil || !strings.Contains(err.Error(), "invalid key grant field") {
+			t.Errorf("CreateKeyReq.MarshalJSON(%q) = %v, want invalid key grant field error", badName, err)
+		}
+		var badUpdate UpdateKeyReq
+		badUpdate.Set(badName, &[]string{"p"})
+		if _, err := json.Marshal(badUpdate); err == nil || !strings.Contains(err.Error(), "invalid key grant field") {
+			t.Errorf("UpdateKeyReq.MarshalJSON(%q) = %v, want invalid key grant field error", badName, err)
 		}
 	}
 }
