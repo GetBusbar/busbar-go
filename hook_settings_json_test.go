@@ -175,4 +175,28 @@ func TestSettingsMergeTreatsNullSetAndRemoveAsAbsent(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireUnionJSON(t, emptyWithReset, `{"document_patch":{},"reset_document_paths":["/a"]}`)
+
+	// Null reset_document_paths and reset_providers_paths must be stripped on empty and staged unions.
+	var emptyNullReset PutConfigSettingsJSONBody
+	var d6 PutConfigSettingsJSONBody1
+	d6.ResetDocumentPaths = &nilSlice
+	d6.ResetProvidersPaths = &nilSlice
+	if err := emptyNullReset.MergePutConfigSettingsJSONBody1(d6); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, emptyNullReset, `{"document_patch":{}}`)
+
+	var stagedReset PutConfigSettingsJSONBody
+	var d7 PutConfigSettingsJSONBody1
+	docPaths := []string{"/a"}
+	provPaths := []string{"/p"}
+	d7.ResetDocumentPaths = &docPaths
+	d7.ResetProvidersPaths = &provPaths
+	if err := stagedReset.MergePutConfigSettingsJSONBody1(d7); err != nil {
+		t.Fatal(err)
+	}
+	if err := stagedReset.MergePutConfigSettingsJSONBody1(d6); err != nil {
+		t.Fatal(err)
+	}
+	requireUnionJSON(t, stagedReset, `{"document_patch":{},"reset_document_paths":["/a"],"reset_providers_paths":["/p"]}`)
 }

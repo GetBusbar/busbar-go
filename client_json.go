@@ -648,6 +648,10 @@ func mergeConfigPatchRemovals(field string, current, update map[string]any) erro
 func mergeConfigResetPaths(field string, base, patch map[string]any) error {
 	baseVal, hasBase := base[field]
 	patchVal, hasPatch := patch[field]
+	if hasPatch && patchVal == nil {
+		delete(patch, field)
+		return nil
+	}
 	if !hasBase && !hasPatch {
 		return nil
 	}

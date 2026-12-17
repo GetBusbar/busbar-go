@@ -23,6 +23,57 @@ func TestUpdateKeyGroupThreeStates(t *testing.T) {
 	}
 }
 
+func TestKeyGrantUnmarshalRoundTripAndMerge(t *testing.T) {
+	for _, input := range []string{
+		`{"allowed_pools":null}`,
+		`{"allowed_pools":[]}`,
+		`{"allowed_pools":["p"]}`,
+	} {
+		var request UpdateKeyReq
+		if err := json.Unmarshal([]byte(input), &request); err != nil {
+			t.Fatalf("unmarshal %s: %v", input, err)
+		}
+		output, err := json.Marshal(request)
+		if err != nil {
+			t.Fatalf("marshal %s: %v", input, err)
+		}
+		if string(output) != input {
+			t.Errorf("round trip %s became %s", input, output)
+		}
+	}
+
+	// Decoding a second grant into a receiver holding one must merge without mutating the original map.
+	p1 := []string{"p1"}
+	orig := map[string]*[]string{"allowed_pools": &p1}
+	request := UpdateKeyReq{AdditionalProperties: orig}
+	if err := json.Unmarshal([]byte(`{"allowed_tools":["t1"]}`), &request); err != nil {
+		t.Fatalf("unmarshal second grant: %v", err)
+	}
+	if _, mutated := orig["allowed_tools"]; mutated {
+		t.Fatal("unmarshal mutated original AdditionalProperties map")
+	}
+	output, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal merged grants: %v", err)
+	}
+	if want := `{"allowed_pools":["p1"],"allowed_tools":["t1"]}`; string(output) != want {
+		t.Errorf("merged grants = %s, want %s", output, want)
+	}
+
+	// CreateKeyReq also decodes allowed_* grants cleanly.
+	var create CreateKeyReq
+	if err := json.Unmarshal([]byte(`{"name":"k","allowed_pools":["p1"],"allowed_tools":["t1"]}`), &create); err != nil {
+		t.Fatalf("CreateKeyReq unmarshal: %v", err)
+	}
+	createOut, err := json.Marshal(create)
+	if err != nil {
+		t.Fatalf("CreateKeyReq marshal: %v", err)
+	}
+	if !strings.Contains(string(createOut), `"allowed_pools":["p1"]`) || !strings.Contains(string(createOut), `"allowed_tools":["t1"]`) {
+		t.Errorf("CreateKeyReq round trip lost grants: %s", createOut)
+	}
+}
+
 func TestUpdateKeyExpiryThreeStates(t *testing.T) {
 	const expiry uint64 = 1793836800
 	for _, tt := range []struct {
