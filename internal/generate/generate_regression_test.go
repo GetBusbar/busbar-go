@@ -29,11 +29,16 @@ func withStubGeneratorRunner(t *testing.T, fn generatorRunner) {
 
 func TestGenerateRefusesProtectedDiagnosticAliases(t *testing.T) {
 	input := readCanonicalSchema(t)
-	for _, protected := range []string{"openapi.json", "custom-template.tmpl"} {
+	for _, protected := range []string{"openapi.json", "custom-template.tmpl", "client.gen.go", publicationLockName} {
 		for _, kind := range []string{"direct", "symlink", "hardlink"} {
 			t.Run(protected+"/"+kind, func(t *testing.T) {
 				t.Chdir(t.TempDir())
 				writeDiagnosticFixtures(t, input)
+				if protected == publicationLockName {
+					if err := os.WriteFile(publicationLockName, []byte("lock fixture"), 0600); err != nil {
+						t.Fatal(err)
+					}
+				}
 				called := false
 				withStubGeneratorRunner(t, func(_ context.Context, _, _ string) error {
 					called = true
@@ -112,6 +117,7 @@ func writeDiagnosticFixtures(t *testing.T, input []byte) {
 		"openapi.json":         string(input),
 		"oapi-codegen.yaml":    "output-options:\n  user-templates:\n    client.tmpl: custom-template.tmpl\n",
 		"custom-template.tmpl": "template fixture",
+		"client.gen.go":        generatedClientFixture,
 	} {
 		if err := os.WriteFile(name, []byte(content), 0600); err != nil {
 			t.Fatal(err)

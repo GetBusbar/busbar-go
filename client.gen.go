@@ -19983,8 +19983,15 @@ func (c *Client) doWithEditors(ctx context.Context, req *http.Request, additiona
 	if err != nil {
 		return nil, err
 	}
-	// http.Client owns the body and may still be sending it when Do returns.
-	if _, standard := c.Client.(*http.Client); !standard && cleanup != nil {
+	// http.Client (and any custom HttpRequestDoer implementing `ClosesRequestBody() bool`) owns
+	// req.Body and may still be sending it asynchronously when Do returns.
+	_, ownsBody := c.Client.(*http.Client)
+	if !ownsBody {
+		if owner, ok := c.Client.(interface{ ClosesRequestBody() bool }); ok && owner.ClosesRequestBody() {
+			ownsBody = true
+		}
+	}
+	if !ownsBody && cleanup != nil {
 		defer cleanup.Close()
 	}
 	return c.Client.Do(req)
