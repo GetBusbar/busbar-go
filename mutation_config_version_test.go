@@ -9,12 +9,20 @@ func TestFinalSchemaMutationConfigVersionsRetainFullU64(t *testing.T) {
 	const token = "18446744073709551615"
 	for _, arm := range []string{"legacy", "document"} {
 		t.Run(arm, func(t *testing.T) {
-			input := []byte(`{"applied":true,"config_version":` + token + `,"settings":{},"configuration":{}}`)
+			var input []byte
+			if arm == "legacy" {
+				input = []byte(`{"applied":true,"config_version":` + token + `,"settings":{},"configuration":{}}`)
+			} else {
+				input = []byte(`{"applied":true,"persisted":true,"config_version":` + token + `,"configuration":{}}`)
+			}
 			var union ConfigSettingsMutationView
 			if err := json.Unmarshal(input, &union); err != nil {
 				t.Fatal(err)
 			}
 			if arm == "legacy" {
+				if _, err := union.AsConfigDocumentMutationView(); err == nil {
+					t.Fatal("legacy settings payload unexpectedly decoded as ConfigDocumentMutationView")
+				}
 				view, err := union.AsConfigSettingsView()
 				if err != nil {
 					t.Fatalf("decode legacy config generation: %v", err)
@@ -27,6 +35,9 @@ func TestFinalSchemaMutationConfigVersionsRetainFullU64(t *testing.T) {
 					t.Fatal(err)
 				}
 			} else {
+				if _, err := union.AsConfigSettingsView(); err == nil {
+					t.Fatal("document mutation payload unexpectedly decoded as ConfigSettingsView")
+				}
 				view, err := union.AsConfigDocumentMutationView()
 				if err != nil {
 					t.Fatalf("decode document config generation: %v", err)

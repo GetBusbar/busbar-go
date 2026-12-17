@@ -53,15 +53,25 @@ func TestDescribeDecodesWideRouteIDs(t *testing.T) {
 
 func TestMetricAccessorsPreservePrecision(t *testing.T) {
 	const want float64 = 16777217
-	var item MetricFamily_Series_Item
-	if err := json.Unmarshal([]byte(`{"value":16777217,"count":16777217,"sum":16777217,"buckets":[{"le":"+Inf","count":16777217}]}`), &item); err != nil {
+	var sampleItem MetricFamily_Series_Item
+	if err := json.Unmarshal([]byte(`{"labels":{},"value":16777217}`), &sampleItem); err != nil {
 		t.Fatal(err)
 	}
-	sample, err := item.AsMetricSample()
+	if _, err := sampleItem.AsMetricHistogram(); err == nil {
+		t.Fatal("sample payload unexpectedly decoded as MetricHistogram")
+	}
+	sample, err := sampleItem.AsMetricSample()
 	if err != nil {
 		t.Fatal(err)
 	}
-	histogram, err := item.AsMetricHistogram()
+	var histogramItem MetricFamily_Series_Item
+	if err := json.Unmarshal([]byte(`{"labels":{},"count":16777217,"sum":16777217,"buckets":[{"le":"+Inf","count":16777217}]}`), &histogramItem); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := histogramItem.AsMetricSample(); err == nil {
+		t.Fatal("histogram payload unexpectedly decoded as MetricSample")
+	}
+	histogram, err := histogramItem.AsMetricHistogram()
 	if err != nil {
 		t.Fatal(err)
 	}

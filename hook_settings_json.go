@@ -190,6 +190,10 @@ func mergeSettingsEdit(currentEdit, patchEdit map[string]any) (map[string]any, e
 		for _, name := range removeNames {
 			delete(set, name)
 		}
+		const maxSettingsEditProperties = 256
+		if len(set) > maxSettingsEditProperties {
+			return nil, fmt.Errorf("settings edit set exceeds maximum of %d properties (got %d)", maxSettingsEditProperties, len(set))
+		}
 		if len(set) > 0 || patchSet != nil {
 			edit["set"] = set
 		} else {

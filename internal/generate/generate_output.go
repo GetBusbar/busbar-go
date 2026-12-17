@@ -92,7 +92,7 @@ func runGenerator(ctx context.Context, input, output string) error {
 
 // Stage every invocation beside the destination so publishing is one atomic
 // rename. Failed generation, rewriting and cancellation leave the client intact.
-func generateOutput(ctx context.Context, dir string, schemaDigest [sha256.Size]byte, derived []byte, run generatorRunner) error {
+func generateOutput(ctx context.Context, dir string, schemaDigest [sha256.Size]byte, derived []byte, run generatorRunner) (retErr error) {
 	dir, err := filepath.Abs(dir)
 	if err != nil {
 		return err
@@ -122,7 +122,11 @@ func generateOutput(ctx context.Context, dir string, schemaDigest [sha256.Size]b
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer func() {
+		if unlockErr := unlock(); unlockErr != nil {
+			retErr = errors.Join(retErr, unlockErr)
+		}
+	}()
 	current, err := os.ReadFile(filepath.Join(dir, "openapi.json"))
 	if err != nil {
 		return err
@@ -145,7 +149,7 @@ var publishLockTimeout = 30 * time.Second
 
 // Hold this lock across the schema check and client rename. A schema refresh
 // that replaces openapi.json concurrently must use the same lock.
-func lockPublication(ctx context.Context, dir string) (func(), error) {
+func lockPublication(ctx context.Context, dir string) (func() error, error) {
 	ctx, cancel := context.WithTimeout(ctx, publishLockTimeout)
 	defer cancel()
 	path := filepath.Join(dir, publicationLockName)
@@ -155,9 +159,13 @@ func lockPublication(ctx context.Context, dir string) (func(), error) {
 		}
 		file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 		if err == nil {
-			return func() {
-				_ = file.Close()
-				_ = os.Remove(path)
+			return func() error {
+				closeErr := file.Close()
+				removeErr := os.Remove(path)
+				if closeErr != nil || removeErr != nil {
+					return fmt.Errorf("release publication lock %s: %w", path, errors.Join(closeErr, removeErr))
+				}
+				return nil
 			}, nil
 		}
 		if !errors.Is(err, os.ErrExist) {
