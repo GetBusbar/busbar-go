@@ -11,12 +11,14 @@
         // As{{ .Method }} returns the union data inside the {{$typeName}} as a {{.}}
         func (t {{$typeName}}) As{{ .Method }}() ({{.}}, error) {
             var body {{.}}
-            {{if or (eq $typeName "AuditRecipeValue") (eq $typeName "AuditRecipeElement") -}}
-            if err := validateAuditRecipe(t.union); err != nil {
+            {{if $checksVariant -}}
+            if err := decodeValidatedUnionVariant(t.union, "{{$typeName}}", "{{.Method}}", &body); err != nil {
                 return body, err
             }
-            {{else if $checksVariant -}}
-            if err := validateUnionVariant(t.union, "{{$typeName}}", "{{.Method}}"); err != nil {
+            return body, nil
+            {{else -}}
+            {{if or (eq $typeName "AuditRecipeValue") (eq $typeName "AuditRecipeElement") -}}
+            if err := validateAuditRecipe(t.union); err != nil {
                 return body, err
             }
             {{else if $closedVariants -}}
@@ -30,6 +32,7 @@
             {{end -}}
             err := json.Unmarshal(t.union, &body)
             return body, err
+            {{end -}}
         }
 
         // From{{ .Method }} overwrites any union data inside the {{$typeName}} as the provided {{.}}
@@ -45,6 +48,8 @@
                     t.{{$stamp.Property.GoFieldName}} = "{{$stamp.Value}}"
                 {{end -}}
                 return nil
+            {{else if and (eq $typeName "PutConfigSettingsJSONBody") (eq .Method "PutConfigSettingsJSONBody2") -}}
+                return setInstanceEditUnion(&t.union, v)
             {{else -}}
                 return setUnionJSON(&t.union, v, {{if $stamp}}`{{$stamp.JSONPatch}}`{{else}}""{{end}})
             {{end -}}
@@ -67,8 +72,10 @@
                 return mergeConfigSettingsUnion(&t.union, v, {{if eq .Method "PutConfigSettingsJSONBody1"}}configSettingsDocument{{else if eq .Method "PutConfigSettingsJSONBody2"}}configSettingsInstance{{else}}configSettingsRoot{{end}})
             {{else if or (eq $typeName "PutConfigSettingsJSONBody_0_Advanced") (eq $typeName "PutConfigSettingsJSONBody_0_Health") (eq $typeName "PutConfigSettingsJSONBody_0_Limits") (eq $typeName "PutConfigSettingsJSONBody_0_Routing") (eq $typeName "PutConfigSettingsJSONBody_0_Security") -}}
                 return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsPreserve)
-            {{else if or (eq $typeName "PutConfigSettingsJSONBody_0_AdminTls") (eq $typeName "PutConfigSettingsJSONBody_0_Store") (eq $typeName "PutConfigSettingsJSONBody_0_Tls") -}}
+            {{else if or (eq $typeName "PutConfigSettingsJSONBody_0_AdminTls") (eq $typeName "PutConfigSettingsJSONBody_0_Tls") -}}
                 return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
+            {{else if eq $typeName "PutConfigSettingsJSONBody_0_Store" -}}
+                return mergeRootStoreSectionUnion(&t.union, v)
             {{else if eq $typeName "ConfigInputLimit" -}}
                 return mergeConfigInputLimitUnion(&t.union, v)
             {{else if $checksVariant -}}
