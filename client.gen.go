@@ -10016,11 +10016,10 @@ func (a *PatchHooksNameSettingsJSONBody) Set(fieldName string, value interface{}
 // AsAuditStampView returns the union data inside the AuditEvidenceView as a AuditStampView
 func (t AuditEvidenceView) AsAuditStampView() (AuditStampView, error) {
 	var body AuditStampView
-	if err := validateUnionVariant(t.union, "AuditEvidenceView", "AuditStampView"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "AuditEvidenceView", "AuditStampView", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromAuditStampView overwrites any union data inside the AuditEvidenceView as the provided AuditStampView
@@ -10036,11 +10035,10 @@ func (t *AuditEvidenceView) MergeAuditStampView(v AuditStampView) error {
 // AsAuditBreakView returns the union data inside the AuditEvidenceView as a AuditBreakView
 func (t AuditEvidenceView) AsAuditBreakView() (AuditBreakView, error) {
 	var body AuditBreakView
-	if err := validateUnionVariant(t.union, "AuditEvidenceView", "AuditBreakView"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "AuditEvidenceView", "AuditBreakView", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromAuditBreakView overwrites any union data inside the AuditEvidenceView as the provided AuditBreakView
@@ -11552,11 +11550,10 @@ func (t *ConfigInputLimit) UnmarshalJSON(b []byte) error {
 // AsConfigSettingsView returns the union data inside the ConfigSettingsMutationView as a ConfigSettingsView
 func (t ConfigSettingsMutationView) AsConfigSettingsView() (ConfigSettingsView, error) {
 	var body ConfigSettingsView
-	if err := validateUnionVariant(t.union, "ConfigSettingsMutationView", "ConfigSettingsView"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "ConfigSettingsMutationView", "ConfigSettingsView", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromConfigSettingsView overwrites any union data inside the ConfigSettingsMutationView as the provided ConfigSettingsView
@@ -11572,11 +11569,10 @@ func (t *ConfigSettingsMutationView) MergeConfigSettingsView(v ConfigSettingsVie
 // AsConfigDocumentMutationView returns the union data inside the ConfigSettingsMutationView as a ConfigDocumentMutationView
 func (t ConfigSettingsMutationView) AsConfigDocumentMutationView() (ConfigDocumentMutationView, error) {
 	var body ConfigDocumentMutationView
-	if err := validateUnionVariant(t.union, "ConfigSettingsMutationView", "ConfigDocumentMutationView"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "ConfigSettingsMutationView", "ConfigDocumentMutationView", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromConfigDocumentMutationView overwrites any union data inside the ConfigSettingsMutationView as the provided ConfigDocumentMutationView
@@ -11660,11 +11656,10 @@ func (t *HookPosition) UnmarshalJSON(b []byte) error {
 // AsLibraryCredentialView0 returns the union data inside the LibraryCredentialView as a LibraryCredentialView0
 func (t LibraryCredentialView) AsLibraryCredentialView0() (LibraryCredentialView0, error) {
 	var body LibraryCredentialView0
-	if err := validateUnionVariant(t.union, "LibraryCredentialView", "LibraryCredentialView0"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "LibraryCredentialView", "LibraryCredentialView0", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromLibraryCredentialView0 overwrites any union data inside the LibraryCredentialView as the provided LibraryCredentialView0
@@ -11680,11 +11675,10 @@ func (t *LibraryCredentialView) MergeLibraryCredentialView0(v LibraryCredentialV
 // AsLibraryCredentialView1 returns the union data inside the LibraryCredentialView as a LibraryCredentialView1
 func (t LibraryCredentialView) AsLibraryCredentialView1() (LibraryCredentialView1, error) {
 	var body LibraryCredentialView1
-	if err := validateUnionVariant(t.union, "LibraryCredentialView", "LibraryCredentialView1"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "LibraryCredentialView", "LibraryCredentialView1", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromLibraryCredentialView1 overwrites any union data inside the LibraryCredentialView as the provided LibraryCredentialView1
@@ -11700,11 +11694,10 @@ func (t *LibraryCredentialView) MergeLibraryCredentialView1(v LibraryCredentialV
 // AsLibraryCredentialView2 returns the union data inside the LibraryCredentialView as a LibraryCredentialView2
 func (t LibraryCredentialView) AsLibraryCredentialView2() (LibraryCredentialView2, error) {
 	var body LibraryCredentialView2
-	if err := validateUnionVariant(t.union, "LibraryCredentialView", "LibraryCredentialView2"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "LibraryCredentialView", "LibraryCredentialView2", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromLibraryCredentialView2 overwrites any union data inside the LibraryCredentialView as the provided LibraryCredentialView2
@@ -11734,11 +11727,10 @@ func (t *LibraryCredentialView) UnmarshalJSON(b []byte) error {
 // AsMetricSample returns the union data inside the MetricFamily_Series_Item as a MetricSample
 func (t MetricFamily_Series_Item) AsMetricSample() (MetricSample, error) {
 	var body MetricSample
-	if err := validateUnionVariant(t.union, "MetricFamily_Series_Item", "MetricSample"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "MetricFamily_Series_Item", "MetricSample", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromMetricSample overwrites any union data inside the MetricFamily_Series_Item as the provided MetricSample
@@ -11754,11 +11746,10 @@ func (t *MetricFamily_Series_Item) MergeMetricSample(v MetricSample) error {
 // AsMetricHistogram returns the union data inside the MetricFamily_Series_Item as a MetricHistogram
 func (t MetricFamily_Series_Item) AsMetricHistogram() (MetricHistogram, error) {
 	var body MetricHistogram
-	if err := validateUnionVariant(t.union, "MetricFamily_Series_Item", "MetricHistogram"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "MetricFamily_Series_Item", "MetricHistogram", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromMetricHistogram overwrites any union data inside the MetricFamily_Series_Item as the provided MetricHistogram
@@ -11837,7 +11828,7 @@ func (t PutConfigSettingsJSONBody) AsPutConfigSettingsJSONBody2() (PutConfigSett
 
 // FromPutConfigSettingsJSONBody2 overwrites any union data inside the PutConfigSettingsJSONBody as the provided PutConfigSettingsJSONBody2
 func (t *PutConfigSettingsJSONBody) FromPutConfigSettingsJSONBody2(v PutConfigSettingsJSONBody2) error {
-	return setUnionJSON(&t.union, v, "")
+	return setInstanceEditUnion(&t.union, v)
 }
 
 // MergePutConfigSettingsJSONBody2 performs a merge with any union data inside the PutConfigSettingsJSONBody, using the provided PutConfigSettingsJSONBody2
@@ -12161,7 +12152,7 @@ func (t *PutConfigSettingsJSONBody_0_Store) FromPutConfigSettingsJSONBody0Store0
 
 // MergePutConfigSettingsJSONBody0Store0 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Store, using the provided PutConfigSettingsJSONBody0Store0
 func (t *PutConfigSettingsJSONBody_0_Store) MergePutConfigSettingsJSONBody0Store0(v PutConfigSettingsJSONBody0Store0) error {
-	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
+	return mergeRootStoreSectionUnion(&t.union, v)
 }
 
 // AsPutConfigSettingsJSONBody0Store1 returns the union data inside the PutConfigSettingsJSONBody_0_Store as a PutConfigSettingsJSONBody0Store1
@@ -12178,7 +12169,7 @@ func (t *PutConfigSettingsJSONBody_0_Store) FromPutConfigSettingsJSONBody0Store1
 
 // MergePutConfigSettingsJSONBody0Store1 performs a merge with any union data inside the PutConfigSettingsJSONBody_0_Store, using the provided PutConfigSettingsJSONBody0Store1
 func (t *PutConfigSettingsJSONBody_0_Store) MergePutConfigSettingsJSONBody0Store1(v PutConfigSettingsJSONBody0Store1) error {
-	return mergeRootSettingsSectionUnion(&t.union, v, rootSectionNullsReplace)
+	return mergeRootStoreSectionUnion(&t.union, v)
 }
 
 func (t PutConfigSettingsJSONBody_0_Store) MarshalJSON() ([]byte, error) {
@@ -12246,11 +12237,10 @@ func (t *PutConfigSettingsJSONBody_0_Tls) UnmarshalJSON(b []byte) error {
 // AsError returns the union data inside the DeleteKeysId409JSONResponseBody as a Error
 func (t DeleteKeysId409JSONResponseBody) AsError() (Error, error) {
 	var body Error
-	if err := validateUnionVariant(t.union, "DeleteKeysId409JSONResponseBody", "Error"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "DeleteKeysId409JSONResponseBody", "Error", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromError overwrites any union data inside the DeleteKeysId409JSONResponseBody as the provided Error
@@ -12266,11 +12256,10 @@ func (t *DeleteKeysId409JSONResponseBody) MergeError(v Error) error {
 // AsMutationAppliedError returns the union data inside the DeleteKeysId409JSONResponseBody as a MutationAppliedError
 func (t DeleteKeysId409JSONResponseBody) AsMutationAppliedError() (MutationAppliedError, error) {
 	var body MutationAppliedError
-	if err := validateUnionVariant(t.union, "DeleteKeysId409JSONResponseBody", "MutationAppliedError"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "DeleteKeysId409JSONResponseBody", "MutationAppliedError", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromMutationAppliedError overwrites any union data inside the DeleteKeysId409JSONResponseBody as the provided MutationAppliedError
@@ -12300,11 +12289,10 @@ func (t *DeleteKeysId409JSONResponseBody) UnmarshalJSON(b []byte) error {
 // AsError returns the union data inside the PatchKeysId409JSONResponseBody as a Error
 func (t PatchKeysId409JSONResponseBody) AsError() (Error, error) {
 	var body Error
-	if err := validateUnionVariant(t.union, "PatchKeysId409JSONResponseBody", "Error"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "PatchKeysId409JSONResponseBody", "Error", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromError overwrites any union data inside the PatchKeysId409JSONResponseBody as the provided Error
@@ -12320,11 +12308,10 @@ func (t *PatchKeysId409JSONResponseBody) MergeError(v Error) error {
 // AsMutationAppliedError returns the union data inside the PatchKeysId409JSONResponseBody as a MutationAppliedError
 func (t PatchKeysId409JSONResponseBody) AsMutationAppliedError() (MutationAppliedError, error) {
 	var body MutationAppliedError
-	if err := validateUnionVariant(t.union, "PatchKeysId409JSONResponseBody", "MutationAppliedError"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "PatchKeysId409JSONResponseBody", "MutationAppliedError", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromMutationAppliedError overwrites any union data inside the PatchKeysId409JSONResponseBody as the provided MutationAppliedError
@@ -12354,11 +12341,10 @@ func (t *PatchKeysId409JSONResponseBody) UnmarshalJSON(b []byte) error {
 // AsError returns the union data inside the PostKeysIdRotate409JSONResponseBody as a Error
 func (t PostKeysIdRotate409JSONResponseBody) AsError() (Error, error) {
 	var body Error
-	if err := validateUnionVariant(t.union, "PostKeysIdRotate409JSONResponseBody", "Error"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "PostKeysIdRotate409JSONResponseBody", "Error", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromError overwrites any union data inside the PostKeysIdRotate409JSONResponseBody as the provided Error
@@ -12374,11 +12360,10 @@ func (t *PostKeysIdRotate409JSONResponseBody) MergeError(v Error) error {
 // AsMutationAppliedError returns the union data inside the PostKeysIdRotate409JSONResponseBody as a MutationAppliedError
 func (t PostKeysIdRotate409JSONResponseBody) AsMutationAppliedError() (MutationAppliedError, error) {
 	var body MutationAppliedError
-	if err := validateUnionVariant(t.union, "PostKeysIdRotate409JSONResponseBody", "MutationAppliedError"); err != nil {
+	if err := decodeValidatedUnionVariant(t.union, "PostKeysIdRotate409JSONResponseBody", "MutationAppliedError", &body); err != nil {
 		return body, err
 	}
-	err := unmarshalJSONExact(t.union, &body)
-	return body, err
+	return body, nil
 }
 
 // FromMutationAppliedError overwrites any union data inside the PostKeysIdRotate409JSONResponseBody as the provided MutationAppliedError
@@ -20230,10 +20215,6 @@ func newGetReadyzRequest(ctx context.Context, cache *serverURLCache, server stri
 }
 
 func (c *Client) doWithEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*http.Response, error) {
-	cleanup, err := c.applyEditors(ctx, req, additionalEditors)
-	if err != nil {
-		return nil, err
-	}
 	// http.Client (and any custom HttpRequestDoer implementing `ClosesRequestBody() bool`) owns
 	// req.Body and may still be sending it asynchronously when Do returns.
 	_, ownsBody := c.Client.(*http.Client)
@@ -20242,13 +20223,17 @@ func (c *Client) doWithEditors(ctx context.Context, req *http.Request, additiona
 			ownsBody = true
 		}
 	}
+	cleanup, err := c.applyEditors(ctx, req, additionalEditors, !ownsBody)
+	if err != nil {
+		return nil, err
+	}
 	if !ownsBody && cleanup != nil {
 		defer cleanup.Close()
 	}
 	return c.Client.Do(req)
 }
 
-func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*editorTrackedBody, error) {
+func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn, cleanupUnchangedBody bool) (*editorTrackedBody, error) {
 	var state *requestBodyEditState
 	if len(c.RequestEditors) != 0 || len(additionalEditors) != 0 {
 		state = &requestBodyEditState{}
@@ -20339,10 +20324,20 @@ func (c *Client) applyEditors(ctx context.Context, req *http.Request, additional
 		return nil, nil
 	}
 	if len(displaced) == 0 && !editorInstalledBody {
-		if tracked, ok := req.Body.(*editorTrackedBody); ok && state != nil {
-			req.Body = tracked.ReadCloser
+		if !cleanupUnchangedBody {
+			if tracked, ok := req.Body.(*editorTrackedBody); ok && state != nil {
+				req.Body = tracked.ReadCloser
+			}
+			return nil, nil
 		}
-		return nil, nil
+		var cleanup *editorTrackedBody
+		if state != nil {
+			cleanup = state.trackBody(req.Body)
+		} else {
+			cleanup = &editorTrackedBody{ReadCloser: req.Body}
+		}
+		req.Body = cleanup
+		return cleanup, nil
 	}
 	cleanup := state.trackBody(req.Body)
 	if len(displaced) > 0 {

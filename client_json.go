@@ -144,6 +144,22 @@ func mergeUnionValue(base, patch any) any {
 // The hook settings edit has no such bound.
 const maxInstanceEditSetProperties = 256
 
+func checkInstanceEditSetLen(count int) error {
+	if count > maxInstanceEditSetProperties {
+		return fmt.Errorf("instance edit set exceeds maximum of %d properties (got %d)", maxInstanceEditSetProperties, count)
+	}
+	return nil
+}
+
+func setInstanceEditUnion(dst *json.RawMessage, value PutConfigSettingsJSONBody2) error {
+	if value.InstanceEdit.Edit.Set != nil {
+		if err := checkInstanceEditSetLen(len(*value.InstanceEdit.Edit.Set)); err != nil {
+			return err
+		}
+	}
+	return setUnionJSON(dst, value, "")
+}
+
 type configSettingsMode string
 
 const (
@@ -202,8 +218,10 @@ func mergeConfigSettingsUnion(dst *json.RawMessage, value any, mode configSettin
 		if err != nil {
 			return err
 		}
-		if set, _ := edit["set"].(map[string]any); len(set) > maxInstanceEditSetProperties {
-			return fmt.Errorf("instance edit set exceeds maximum of %d properties (got %d)", maxInstanceEditSetProperties, len(set))
+		if set, _ := edit["set"].(map[string]any); set != nil {
+			if err := checkInstanceEditSetLen(len(set)); err != nil {
+				return err
+			}
 		}
 		update["edit"] = edit
 		base = patch
@@ -271,6 +289,21 @@ func rootSectionNullsFor(section string) rootSectionNulls {
 	}
 }
 
+// storeModuleChanged reports whether patch switches the store module away
+// from the one already staged in base (or introduces a module over orphaned settings).
+func storeModuleChanged(base, patch map[string]any) bool {
+	nextModule, hasNext := patch["module"]
+	if !hasNext {
+		return false
+	}
+	prevModule, hasPrev := base["module"]
+	if !hasPrev {
+		_, hasPrevSettings := base["settings"]
+		return hasPrevSettings
+	}
+	return !reflect.DeepEqual(prevModule, nextModule)
+}
+
 // mergeRootSettingsObjects merges whole root settings updates. A null section
 // always preserves the section already staged in base.
 func mergeRootSettingsObjects(base, patch map[string]any) {
@@ -281,6 +314,10 @@ func mergeRootSettingsObjects(base, patch map[string]any) {
 		baseSection, baseIsObject := base[key].(map[string]any)
 		patchSection, patchIsObject := value.(map[string]any)
 		if baseIsObject && patchIsObject {
+			if key == "store" && storeModuleChanged(baseSection, patchSection) {
+				base[key] = value
+				continue
+			}
 			mergeRootSectionObjects(baseSection, patchSection, rootSectionNullsFor(key))
 			continue
 		}
@@ -307,7 +344,15 @@ func mergeRootSectionObjects(base, patch map[string]any, nulls rootSectionNulls)
 	}
 }
 
+func mergeRootStoreSectionUnion(dst *json.RawMessage, value any) error {
+	return mergeRootSettingsSectionUnionMode(dst, value, rootSectionNullsReplace, true)
+}
+
 func mergeRootSettingsSectionUnion(dst *json.RawMessage, value any, nulls rootSectionNulls) error {
+	return mergeRootSettingsSectionUnionMode(dst, value, nulls, false)
+}
+
+func mergeRootSettingsSectionUnionMode(dst *json.RawMessage, value any, nulls rootSectionNulls, isStore bool) error {
 	patch, err := json.Marshal(value)
 	if err != nil {
 		return err
@@ -326,8 +371,12 @@ func mergeRootSettingsSectionUnion(dst *json.RawMessage, value any, nulls rootSe
 		if update, err = decodeUnionObject(patch); err != nil {
 			return err
 		}
-		mergeRootSectionObjects(object, update, nulls)
-		merged, err = json.Marshal(object)
+		if isStore && storeModuleChanged(object, update) {
+			merged, err = json.Marshal(update)
+		} else {
+			mergeRootSectionObjects(object, update, nulls)
+			merged, err = json.Marshal(object)
+		}
 	} else {
 		merged, err = mergeUnionValues(*dst, patch)
 	}
@@ -411,29 +460,209 @@ func mergeConfigInputLimitUnion(dst *json.RawMessage, value any) error {
 // mergeUnionVariant merges into an empty union or one that already holds the
 // same variant, and commits the result only if it is still that variant.
 func mergeUnionVariant(dst *json.RawMessage, value any, unionType, variant string) error {
-	merged, err := json.Marshal(value)
+	patchBytes, err := json.Marshal(value)
 	if err != nil {
 		return err
 	}
+	patchObj, err := decodeUnionObject(patchBytes)
+	if err != nil {
+		return err
+	}
+	resultObj := patchObj
 	if *dst != nil && !isJSONNull(*dst) {
-		base, err := decodeUnionObject(*dst)
+		baseObj, err := decodeUnionObject(*dst)
 		if err != nil {
 			return err
 		}
-		if len(base) > 0 {
-			if err := validateUnionVariant(*dst, unionType, variant); err != nil {
+		if len(baseObj) > 0 {
+			if err := validateUnionVariantMap(baseObj, unionType, variant); err != nil {
 				return fmt.Errorf("cannot merge %s into a different variant; use From to switch variants: %w", variant, err)
 			}
 		}
-		if merged, err = mergeUnionDocuments(*dst, merged); err != nil {
-			return err
-		}
+		mergeUnionObjects(baseObj, patchObj)
+		resultObj = baseObj
 	}
-	if err := validateUnionVariant(merged, unionType, variant); err != nil {
+	if err := validateUnionVariantMap(resultObj, unionType, variant); err != nil {
 		return fmt.Errorf("cannot merge %s: %w", variant, err)
+	}
+	merged, err := json.Marshal(resultObj)
+	if err != nil {
+		return err
 	}
 	*dst = merged
 	return nil
+}
+
+func decodeValidatedUnionVariant(raw json.RawMessage, unionType, variant string, dst any) error {
+	if err := validateUnionVariant(raw, unionType, variant); err != nil {
+		return err
+	}
+	filtered, changed, err := filterExactStructJSON(raw, reflect.TypeOf(dst))
+	if err == nil && changed {
+		raw = filtered
+	}
+	return unmarshalJSONExact(raw, dst)
+}
+
+type exactStructMeta struct {
+	fields        map[string]reflect.Type
+	reachesStruct bool
+}
+
+var exactStructMetaByType sync.Map // reflect.Type -> *exactStructMeta
+
+func getExactStructMeta(t reflect.Type) *exactStructMeta {
+	if cached, ok := exactStructMetaByType.Load(t); ok {
+		return cached.(*exactStructMeta)
+	}
+	meta := &exactStructMeta{fields: make(map[string]reflect.Type, t.NumField())}
+	for i := range t.NumField() {
+		sf := t.Field(i)
+		if !sf.IsExported() && !sf.Anonymous {
+			continue
+		}
+		tag := sf.Tag.Get("json")
+		if tag == "-" {
+			continue
+		}
+		name, _, _ := strings.Cut(tag, ",")
+		if name == "" {
+			name = sf.Name
+		}
+		meta.fields[name] = sf.Type
+		if typeHasStruct(sf.Type, map[reflect.Type]bool{}) {
+			meta.reachesStruct = true
+		}
+	}
+	exactStructMetaByType.Store(t, meta)
+	return meta
+}
+
+func typeHasStruct(t reflect.Type, visiting map[reflect.Type]bool) bool {
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t.Implements(unmarshalerType) || reflect.PointerTo(t).Implements(unmarshalerType) {
+		return false
+	}
+	if visiting[t] {
+		return false
+	}
+	visiting[t] = true
+	defer delete(visiting, t)
+	switch t.Kind() {
+	case reflect.Struct:
+		return true
+	case reflect.Slice, reflect.Array, reflect.Map:
+		return typeHasStruct(t.Elem(), visiting)
+	default:
+		return false
+	}
+}
+
+// filterExactStructJSON strips case-distinct extension keys that case-fold to a
+// declared Go struct JSON field name, preventing encoding/json's case-insensitive
+// fallback from populating or overwriting exact fields.
+func filterExactStructJSON(raw json.RawMessage, t reflect.Type) (json.RawMessage, bool, error) {
+	if t == nil {
+		return raw, false, nil
+	}
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if len(bytes.TrimSpace(raw)) == 0 || isJSONNull(raw) {
+		return raw, false, nil
+	}
+	if t.Implements(unmarshalerType) || reflect.PointerTo(t).Implements(unmarshalerType) {
+		return raw, false, nil
+	}
+	switch t.Kind() {
+	case reflect.Struct:
+		var obj map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &obj); err != nil || obj == nil {
+			return raw, false, nil
+		}
+		meta := getExactStructMeta(t)
+		changed := false
+		for key, val := range obj {
+			fieldType, exact := meta.fields[key]
+			if !exact {
+				for exactName := range meta.fields {
+					if strings.EqualFold(key, exactName) {
+						delete(obj, key)
+						changed = true
+						break
+					}
+				}
+				continue
+			}
+			if typeHasStruct(fieldType, map[reflect.Type]bool{}) {
+				filtered, subChanged, err := filterExactStructJSON(val, fieldType)
+				if err == nil && subChanged {
+					obj[key] = filtered
+					changed = true
+				}
+			}
+		}
+		if !changed {
+			return raw, false, nil
+		}
+		out, err := json.Marshal(obj)
+		if err != nil {
+			return raw, false, err
+		}
+		return out, true, nil
+	case reflect.Slice, reflect.Array:
+		if !typeHasStruct(t.Elem(), map[reflect.Type]bool{}) {
+			return raw, false, nil
+		}
+		var items []json.RawMessage
+		if err := json.Unmarshal(raw, &items); err != nil || items == nil {
+			return raw, false, nil
+		}
+		changed := false
+		for i, item := range items {
+			filtered, subChanged, err := filterExactStructJSON(item, t.Elem())
+			if err == nil && subChanged {
+				items[i] = filtered
+				changed = true
+			}
+		}
+		if !changed {
+			return raw, false, nil
+		}
+		out, err := json.Marshal(items)
+		if err != nil {
+			return raw, false, err
+		}
+		return out, true, nil
+	case reflect.Map:
+		if !typeHasStruct(t.Elem(), map[reflect.Type]bool{}) {
+			return raw, false, nil
+		}
+		var m map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &m); err != nil || m == nil {
+			return raw, false, nil
+		}
+		changed := false
+		for k, item := range m {
+			filtered, subChanged, err := filterExactStructJSON(item, t.Elem())
+			if err == nil && subChanged {
+				m[k] = filtered
+				changed = true
+			}
+		}
+		if !changed {
+			return raw, false, nil
+		}
+		out, err := json.Marshal(m)
+		if err != nil {
+			return raw, false, err
+		}
+		return out, true, nil
+	default:
+		return raw, false, nil
+	}
 }
 
 func decodeVariantFields(raw json.RawMessage, unionType, variant string) (map[string]json.RawMessage, error) {
@@ -486,22 +715,123 @@ func validateHookPosition(raw json.RawMessage, variant string) error {
 }
 
 func validateUnionVariant(raw json.RawMessage, unionType, variant string) error {
-	fields, err := decodeVariantFields(raw, unionType, variant)
-	if err != nil {
-		return err
+	if len(bytes.TrimSpace(raw)) == 0 || isJSONNull(raw) {
+		return fmt.Errorf("%s.%s: expected JSON object, got empty or null", unionType, variant)
 	}
+	fields, err := decodeUnionObject(raw)
+	if err != nil {
+		return fmt.Errorf("%s.%s: %w", unionType, variant, err)
+	}
+	return validateUnionVariantMap(fields, unionType, variant)
+}
+
+func isJSONNumberOrNull(v any) bool {
+	if v == nil {
+		return true
+	}
+	_, ok := v.(json.Number)
+	return ok
+}
+
+func isMutationAppliedVariant(fields map[string]any, unionType, variant string) error {
+	for _, req := range []string{"operation", "resource", "effect", "recovery", "credential_recoverable", "error"} {
+		v, ok := fields[req]
+		if !ok || v == nil {
+			return fmt.Errorf("%s.%s: missing required field %q", unionType, variant, req)
+		}
+	}
+	for _, reqStr := range []string{"operation", "resource", "recovery"} {
+		s, ok := fields[reqStr].(string)
+		if !ok || s == "" {
+			return fmt.Errorf("%s.%s: field %q must be a non-empty string", unionType, variant, reqStr)
+		}
+	}
+	if eff, ok := fields["effect"].(string); !ok || eff != string(Applied) {
+		return fmt.Errorf("%s.%s: effect must be %q", unionType, variant, Applied)
+	}
+	if rec, ok := fields["credential_recoverable"].(bool); !ok || rec {
+		return fmt.Errorf("%s.%s: credential_recoverable must be false", unionType, variant)
+	}
+	nested, ok := fields["error"].(map[string]any)
+	if !ok || nested == nil {
+		return fmt.Errorf("%s.%s: error must be an object", unionType, variant)
+	}
+	if code, ok := nested["code"].(string); !ok || code != string(MutationApplied) {
+		return fmt.Errorf("%s.%s: error code must be %q", unionType, variant, MutationApplied)
+	}
+	if msg, ok := nested["message"].(string); !ok || nested["message"] == nil {
+		return fmt.Errorf("%s.%s: error message must be a string", unionType, variant)
+	} else {
+		_ = msg
+	}
+	return nil
+}
+
+func isMetricSampleVariant(fields map[string]any) bool {
+	labels, ok := fields["labels"].(map[string]any)
+	if !ok || labels == nil {
+		return false
+	}
+	for _, v := range labels {
+		if _, ok := v.(string); !ok {
+			return false
+		}
+	}
+	if name, hasName := fields["name"]; hasName && name != nil {
+		if _, ok := name.(string); !ok {
+			return false
+		}
+	}
+	value, hasValue := fields["value"]
+	return hasValue && isJSONNumberOrNull(value)
+}
+
+func isMetricHistogramVariant(fields map[string]any) bool {
+	labels, ok := fields["labels"].(map[string]any)
+	if !ok || labels == nil {
+		return false
+	}
+	for _, v := range labels {
+		if _, ok := v.(string); !ok {
+			return false
+		}
+	}
+	buckets, ok := fields["buckets"].([]any)
+	if !ok || buckets == nil {
+		return false
+	}
+	for _, item := range buckets {
+		bucket, ok := item.(map[string]any)
+		if !ok || bucket == nil {
+			return false
+		}
+		if _, ok := bucket["le"].(string); !ok {
+			return false
+		}
+		count, hasCount := bucket["count"]
+		if !hasCount || !isJSONNumberOrNull(count) {
+			return false
+		}
+	}
+	sumVal, hasSum := fields["sum"]
+	countVal, hasCount := fields["count"]
+	return hasSum && isJSONNumberOrNull(sumVal) && hasCount && isJSONNumberOrNull(countVal)
+}
+
+func validateUnionVariantMap(fields map[string]any, unionType, variant string) error {
 	present := func(key string) bool {
 		_, ok := fields[key]
 		return ok
 	}
 	has := func(key string) bool {
-		return present(key) && !isJSONNull(fields[key])
+		v, ok := fields[key]
+		return ok && v != nil
 	}
 	// Discriminators are non-empty strings. Decoding null into a string would
 	// succeed and leave it empty.
 	stringVal := func(key string) (string, bool) {
-		var s string
-		if !has(key) || json.Unmarshal(fields[key], &s) != nil {
+		s, ok := fields[key].(string)
+		if !ok {
 			return "", false
 		}
 		return s, s != ""
@@ -510,37 +840,17 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 	case "DeleteKeysId409JSONResponseBody", "PatchKeysId409JSONResponseBody", "PostKeysIdRotate409JSONResponseBody":
 		switch variant {
 		case "MutationAppliedError":
-			for _, req := range []string{"operation", "resource", "effect", "recovery", "credential_recoverable", "error"} {
-				if !has(req) {
-					return fmt.Errorf("%s.%s: missing required field %q", unionType, variant, req)
-				}
-			}
-			if eff, ok := stringVal("effect"); !ok || eff != string(Applied) {
-				return fmt.Errorf("%s.%s: effect must be %q", unionType, variant, Applied)
-			}
-			if !bytes.Equal(bytes.TrimSpace(fields["credential_recoverable"]), []byte("false")) {
-				return fmt.Errorf("%s.%s: credential_recoverable must be false", unionType, variant)
-			}
-			var nested map[string]json.RawMessage
-			if err := json.Unmarshal(fields["error"], &nested); err != nil {
-				return fmt.Errorf("%s.%s: error: %w", unionType, variant, err)
-			}
-			var code, message *string
-			if json.Unmarshal(nested["code"], &code) != nil || code == nil || *code != string(MutationApplied) {
-				return fmt.Errorf("%s.%s: error code must be %q", unionType, variant, MutationApplied)
-			}
-			if json.Unmarshal(nested["message"], &message) != nil || message == nil {
-				return fmt.Errorf("%s.%s: error message must be a string", unionType, variant)
-			}
-			return nil
+			return isMutationAppliedVariant(fields, unionType, variant)
 		case "Error":
-			if !has("error") {
-				return fmt.Errorf("%s.%s: missing required field %q", unionType, variant, "error")
+			if code, ok := stringVal("code"); !ok || code == "" {
+				return fmt.Errorf("%s.%s: missing required string field %q", unionType, variant, "code")
 			}
-			for _, forbidden := range []string{"operation", "resource", "effect", "recovery", "credential_recoverable"} {
-				if has(forbidden) {
-					return fmt.Errorf("%s.%s: payload is a MutationAppliedError (has %q)", unionType, variant, forbidden)
-				}
+			nested, ok := fields["error"].(map[string]any)
+			if !ok || nested == nil {
+				return fmt.Errorf("%s.%s: missing required object field %q", unionType, variant, "error")
+			}
+			if isMutationAppliedVariant(fields, unionType, variant) == nil {
+				return fmt.Errorf("%s.%s: payload is a MutationAppliedError", unionType, variant)
 			}
 			return nil
 		}
@@ -584,16 +894,14 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 			return nil
 		}
 	case "MetricFamily_Series_Item":
-		// labels are required; value, sum and count are required but null when not
-		// a finite number.
 		switch variant {
 		case "MetricSample":
-			if !has("labels") || !present("value") || has("buckets") {
+			if !isMetricSampleVariant(fields) || isMetricHistogramVariant(fields) {
 				return fmt.Errorf("%s.%s: payload is not a MetricSample", unionType, variant)
 			}
 			return nil
 		case "MetricHistogram":
-			if !has("labels") || !has("buckets") || !present("sum") || !present("count") || present("value") {
+			if !isMetricHistogramVariant(fields) || isMetricSampleVariant(fields) {
 				return fmt.Errorf("%s.%s: payload is not a MetricHistogram", unionType, variant)
 			}
 			return nil
@@ -621,6 +929,7 @@ func validateUnionVariant(raw json.RawMessage, unionType, variant string) error 
 			return nil
 		}
 	}
+	_ = present
 	// A template guard without a matching case must not pass unchecked.
 	return fmt.Errorf("%s.%s: no variant check defined", unionType, variant)
 }

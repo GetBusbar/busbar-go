@@ -49,4 +49,18 @@ func TestRecordAttributeFilterRejectsMisuse(t *testing.T) {
 	if err := WithRecordAttributeFilter("region", "eu")(context.Background(), info); err == nil || info.URL.RawQuery != "" {
 		t.Errorf("filtered a request other than GET /records: %v, %q", err, info.URL.RawQuery)
 	}
+	groupsRecords, err := http.NewRequest(http.MethodGet, "https://example.test/api/v1/admin/groups/records", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WithRecordAttributeFilter("region", "eu")(context.Background(), groupsRecords); err == nil || groupsRecords.URL.RawQuery != "" {
+		t.Errorf("filtered /groups/records: %v, %q", err, groupsRecords.URL.RawQuery)
+	}
+	proxyRecords, err := NewGetRecordsRequest("https://example.test/proxy", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WithRecordAttributeFilter("region", "eu")(context.Background(), proxyRecords); err != nil || proxyRecords.URL.RawQuery != "attr.region=eu" {
+		t.Errorf("prefixed GET /api/v1/admin/records failed: err=%v query=%q", err, proxyRecords.URL.RawQuery)
+	}
 }

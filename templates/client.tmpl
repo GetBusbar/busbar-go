@@ -394,10 +394,6 @@ func new{{$opid}}Request{{if .HasBody}}WithBody{{end}}(ctx context.Context, cach
 {{end}}{{/* Range */}}
 
 func (c *{{ $clientTypeName }}) doWithEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*http.Response, error) {
-    cleanup, err := c.applyEditors(ctx, req, additionalEditors)
-    if err != nil {
-        return nil, err
-    }
     // http.Client (and any custom HttpRequestDoer implementing `ClosesRequestBody() bool`) owns
     // req.Body and may still be sending it asynchronously when Do returns.
     _, ownsBody := c.Client.(*http.Client)
@@ -406,13 +402,17 @@ func (c *{{ $clientTypeName }}) doWithEditors(ctx context.Context, req *http.Req
             ownsBody = true
         }
     }
+    cleanup, err := c.applyEditors(ctx, req, additionalEditors, !ownsBody)
+    if err != nil {
+        return nil, err
+    }
     if !ownsBody && cleanup != nil {
         defer cleanup.Close()
     }
     return c.Client.Do(req)
 }
 
-func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) (*editorTrackedBody, error) {
+func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn, cleanupUnchangedBody bool) (*editorTrackedBody, error) {
     var state *requestBodyEditState
     if len(c.RequestEditors) != 0 || len(additionalEditors) != 0 {
         state = &requestBodyEditState{}
@@ -503,10 +503,20 @@ func (c *{{ $clientTypeName }}) applyEditors(ctx context.Context, req *http.Requ
         return nil, nil
     }
     if len(displaced) == 0 && !editorInstalledBody {
-        if tracked, ok := req.Body.(*editorTrackedBody); ok && state != nil {
-            req.Body = tracked.ReadCloser
+        if !cleanupUnchangedBody {
+            if tracked, ok := req.Body.(*editorTrackedBody); ok && state != nil {
+                req.Body = tracked.ReadCloser
+            }
+            return nil, nil
         }
-        return nil, nil
+        var cleanup *editorTrackedBody
+        if state != nil {
+            cleanup = state.trackBody(req.Body)
+        } else {
+            cleanup = &editorTrackedBody{ReadCloser: req.Body}
+        }
+        req.Body = cleanup
+        return cleanup, nil
     }
     cleanup := state.trackBody(req.Body)
     if len(displaced) > 0 {
