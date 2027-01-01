@@ -7,28 +7,29 @@ import (
 	"reflect"
 )
 
-// MarshalJSON encodes the current settings patch and extensions.
+// MarshalJSON encodes the current settings patch.
 func (t PatchHooksNameSettingsJSONBody) MarshalJSON() ([]byte, error) {
-	if t.AdditionalProperties != nil {
-		return json.Marshal(t.AdditionalProperties)
-	}
 	if t.union != nil {
 		return marshalOwnedRawJSON(t.union)
 	}
 	return []byte("{}"), nil
 }
 
-// UnmarshalJSON replaces the settings patch and extensions as one object.
+// UnmarshalJSON replaces the settings patch as one object.
 func (t *PatchHooksNameSettingsJSONBody) UnmarshalJSON(b []byte) error {
 	fields, err := decodeHookPatchFields(b, true)
 	if err != nil {
 		return err
 	}
-	t.AdditionalProperties = fields
-	t.union = nil
 	if fields == nil {
 		t.union = json.RawMessage("null")
+		return nil
 	}
+	encoded, err := json.Marshal(fields)
+	if err != nil {
+		return err
+	}
+	t.union = encoded
 	return nil
 }
 
@@ -67,23 +68,7 @@ func (t *PatchHooksNameSettingsJSONBody) MergePatchHooksNameSettingsJSONBody1(v 
 }
 
 func (t PatchHooksNameSettingsJSONBody) decodePatch(output any) error {
-	var raw json.RawMessage
-	if t.AdditionalProperties == nil {
-		// Preserve the distinction between a zero-value union and decoded null.
-		raw = t.union
-	} else {
-		fields := make(map[string]any, 2)
-		for _, key := range []string{"settings", "edit"} {
-			if field, ok := t.AdditionalProperties[key]; ok {
-				fields[key] = field
-			}
-		}
-		b, err := json.Marshal(fields)
-		if err != nil {
-			return err
-		}
-		raw = b
-	}
+	raw := t.union
 	if filtered, changed, err := filterExactStructJSON(raw, reflect.TypeOf(output)); err != nil {
 		return err
 	} else if changed {
@@ -245,13 +230,11 @@ func (t *PatchHooksNameSettingsJSONBody) replacePatchArm(value any) error {
 	if hasSettings && hasEdit {
 		return fmt.Errorf("cannot combine settings replacement and edit modes")
 	}
-	for name, field := range t.AdditionalProperties {
-		if name != "settings" && name != "edit" {
-			fields[name] = field
-		}
+	encoded, err := json.Marshal(fields)
+	if err != nil {
+		return err
 	}
-	t.AdditionalProperties = fields
-	t.union = nil
+	t.union = encoded
 	return nil
 }
 
@@ -271,9 +254,7 @@ func (t *PatchHooksNameSettingsJSONBody) mergePatch(value any) error {
 		return err
 	}
 	var fields map[string]any
-	if t.AdditionalProperties != nil {
-		fields = t.AdditionalProperties
-	} else if t.union != nil {
+	if t.union != nil {
 		fields, err = decodeHookPatchFields(t.union, false)
 		if err != nil {
 			return err
@@ -283,8 +264,11 @@ func (t *PatchHooksNameSettingsJSONBody) mergePatch(value any) error {
 	if err != nil {
 		return err
 	}
-	t.AdditionalProperties = fields
-	t.union = nil
+	encoded, err := json.Marshal(fields)
+	if err != nil {
+		return err
+	}
+	t.union = encoded
 	return nil
 }
 
@@ -373,8 +357,10 @@ func mergeSettingsEdit(currentEdit, patchEdit map[string]any) (map[string]any, e
 		edit[key] = value
 	}
 	if patchSet != nil || len(patchRemove) > 0 {
-		set := make(map[string]any, len(currentSet)+len(patchSet))
-		maps.Copy(set, currentSet)
+		set := maps.Clone(currentSet)
+		if set == nil {
+			set = make(map[string]any)
+		}
 		maps.Copy(set, patchSet)
 		for _, name := range patchRemove {
 			delete(set, name)
@@ -386,15 +372,17 @@ func mergeSettingsEdit(currentEdit, patchEdit map[string]any) (map[string]any, e
 		}
 	}
 	if patchSet != nil || patchRemove != nil {
-		remove := make([]string, 0, len(currentRemove)+len(patchRemove))
-		seen := make(map[string]bool, cap(remove))
+		var remove []string
+		seen := make(map[string]bool, len(patchSet))
 		for name := range patchSet {
 			seen[name] = true
 		}
-		for _, name := range append(currentRemove, patchRemove...) {
-			if !seen[name] {
-				remove = append(remove, name)
-				seen[name] = true
+		for _, list := range [][]string{currentRemove, patchRemove} {
+			for _, name := range list {
+				if !seen[name] {
+					remove = append(remove, name)
+					seen[name] = true
+				}
 			}
 		}
 		if len(remove) > 0 || (patchRemove != nil && len(currentRemove) == 0) {

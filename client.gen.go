@@ -2906,7 +2906,8 @@ type AuditData map[string]interface{}
 // AuditEntry One admin audit record. `outcome` is a stable token tooling can branch on. The record is
 // HASH-CHAINED for tamper-EVIDENCE: `hash` is the SHA-256 of bytes fixed by this record's own
 // `scheme` (the recipe is on `hash`), and `prev_hash` is the preceding entry's `hash`. Recomputing
-// the chain detects any altered/reordered/deleted entry (detection, not prevention; a compromised
+// the chain detects any altered/reordered/deleted entry, except a changed `chain` member, which
+// `hash` does not cover (see `chain`) (detection, not prevention; a compromised
 // host can still rewrite the whole chain; prevention is shipping the log off-box to a SIEM).
 type AuditEntry struct {
 	// Action The action, `noun.verb` (e.g. `hook.register`, `hook.delete`).
@@ -2920,7 +2921,8 @@ type AuditEntry struct {
 	// Chain The chain this record belongs to: the node id of the node that wrote it (`node_<16 hex>`), or
 	// `admin` for the deployment's single chain from before per-node chains (1.5.5 and earlier
 	// 1.6 builds; closed, never appended to by a node). Every node writes its own chain; `seq` and
-	// `prev_hash` are positions within this chain only.
+	// `prev_hash` are positions within this chain only. `chain` is not covered by `hash` in schemes 1 to 4;
+	// a verifier takes the chain from the read it made (`?chain=`) and checks that every row carries it.
 	Chain string `json:"chain"`
 
 	// ClientRequestId Scheme 4: the caller's own `X-Request-Id`, kept beside the minted `request_id`; absent when
@@ -2960,6 +2962,9 @@ type AuditEntry struct {
 	// `operation_id` and `on_behalf_of` (each framed like `request_id`), then `unconditional` as one
 	// byte (0x01 when true, 0x00 when false), then `before_digest` and `after_digest` (framed like
 	// `request_id`). A member this record does not serve is absent (a single 0x00 field).
+	//
+	// `chain` is not covered by `hash` in schemes 1 to 4; a verifier takes the chain from the read it made
+	// (`?chain=`) and checks that every row carries it.
 	Hash string `json:"hash"`
 
 	// IdempotencyKey The request's `Idempotency-Key`, null when it carried none.
@@ -3043,7 +3048,7 @@ type AuditPageView struct {
 	// deployment's single pre-node chain is retained), by chain id.
 	Chains []AuditChainSpan `json:"chains"`
 
-	// Complete Always false: this live filtered inventory does not prove complete audit coverage.
+	// Complete False for `order=desc` (live filtered inventory does not prove complete audit coverage); for `order=asc`, true when caught up to the end of retained rows.
 	Complete bool         `json:"complete"`
 	Items    []AuditEntry `json:"items"`
 
@@ -4790,7 +4795,7 @@ type GroupBucketUsageView struct {
 // GroupUsageView `GET /groups/{name}/usage`: one group's DERIVED current-window usage, one row per
 // enforcement bucket (each `(window, set?)` its limits materialise), against that bucket's
 // caps. The dashboard read: spend/tokens/requests per tier vs the budgets, straight off the
-// ledger x the CURRENT rate card (reprice-on-read, nothing stored). A self-service client
+// ledger's counts, each priced at read time at the rate card in force when it was earned (nothing stored). A self-service client
 // consumes this per group (`user:<sub>` leaf = one person's view) and re-scopes it.
 type GroupUsageView struct {
 	// AsOf Epoch seconds the read was taken at (the windows below are current AS OF this instant).
@@ -7017,7 +7022,7 @@ type UpdateKeyReq struct {
 	// AllowCallerCredential The passthrough member sets (`upstream_credentials: passthrough`) this key may use bringing its own upstream key on the carrier those members read: the role binding's own `allow_caller_credential`. A list = those sets, `["*"]` = every such set, `[]` or absent none; no `allowed_<root term>` grant reaches such a set. Each name is a passthrough member set of the running configuration or `*`, else the mint or PATCH is refused 400 (BUSBAR-3188); a minter holding a mint ceiling may mint only what the ceiling's `allow_caller_credential` states. A view states `[]` on a key that holds none and `null` on a key that states no grant list.
 	AllowCallerCredential *[]string `json:"allow_caller_credential,omitempty"`
 
-	// Enabled Omitted or null preserves enabled; a boolean sets it.
+	// Enabled Omitted preserves enabled; a boolean sets it; null is refused with 400.
 	Enabled *bool `json:"enabled,omitempty"`
 
 	// ExpiresAt The key's hard expiry, Unix seconds, in the future; `null` clears it; absent = unchanged.
@@ -7027,7 +7032,7 @@ type UpdateKeyReq struct {
 	// Group Omitted preserves binding; null explicitly unbinds; a string rebinds to an existing group.
 	Group *string `json:"group,omitempty"`
 
-	// Labels Replace the key's labels (the whole map), by the mint's label rules.
+	// Labels Replace the key's labels (the whole map), by the mint's label rules; `null` clears them; absent = unchanged.
 	Labels *map[string]string `json:"labels,omitempty"`
 
 	// AdditionalProperties carries plane grants named by discovery.
@@ -7233,7 +7238,7 @@ type WhoamiView struct {
 
 // PutAdminAuthParams defines parameters for PutAdminAuth.
 type PutAdminAuthParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7317,7 +7322,7 @@ type GetAuditStreamParams struct {
 	// Limit At most this many rows per page (default 200).
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 
-	// LastEventID The `id` of the last event the caller read; the stream resumes with the event after it, so a reconnect misses nothing. Its chain must be the stream's: an id of another chain is 400 `cursor_mismatch`. An id below what the log retains is 410 `cursor_expired`. A malformed id is 400 `invalid_request`.
+	// LastEventID The `id` of the last event the caller read; the stream resumes with the event after it, so a reconnect misses nothing. Its chain must be the stream's: an id of another chain is 400 `cursor_mismatch`. An id below what the log retains is 410 `cursor_expired`. A malformed id is 400 `malformed_cursor`. Each name is the `error.reason`; the `error.code` is `invalid_request`.
 	LastEventID *string `json:"Last-Event-ID,omitempty"`
 }
 
@@ -7329,7 +7334,7 @@ type PostAuthCacheFlushParams struct {
 
 // PostChainBreakParams defines parameters for PostChainBreak.
 type PostChainBreakParams struct {
-	// IdempotencyKey Optional. 1..128 of `A-Z a-z 0-9 . _ : -`; any other value is 400 `invalid_request`. Scoped to the authenticated principal and kept with the answer for the replay window: the same key, path and request bytes answer the first answer with `idempotent-replayed: true` and never act again; another path or other bytes are 409 `idempotency_mismatch`, a request still running 409 `idempotency_in_flight`. A refusal is not kept: nothing was done, and the same key may be sent again.
+	// IdempotencyKey Accepted and not consulted: this engine refuses every break, so there is no outcome to replay.
 	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 }
 
@@ -7350,7 +7355,7 @@ type PostConfigApplyJSONBody struct {
 
 // PostConfigApplyParams defines parameters for PostConfigApply.
 type PostConfigApplyParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7365,13 +7370,16 @@ type GetConfigDiffParams struct {
 
 // PostConfigReloadParams defines parameters for PostConfigReload.
 type PostConfigReloadParams struct {
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
+	IfMatch *string `json:"If-Match,omitempty"`
+
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
 	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 }
 
 // PostConfigRollbackParams defines parameters for PostConfigRollback.
 type PostConfigRollbackParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7602,13 +7610,12 @@ type PostGroupsJSONBody struct {
 	Config ConfigInputGroup `json:"config"`
 
 	// Name The group name.
-	Name                 string                 `json:"name"`
-	AdditionalProperties map[string]interface{} `json:"-"`
+	Name string `json:"name"`
 }
 
 // PostGroupsParams defines parameters for PostGroups.
 type PostGroupsParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7617,7 +7624,7 @@ type PostGroupsParams struct {
 
 // DeleteGroupsNameParams defines parameters for DeleteGroupsName.
 type DeleteGroupsNameParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7635,7 +7642,7 @@ type PatchGroupsNameJSONBody struct {
 
 // PatchGroupsNameParams defines parameters for PatchGroupsName.
 type PatchGroupsNameParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7654,7 +7661,7 @@ type PutGroupsNameJSONBody struct {
 
 // PutGroupsNameParams defines parameters for PutGroupsName.
 type PutGroupsNameParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7682,7 +7689,7 @@ type PostHooksJSONBody struct {
 
 // PostHooksParams defines parameters for PostHooks.
 type PostHooksParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7691,7 +7698,7 @@ type PostHooksParams struct {
 
 // DeleteHooksNameParams defines parameters for DeleteHooksName.
 type DeleteHooksNameParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7707,7 +7714,7 @@ type PutHooksNameJSONBody struct {
 
 // PutHooksNameParams defines parameters for PutHooksName.
 type PutHooksNameParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7716,7 +7723,7 @@ type PutHooksNameParams struct {
 
 // DeleteHooksNameAttachmentsTargetParams defines parameters for DeleteHooksNameAttachmentsTarget.
 type DeleteHooksNameAttachmentsTargetParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7725,7 +7732,7 @@ type DeleteHooksNameAttachmentsTargetParams struct {
 
 // PutHooksNameAttachmentsTargetParams defines parameters for PutHooksNameAttachmentsTarget.
 type PutHooksNameAttachmentsTargetParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7734,13 +7741,12 @@ type PutHooksNameAttachmentsTargetParams struct {
 
 // PatchHooksNameSettingsJSONBody defines parameters for PatchHooksNameSettings.
 type PatchHooksNameSettingsJSONBody struct {
-	AdditionalProperties map[string]interface{} `json:"-"`
-	union                json.RawMessage
+	union json.RawMessage
 }
 
 // PatchHooksNameSettingsParams defines parameters for PatchHooksNameSettings.
 type PatchHooksNameSettingsParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -7794,10 +7800,10 @@ type PostKeysParams struct {
 
 // DeleteKeysIdParams defines parameters for DeleteKeysId.
 type DeleteKeysIdParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
-	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
+	// IdempotencyKey Accepted and not consulted: no replay receipt is kept. Guard a retry with `If-Match`.
 	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 }
 
@@ -7808,10 +7814,10 @@ type DeleteKeysId409JSONResponseBody struct {
 
 // PatchKeysIdParams defines parameters for PatchKeysId.
 type PatchKeysIdParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
-	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
+	// IdempotencyKey Accepted and not consulted: no replay receipt is kept. Guard a retry with `If-Match`.
 	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 }
 
@@ -7822,7 +7828,7 @@ type PatchKeysId409JSONResponseBody struct {
 
 // PostKeysIdRevokeParams defines parameters for PostKeysIdRevoke.
 type PostKeysIdRevokeParams struct {
-	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
+	// IdempotencyKey Accepted and not consulted: a revoke is naturally idempotent, so a retry answers the same 200 and leaves the key revoked. No replay receipt is kept.
 	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 }
 
@@ -7872,7 +7878,7 @@ type GetKindsKindInstancesIdViewsViewParams struct {
 	// StepS Bucket width in seconds, one of the view's `step_options`.
 	StepS *uint64 `form:"step_s,omitempty" json:"step_s,omitempty"`
 
-	// Filter `<field>:<value>`, repeatable: an exact match on a dimension or id field.
+	// Filter `<field>:<value>`, repeatable (`filter=a:1&filter=b:2`): an exact match on a dimension or id field; a row must match every one.
 	Filter *[]string `form:"filter,omitempty" json:"filter,omitempty"`
 
 	// Cursor Opaque continuation cursor from `next_cursor`.
@@ -7905,7 +7911,7 @@ type GetOperationsKeyParams struct {
 
 // DeleteOverlaySectionParams defines parameters for DeleteOverlaySection.
 type DeleteOverlaySectionParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -8073,13 +8079,13 @@ type GetRecordsStreamParams struct {
 	// Unit An exact filter on the record field of this name.
 	Unit *string `form:"unit,omitempty" json:"unit,omitempty"`
 
-	// LastEventID The `id` of the last event the caller read; the stream resumes with the event after it, so a reconnect misses nothing. An id of another node is 400 `cursor_mismatch` with `details.cursor_node_id`. A malformed id is 400 `invalid_request`.
+	// LastEventID The `id` of the last event the caller read; the stream resumes with the event after it, so a reconnect misses nothing. An id of another node is 400 `cursor_mismatch` with `details.cursor_node_id`. A malformed id is 400 `malformed_cursor`. Each name is the `error.reason`; the `error.code` is `invalid_request`.
 	LastEventID *string `json:"Last-Event-ID,omitempty"`
 }
 
 // PostRestartParams defines parameters for PostRestart.
 type PostRestartParams struct {
-	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; absent or `*` = unconditional.
+	// IfMatch Optimistic concurrency: the resource's ETag from a prior read (or the ETag returned by the previous mutation). Stale = 409 `version_conflict` (re-read and retry), nothing changes; `*` = unconditional; absent = unconditional unless `auth.require_if_match` is true, then 428 `invalid_request` (reason `precondition_required`).
 	IfMatch *string `json:"If-Match,omitempty"`
 
 	// IdempotencyKey Optional replay identity: 1..128 ASCII letters, digits, dot, underscore, colon or hyphen; a malformed value is 400 `invalid_request`, never ignored. The authenticated principal and key bind the exact method, path, query and body bytes in the Store before the write runs. An identical retry answers the original outcome with `idempotent-replayed` and changes nothing, even when its If-Match is stale by then; other bytes are 409 `idempotency_mismatch`; a request still running is 409 `idempotency_in_flight` with Retry-After. No Store: 503, nothing done. A failed response does not prove no effect: retry with the same key and bytes, never a new key.
@@ -9220,99 +9226,6 @@ func (a *UpdateKeyReq) Set(fieldName string, value *[]string) {
 	a.AdditionalProperties[fieldName] = value
 }
 
-// Getter for additional properties for PostGroupsJSONBody. Returns the specified
-// element and whether it was found
-func (a PostGroupsJSONBody) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PostGroupsJSONBody
-func (a *PostGroupsJSONBody) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PostGroupsJSONBody to handle AdditionalProperties
-func (a *PostGroupsJSONBody) UnmarshalJSON(b []byte) error {
-	staged := *a
-	object := make(map[string]json.RawMessage)
-	err := unmarshalJSONExact(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["config"]; found {
-		err = decodeReplacementField(raw, &staged.Config)
-		if err != nil {
-			return fmt.Errorf("error reading 'config': %w", err)
-		}
-		delete(object, "config")
-	}
-
-	if raw, found := object["name"]; found {
-		err = decodeReplacementField(raw, &staged.Name)
-		if err != nil {
-			return fmt.Errorf("error reading 'name': %w", err)
-		}
-		delete(object, "name")
-	}
-
-	if len(object) != 0 {
-		decoded := make(map[string]interface{}, len(object))
-		for _, fieldName := range sortedRawObjectKeys(object) {
-			fieldBuf := object[fieldName]
-			var fieldVal interface{}
-			err := unmarshalJSONExact(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			decoded[fieldName] = fieldVal
-		}
-		if staged.AdditionalProperties == nil {
-			staged.AdditionalProperties = decoded
-		} else {
-			for fieldName, fieldVal := range decoded {
-				staged.AdditionalProperties[fieldName] = fieldVal
-			}
-		}
-	}
-	*a = staged
-	return nil
-}
-
-// Override default JSON handling for PostGroupsJSONBody to handle AdditionalProperties
-func (a PostGroupsJSONBody) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	object["config"], err = json.Marshal(a.Config)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'config': %w", err)
-	}
-
-	object["name"], err = json.Marshal(a.Name)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'name': %w", err)
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		switch fieldName {
-		case "config", "name":
-			return nil, fmt.Errorf("additional property %q conflicts with a declared field", fieldName)
-		}
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
 // Getter for additional properties for PutGroupsNameJSONBody. Returns the specified
 // element and whether it was found
 func (a PutGroupsNameJSONBody) Get(fieldName string) (value interface{}, found bool) {
@@ -9564,23 +9477,6 @@ func (a PutHooksNameJSONBody) MarshalJSON() ([]byte, error) {
 		}
 	}
 	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchHooksNameSettingsJSONBody. Returns the specified
-// element and whether it was found
-func (a PatchHooksNameSettingsJSONBody) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchHooksNameSettingsJSONBody
-func (a *PatchHooksNameSettingsJSONBody) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
 }
 
 // AsAuditStampView returns the union data inside the AuditEvidenceView as a AuditStampView
@@ -12131,7 +12027,7 @@ type ClientInterface interface {
 
 	// PostChainBreak Deliberately break the journal chain (disaster recovery)
 	//
-	// Admitted through the same gates as every other new verb, then handed to the store. The request body is not read. With `Idempotency-Key`, a retry is answered the first answer and breaks the chain no second time.
+	// Admitted through the same gates as every other new verb. This engine's audit chain is append-only and it refuses the break: every admitted request is answered 409 `conflict` (reason `state_conflict`) and nothing changes. The request body is not read and `Idempotency-Key` is not consulted.
 	//
 	// Corresponds with POST /api/v1/admin/chain-break (the `PostChainBreak` operationId).
 	PostChainBreak(ctx context.Context, params *PostChainBreakParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12304,7 +12200,7 @@ type ClientInterface interface {
 	// Corresponds with PUT /api/v1/admin/groups/{name} (the `PutGroupsName` operationId).
 	PutGroupsName(ctx context.Context, name string, params *PutGroupsNameParams, body PutGroupsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetGroupsNameUsage The group's derived current-window usage per (window, member set) enforcement bucket vs its caps: the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read time)
+	// GetGroupsNameUsage The group's derived current-window usage per (window, member set) enforcement bucket vs its caps: the self-service dashboard read (spend derives from the ledger's counts, each priced at read time at the rate card in force when it was earned)
 	//
 	// Corresponds with GET /api/v1/admin/groups/{name}/usage (the `GetGroupsNameUsage` operationId).
 	GetGroupsNameUsage(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12746,7 +12642,7 @@ type ClientInterface interface {
 
 	// PostTermNameApproveWithBody Approve the item a plane sighted at one of its members, at the reviewed fingerprint
 	//
-	// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies every answer: `applied`, `not_applied` or `unknown`.
+	// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies the effect of the decision: `applied`, `not_applied` or `unknown`. A 401, 403, 413 or 429 is refused before any decision and carries no such header; on any other answer without it, treat the effect as `unknown`.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -12755,7 +12651,7 @@ type ClientInterface interface {
 
 	// PostTermNameApprove Approve the item a plane sighted at one of its members, at the reviewed fingerprint
 	//
-	// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies every answer: `applied`, `not_applied` or `unknown`.
+	// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies the effect of the decision: `applied`, `not_applied` or `unknown`. A 401, 403, 413 or 429 is refused before any decision and carries no such header; on any other answer without it, treat the effect as `unknown`.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -12944,7 +12840,7 @@ func (c *Client) PostAuthCacheFlush(ctx context.Context, params *PostAuthCacheFl
 
 // PostChainBreak Deliberately break the journal chain (disaster recovery)
 //
-// Admitted through the same gates as every other new verb, then handed to the store. The request body is not read. With `Idempotency-Key`, a retry is answered the first answer and breaks the chain no second time.
+// Admitted through the same gates as every other new verb. This engine's audit chain is append-only and it refuses the break: every admitted request is answered 409 `conflict` (reason `state_conflict`) and nothing changes. The request body is not read and `Idempotency-Key` is not consulted.
 //
 // Corresponds with POST /api/v1/admin/chain-break (the `PostChainBreak` operationId).
 func (c *Client) PostChainBreak(ctx context.Context, params *PostChainBreakParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -13330,7 +13226,7 @@ func (c *Client) PutGroupsName(ctx context.Context, name string, params *PutGrou
 	return c.doWithEditors(ctx, req, reqEditors)
 }
 
-// GetGroupsNameUsage The group's derived current-window usage per (window, member set) enforcement bucket vs its caps: the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read time)
+// GetGroupsNameUsage The group's derived current-window usage per (window, member set) enforcement bucket vs its caps: the self-service dashboard read (spend derives from the ledger's counts, each priced at read time at the rate card in force when it was earned)
 //
 // Corresponds with GET /api/v1/admin/groups/{name}/usage (the `GetGroupsNameUsage` operationId).
 func (c *Client) GetGroupsNameUsage(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -14276,7 +14172,7 @@ func (c *Client) GetWhoami(ctx context.Context, reqEditors ...RequestEditorFn) (
 
 // PostTermNameApproveWithBody Approve the item a plane sighted at one of its members, at the reviewed fingerprint
 //
-// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies every answer: `applied`, `not_applied` or `unknown`.
+// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies the effect of the decision: `applied`, `not_applied` or `unknown`. A 401, 403, 413 or 429 is refused before any decision and carries no such header; on any other answer without it, treat the effect as `unknown`.
 //
 // Takes any type of body and a specified content type.
 //
@@ -14295,7 +14191,7 @@ func (c *Client) PostTermNameApproveWithBody(ctx context.Context, term string, n
 
 // PostTermNameApprove Approve the item a plane sighted at one of its members, at the reviewed fingerprint
 //
-// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies every answer: `applied`, `not_applied` or `unknown`.
+// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies the effect of the decision: `applied`, `not_applied` or `unknown`. A 401, 403, 413 or 429 is refused before any decision and carries no such header; on any other answer without it, treat the effect as `unknown`.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -15300,15 +15196,26 @@ func newPostConfigReloadRequest(ctx context.Context, cache *serverURLCache, serv
 
 	if params != nil {
 
-		if params.IdempotencyKey != nil {
+		if params.IfMatch != nil {
 			var headerParam0 string
 
-			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", *params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 			if err != nil {
 				return nil, err
 			}
 
-			req.Header.Set("Idempotency-Key", headerParam0)
+			req.Header.Set("If-Match", headerParam0)
+		}
+
+		if params.IdempotencyKey != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam1)
 		}
 
 	}
@@ -15815,7 +15722,7 @@ func newPostGroupsRequest(ctx context.Context, cache *serverURLCache, server str
 		}
 	}
 	var bodyReader io.Reader
-	buf, err := json.Marshal(PostGroupsJSONBody(body))
+	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
@@ -20059,7 +19966,7 @@ type ClientWithResponsesInterface interface {
 
 	// PostChainBreakWithResponse Deliberately break the journal chain (disaster recovery)
 	//
-	// Admitted through the same gates as every other new verb, then handed to the store. The request body is not read. With `Idempotency-Key`, a retry is answered the first answer and breaks the chain no second time.
+	// Admitted through the same gates as every other new verb. This engine's audit chain is append-only and it refuses the break: every admitted request is answered 409 `conflict` (reason `state_conflict`) and nothing changes. The request body is not read and `Idempotency-Key` is not consulted.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -20254,7 +20161,7 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /api/v1/admin/groups/{name} (the `PutGroupsName` operationId).
 	PutGroupsNameWithResponse(ctx context.Context, name string, params *PutGroupsNameParams, body PutGroupsNameJSONRequestBody, reqEditors ...RequestEditorFn) (*PutGroupsNameResponse, error)
 
-	// GetGroupsNameUsageWithResponse The group's derived current-window usage per (window, member set) enforcement bucket vs its caps: the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read time)
+	// GetGroupsNameUsageWithResponse The group's derived current-window usage per (window, member set) enforcement bucket vs its caps: the self-service dashboard read (spend derives from the ledger's counts, each priced at read time at the rate card in force when it was earned)
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -20772,7 +20679,7 @@ type ClientWithResponsesInterface interface {
 
 	// PostTermNameApproveWithBodyWithResponse Approve the item a plane sighted at one of its members, at the reviewed fingerprint
 	//
-	// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies every answer: `applied`, `not_applied` or `unknown`.
+	// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies the effect of the decision: `applied`, `not_applied` or `unknown`. A 401, 403, 413 or 429 is refused before any decision and carries no such header; on any other answer without it, treat the effect as `unknown`.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -20781,7 +20688,7 @@ type ClientWithResponsesInterface interface {
 
 	// PostTermNameApproveWithResponse Approve the item a plane sighted at one of its members, at the reviewed fingerprint
 	//
-	// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies every answer: `applied`, `not_applied` or `unknown`.
+	// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies the effect of the decision: `applied`, `not_applied` or `unknown`. A 401, 403, 413 or 429 is refused before any decision and carries no such header; on any other answer without it, treat the effect as `unknown`.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -21032,6 +20939,7 @@ type PutAdminAuthResponse403Headers struct {
 // PutAdminAuthResponse409Headers the declared response headers of an HTTP 409 response for PutAdminAuth
 type PutAdminAuthResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -21039,6 +20947,14 @@ type PutAdminAuthResponse409Headers struct {
 
 // PutAdminAuthResponse413Headers the declared response headers of an HTTP 413 response for PutAdminAuth
 type PutAdminAuthResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PutAdminAuthResponse428Headers the declared response headers of an HTTP 428 response for PutAdminAuth
+type PutAdminAuthResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -21098,6 +21014,8 @@ type PutAdminAuthResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -21118,6 +21036,8 @@ type PutAdminAuthResponse struct {
 	Headers409 *PutAdminAuthResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PutAdminAuthResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PutAdminAuthResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PutAdminAuthResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -21156,6 +21076,11 @@ func (r PutAdminAuthResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PutAdminAuthResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PutAdminAuthResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -21419,6 +21344,14 @@ type GetAuditHeadResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetAuditHeadResponse403Headers the declared response headers of an HTTP 403 response for GetAuditHead
+type GetAuditHeadResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetAuditHeadResponse404Headers the declared response headers of an HTTP 404 response for GetAuditHead
 type GetAuditHeadResponse404Headers struct {
 	CacheControl     *string
@@ -21463,6 +21396,8 @@ type GetAuditHeadResponse struct {
 	JSON200 *AuditChainHeadView
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
@@ -21475,6 +21410,8 @@ type GetAuditHeadResponse struct {
 	Headers200 *GetAuditHeadResponse200Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetAuditHeadResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetAuditHeadResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *GetAuditHeadResponse404Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
@@ -21493,6 +21430,11 @@ func (r GetAuditHeadResponse) GetJSON200() *AuditChainHeadView {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetAuditHeadResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAuditHeadResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -21578,6 +21520,14 @@ type GetAuditKeysResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetAuditKeysResponse403Headers the declared response headers of an HTTP 403 response for GetAuditKeys
+type GetAuditKeysResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetAuditKeysResponse404Headers the declared response headers of an HTTP 404 response for GetAuditKeys
 type GetAuditKeysResponse404Headers struct {
 	CacheControl     *string
@@ -21624,6 +21574,8 @@ type GetAuditKeysResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
@@ -21638,6 +21590,8 @@ type GetAuditKeysResponse struct {
 	Headers400 *GetAuditKeysResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetAuditKeysResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetAuditKeysResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *GetAuditKeysResponse404Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
@@ -21661,6 +21615,11 @@ func (r GetAuditKeysResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetAuditKeysResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAuditKeysResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -21746,6 +21705,14 @@ type GetAuditRangeResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetAuditRangeResponse403Headers the declared response headers of an HTTP 403 response for GetAuditRange
+type GetAuditRangeResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetAuditRangeResponse404Headers the declared response headers of an HTTP 404 response for GetAuditRange
 type GetAuditRangeResponse404Headers struct {
 	CacheControl     *string
@@ -21792,6 +21759,8 @@ type GetAuditRangeResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
@@ -21806,6 +21775,8 @@ type GetAuditRangeResponse struct {
 	Headers400 *GetAuditRangeResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetAuditRangeResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetAuditRangeResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *GetAuditRangeResponse404Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
@@ -21829,6 +21800,11 @@ func (r GetAuditRangeResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetAuditRangeResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAuditRangeResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -22491,6 +22467,14 @@ type PostChainBreakResponse404Headers struct {
 	Traceparent      *string
 }
 
+// PostChainBreakResponse409Headers the declared response headers of an HTTP 409 response for PostChainBreak
+type PostChainBreakResponse409Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // PostChainBreakResponse413Headers the declared response headers of an HTTP 413 response for PostChainBreak
 type PostChainBreakResponse413Headers struct {
 	CacheControl     *string
@@ -22538,6 +22522,8 @@ type PostChainBreakResponse struct {
 	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
@@ -22554,6 +22540,8 @@ type PostChainBreakResponse struct {
 	Headers403 *PostChainBreakResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *PostChainBreakResponse404Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *PostChainBreakResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PostChainBreakResponse413Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
@@ -22577,6 +22565,11 @@ func (r PostChainBreakResponse) GetJSON403() *Error {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r PostChainBreakResponse) GetJSON404() *Error {
 	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PostChainBreakResponse) GetJSON409() *Error {
+	return r.JSON409
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
@@ -22674,6 +22667,7 @@ type PostCommitUpgradeResponse403Headers struct {
 // PostCommitUpgradeResponse409Headers the declared response headers of an HTTP 409 response for PostCommitUpgrade
 type PostCommitUpgradeResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -23049,6 +23043,7 @@ type PostConfigApplyResponse403Headers struct {
 // PostConfigApplyResponse409Headers the declared response headers of an HTTP 409 response for PostConfigApply
 type PostConfigApplyResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -23056,6 +23051,14 @@ type PostConfigApplyResponse409Headers struct {
 
 // PostConfigApplyResponse413Headers the declared response headers of an HTTP 413 response for PostConfigApply
 type PostConfigApplyResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PostConfigApplyResponse428Headers the declared response headers of an HTTP 428 response for PostConfigApply
+type PostConfigApplyResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -23115,6 +23118,8 @@ type PostConfigApplyResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -23135,6 +23140,8 @@ type PostConfigApplyResponse struct {
 	Headers409 *PostConfigApplyResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PostConfigApplyResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PostConfigApplyResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PostConfigApplyResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -23173,6 +23180,11 @@ func (r PostConfigApplyResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PostConfigApplyResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PostConfigApplyResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -23471,8 +23483,25 @@ type PostConfigReloadResponse403Headers struct {
 	Traceparent      *string
 }
 
+// PostConfigReloadResponse409Headers the declared response headers of an HTTP 409 response for PostConfigReload
+type PostConfigReloadResponse409Headers struct {
+	CacheControl     *string
+	RetryAfter       *int
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // PostConfigReloadResponse413Headers the declared response headers of an HTTP 413 response for PostConfigReload
 type PostConfigReloadResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PostConfigReloadResponse428Headers the declared response headers of an HTTP 428 response for PostConfigReload
+type PostConfigReloadResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -23528,8 +23557,12 @@ type PostConfigReloadResponse struct {
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
 	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -23546,8 +23579,12 @@ type PostConfigReloadResponse struct {
 	Headers401 *PostConfigReloadResponse401Headers
 	// Headers403 the parsed response headers for an HTTP 403 response
 	Headers403 *PostConfigReloadResponse403Headers
+	// Headers409 the parsed response headers for an HTTP 409 response
+	Headers409 *PostConfigReloadResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PostConfigReloadResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PostConfigReloadResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PostConfigReloadResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -23578,9 +23615,19 @@ func (r PostConfigReloadResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PostConfigReloadResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PostConfigReloadResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PostConfigReloadResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -23687,6 +23734,7 @@ type PostConfigRollbackResponse404Headers struct {
 // PostConfigRollbackResponse409Headers the declared response headers of an HTTP 409 response for PostConfigRollback
 type PostConfigRollbackResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -23694,6 +23742,14 @@ type PostConfigRollbackResponse409Headers struct {
 
 // PostConfigRollbackResponse413Headers the declared response headers of an HTTP 413 response for PostConfigRollback
 type PostConfigRollbackResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PostConfigRollbackResponse428Headers the declared response headers of an HTTP 428 response for PostConfigRollback
+type PostConfigRollbackResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -23755,6 +23811,8 @@ type PostConfigRollbackResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -23777,6 +23835,8 @@ type PostConfigRollbackResponse struct {
 	Headers409 *PostConfigRollbackResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PostConfigRollbackResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PostConfigRollbackResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PostConfigRollbackResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -23820,6 +23880,11 @@ func (r PostConfigRollbackResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PostConfigRollbackResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PostConfigRollbackResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -24096,6 +24161,7 @@ type PutConfigSettingsResponse404Headers struct {
 // PutConfigSettingsResponse409Headers the declared response headers of an HTTP 409 response for PutConfigSettings
 type PutConfigSettingsResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -24103,6 +24169,14 @@ type PutConfigSettingsResponse409Headers struct {
 
 // PutConfigSettingsResponse413Headers the declared response headers of an HTTP 413 response for PutConfigSettings
 type PutConfigSettingsResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PutConfigSettingsResponse428Headers the declared response headers of an HTTP 428 response for PutConfigSettings
+type PutConfigSettingsResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -24164,6 +24238,8 @@ type PutConfigSettingsResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -24186,6 +24262,8 @@ type PutConfigSettingsResponse struct {
 	Headers409 *PutConfigSettingsResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PutConfigSettingsResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PutConfigSettingsResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PutConfigSettingsResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -24229,6 +24307,11 @@ func (r PutConfigSettingsResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PutConfigSettingsResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PutConfigSettingsResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -24292,6 +24375,7 @@ func (r PutConfigSettingsResponse) ContentType() string {
 // GetConfigTreeResponse200Headers the declared response headers of an HTTP 200 response for GetConfigTree
 type GetConfigTreeResponse200Headers struct {
 	CacheControl     *string
+	ETag             *string
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -24309,6 +24393,14 @@ type GetConfigTreeResponse400Headers struct {
 type GetConfigTreeResponse401Headers struct {
 	CacheControl     *string
 	WWWAuthenticate  *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// GetConfigTreeResponse403Headers the declared response headers of an HTTP 403 response for GetConfigTree
+type GetConfigTreeResponse403Headers struct {
+	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -24360,6 +24452,8 @@ type GetConfigTreeResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
@@ -24374,6 +24468,8 @@ type GetConfigTreeResponse struct {
 	Headers400 *GetConfigTreeResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetConfigTreeResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetConfigTreeResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *GetConfigTreeResponse404Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
@@ -24397,6 +24493,11 @@ func (r GetConfigTreeResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetConfigTreeResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetConfigTreeResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -25301,6 +25402,7 @@ type PostGroupsResponse403Headers struct {
 // PostGroupsResponse409Headers the declared response headers of an HTTP 409 response for PostGroups
 type PostGroupsResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -25308,6 +25410,14 @@ type PostGroupsResponse409Headers struct {
 
 // PostGroupsResponse413Headers the declared response headers of an HTTP 413 response for PostGroups
 type PostGroupsResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PostGroupsResponse428Headers the declared response headers of an HTTP 428 response for PostGroups
+type PostGroupsResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -25369,6 +25479,8 @@ type PostGroupsResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -25391,6 +25503,8 @@ type PostGroupsResponse struct {
 	Headers409 *PostGroupsResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PostGroupsResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PostGroupsResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PostGroupsResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -25434,6 +25548,11 @@ func (r PostGroupsResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PostGroupsResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PostGroupsResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -25540,6 +25659,7 @@ type DeleteGroupsNameResponse404Headers struct {
 // DeleteGroupsNameResponse409Headers the declared response headers of an HTTP 409 response for DeleteGroupsName
 type DeleteGroupsNameResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -25547,6 +25667,14 @@ type DeleteGroupsNameResponse409Headers struct {
 
 // DeleteGroupsNameResponse413Headers the declared response headers of an HTTP 413 response for DeleteGroupsName
 type DeleteGroupsNameResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// DeleteGroupsNameResponse428Headers the declared response headers of an HTTP 428 response for DeleteGroupsName
+type DeleteGroupsNameResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -25606,6 +25734,8 @@ type DeleteGroupsNameResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -25628,6 +25758,8 @@ type DeleteGroupsNameResponse struct {
 	Headers409 *DeleteGroupsNameResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *DeleteGroupsNameResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *DeleteGroupsNameResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *DeleteGroupsNameResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -25666,6 +25798,11 @@ func (r DeleteGroupsNameResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r DeleteGroupsNameResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r DeleteGroupsNameResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -25976,6 +26113,7 @@ type PatchGroupsNameResponse404Headers struct {
 // PatchGroupsNameResponse409Headers the declared response headers of an HTTP 409 response for PatchGroupsName
 type PatchGroupsNameResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -25983,6 +26121,14 @@ type PatchGroupsNameResponse409Headers struct {
 
 // PatchGroupsNameResponse413Headers the declared response headers of an HTTP 413 response for PatchGroupsName
 type PatchGroupsNameResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PatchGroupsNameResponse428Headers the declared response headers of an HTTP 428 response for PatchGroupsName
+type PatchGroupsNameResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -26044,6 +26190,8 @@ type PatchGroupsNameResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -26066,6 +26214,8 @@ type PatchGroupsNameResponse struct {
 	Headers409 *PatchGroupsNameResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PatchGroupsNameResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PatchGroupsNameResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PatchGroupsNameResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -26109,6 +26259,11 @@ func (r PatchGroupsNameResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PatchGroupsNameResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PatchGroupsNameResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -26215,6 +26370,7 @@ type PutGroupsNameResponse404Headers struct {
 // PutGroupsNameResponse409Headers the declared response headers of an HTTP 409 response for PutGroupsName
 type PutGroupsNameResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -26222,6 +26378,14 @@ type PutGroupsNameResponse409Headers struct {
 
 // PutGroupsNameResponse413Headers the declared response headers of an HTTP 413 response for PutGroupsName
 type PutGroupsNameResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PutGroupsNameResponse428Headers the declared response headers of an HTTP 428 response for PutGroupsName
+type PutGroupsNameResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -26283,6 +26447,8 @@ type PutGroupsNameResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -26305,6 +26471,8 @@ type PutGroupsNameResponse struct {
 	Headers409 *PutGroupsNameResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PutGroupsNameResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PutGroupsNameResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PutGroupsNameResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -26348,6 +26516,11 @@ func (r PutGroupsNameResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PutGroupsNameResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PutGroupsNameResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -26862,6 +27035,7 @@ type PostHooksResponse403Headers struct {
 // PostHooksResponse409Headers the declared response headers of an HTTP 409 response for PostHooks
 type PostHooksResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -26869,6 +27043,14 @@ type PostHooksResponse409Headers struct {
 
 // PostHooksResponse413Headers the declared response headers of an HTTP 413 response for PostHooks
 type PostHooksResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PostHooksResponse428Headers the declared response headers of an HTTP 428 response for PostHooks
+type PostHooksResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -26930,6 +27112,8 @@ type PostHooksResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -26952,6 +27136,8 @@ type PostHooksResponse struct {
 	Headers409 *PostHooksResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PostHooksResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PostHooksResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PostHooksResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -26995,6 +27181,11 @@ func (r PostHooksResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PostHooksResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PostHooksResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -27101,6 +27292,7 @@ type DeleteHooksNameResponse404Headers struct {
 // DeleteHooksNameResponse409Headers the declared response headers of an HTTP 409 response for DeleteHooksName
 type DeleteHooksNameResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -27108,6 +27300,14 @@ type DeleteHooksNameResponse409Headers struct {
 
 // DeleteHooksNameResponse413Headers the declared response headers of an HTTP 413 response for DeleteHooksName
 type DeleteHooksNameResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// DeleteHooksNameResponse428Headers the declared response headers of an HTTP 428 response for DeleteHooksName
+type DeleteHooksNameResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -27167,6 +27367,8 @@ type DeleteHooksNameResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -27189,6 +27391,8 @@ type DeleteHooksNameResponse struct {
 	Headers409 *DeleteHooksNameResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *DeleteHooksNameResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *DeleteHooksNameResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *DeleteHooksNameResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -27227,6 +27431,11 @@ func (r DeleteHooksNameResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r DeleteHooksNameResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r DeleteHooksNameResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -27537,6 +27746,7 @@ type PutHooksNameResponse404Headers struct {
 // PutHooksNameResponse409Headers the declared response headers of an HTTP 409 response for PutHooksName
 type PutHooksNameResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -27544,6 +27754,14 @@ type PutHooksNameResponse409Headers struct {
 
 // PutHooksNameResponse413Headers the declared response headers of an HTTP 413 response for PutHooksName
 type PutHooksNameResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PutHooksNameResponse428Headers the declared response headers of an HTTP 428 response for PutHooksName
+type PutHooksNameResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -27605,6 +27823,8 @@ type PutHooksNameResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -27627,6 +27847,8 @@ type PutHooksNameResponse struct {
 	Headers409 *PutHooksNameResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PutHooksNameResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PutHooksNameResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PutHooksNameResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -27670,6 +27892,11 @@ func (r PutHooksNameResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PutHooksNameResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PutHooksNameResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -27733,6 +27960,7 @@ func (r PutHooksNameResponse) ContentType() string {
 // DeleteHooksNameAttachmentsTargetResponse200Headers the declared response headers of an HTTP 200 response for DeleteHooksNameAttachmentsTarget
 type DeleteHooksNameAttachmentsTargetResponse200Headers struct {
 	CacheControl     *string
+	ETag             *string
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -27775,6 +28003,7 @@ type DeleteHooksNameAttachmentsTargetResponse404Headers struct {
 // DeleteHooksNameAttachmentsTargetResponse409Headers the declared response headers of an HTTP 409 response for DeleteHooksNameAttachmentsTarget
 type DeleteHooksNameAttachmentsTargetResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -27782,6 +28011,14 @@ type DeleteHooksNameAttachmentsTargetResponse409Headers struct {
 
 // DeleteHooksNameAttachmentsTargetResponse413Headers the declared response headers of an HTTP 413 response for DeleteHooksNameAttachmentsTarget
 type DeleteHooksNameAttachmentsTargetResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// DeleteHooksNameAttachmentsTargetResponse428Headers the declared response headers of an HTTP 428 response for DeleteHooksNameAttachmentsTarget
+type DeleteHooksNameAttachmentsTargetResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -27835,6 +28072,8 @@ type DeleteHooksNameAttachmentsTargetResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -27855,6 +28094,8 @@ type DeleteHooksNameAttachmentsTargetResponse struct {
 	Headers409 *DeleteHooksNameAttachmentsTargetResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *DeleteHooksNameAttachmentsTargetResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *DeleteHooksNameAttachmentsTargetResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *DeleteHooksNameAttachmentsTargetResponse429Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -27896,6 +28137,11 @@ func (r DeleteHooksNameAttachmentsTargetResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r DeleteHooksNameAttachmentsTargetResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r DeleteHooksNameAttachmentsTargetResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -27954,6 +28200,7 @@ func (r DeleteHooksNameAttachmentsTargetResponse) ContentType() string {
 // PutHooksNameAttachmentsTargetResponse200Headers the declared response headers of an HTTP 200 response for PutHooksNameAttachmentsTarget
 type PutHooksNameAttachmentsTargetResponse200Headers struct {
 	CacheControl     *string
+	ETag             *string
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -27996,6 +28243,7 @@ type PutHooksNameAttachmentsTargetResponse404Headers struct {
 // PutHooksNameAttachmentsTargetResponse409Headers the declared response headers of an HTTP 409 response for PutHooksNameAttachmentsTarget
 type PutHooksNameAttachmentsTargetResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -28003,6 +28251,14 @@ type PutHooksNameAttachmentsTargetResponse409Headers struct {
 
 // PutHooksNameAttachmentsTargetResponse413Headers the declared response headers of an HTTP 413 response for PutHooksNameAttachmentsTarget
 type PutHooksNameAttachmentsTargetResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PutHooksNameAttachmentsTargetResponse428Headers the declared response headers of an HTTP 428 response for PutHooksNameAttachmentsTarget
+type PutHooksNameAttachmentsTargetResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -28056,6 +28312,8 @@ type PutHooksNameAttachmentsTargetResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -28076,6 +28334,8 @@ type PutHooksNameAttachmentsTargetResponse struct {
 	Headers409 *PutHooksNameAttachmentsTargetResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PutHooksNameAttachmentsTargetResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PutHooksNameAttachmentsTargetResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PutHooksNameAttachmentsTargetResponse429Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -28117,6 +28377,11 @@ func (r PutHooksNameAttachmentsTargetResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PutHooksNameAttachmentsTargetResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PutHooksNameAttachmentsTargetResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -28624,6 +28889,7 @@ type PatchHooksNameSettingsResponse404Headers struct {
 // PatchHooksNameSettingsResponse409Headers the declared response headers of an HTTP 409 response for PatchHooksNameSettings
 type PatchHooksNameSettingsResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -28631,6 +28897,14 @@ type PatchHooksNameSettingsResponse409Headers struct {
 
 // PatchHooksNameSettingsResponse413Headers the declared response headers of an HTTP 413 response for PatchHooksNameSettings
 type PatchHooksNameSettingsResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PatchHooksNameSettingsResponse428Headers the declared response headers of an HTTP 428 response for PatchHooksNameSettings
+type PatchHooksNameSettingsResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -28692,6 +28966,8 @@ type PatchHooksNameSettingsResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -28714,6 +28990,8 @@ type PatchHooksNameSettingsResponse struct {
 	Headers409 *PatchHooksNameSettingsResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PatchHooksNameSettingsResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PatchHooksNameSettingsResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PatchHooksNameSettingsResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -28757,6 +29035,11 @@ func (r PatchHooksNameSettingsResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PatchHooksNameSettingsResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PatchHooksNameSettingsResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -29412,6 +29695,7 @@ type PostKeysResponse403Headers struct {
 // PostKeysResponse409Headers the declared response headers of an HTTP 409 response for PostKeys
 type PostKeysResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -29654,6 +29938,14 @@ type DeleteKeysIdResponse413Headers struct {
 	Traceparent      *string
 }
 
+// DeleteKeysIdResponse428Headers the declared response headers of an HTTP 428 response for DeleteKeysId
+type DeleteKeysIdResponse428Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // DeleteKeysIdResponse429Headers the declared response headers of an HTTP 429 response for DeleteKeysId
 type DeleteKeysIdResponse429Headers struct {
 	CacheControl     *string
@@ -29707,6 +29999,8 @@ type DeleteKeysIdResponse struct {
 	JSON409 *DeleteKeysId409JSONResponseBody
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -29729,6 +30023,8 @@ type DeleteKeysIdResponse struct {
 	Headers409 *DeleteKeysIdResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *DeleteKeysIdResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *DeleteKeysIdResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *DeleteKeysIdResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -29767,6 +30063,11 @@ func (r DeleteKeysIdResponse) GetJSON409() *DeleteKeysId409JSONResponseBody {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r DeleteKeysIdResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r DeleteKeysIdResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -30034,6 +30335,7 @@ func (r GetKeysIdResponse) ContentType() string {
 // PatchKeysIdResponse200Headers the declared response headers of an HTTP 200 response for PatchKeysId
 type PatchKeysIdResponse200Headers struct {
 	CacheControl     *string
+	ETag             *string
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -30083,6 +30385,14 @@ type PatchKeysIdResponse409Headers struct {
 
 // PatchKeysIdResponse413Headers the declared response headers of an HTTP 413 response for PatchKeysId
 type PatchKeysIdResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// PatchKeysIdResponse428Headers the declared response headers of an HTTP 428 response for PatchKeysId
+type PatchKeysIdResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -30144,6 +30454,8 @@ type PatchKeysIdResponse struct {
 	JSON409 *PatchKeysId409JSONResponseBody
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -30166,6 +30478,8 @@ type PatchKeysIdResponse struct {
 	Headers409 *PatchKeysIdResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PatchKeysIdResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PatchKeysIdResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PatchKeysIdResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -30209,6 +30523,11 @@ func (r PatchKeysIdResponse) GetJSON409() *PatchKeysId409JSONResponseBody {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PatchKeysIdResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PatchKeysIdResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -30552,6 +30871,7 @@ type PostKeysIdRotateResponse404Headers struct {
 // PostKeysIdRotateResponse409Headers the declared response headers of an HTTP 409 response for PostKeysIdRotate
 type PostKeysIdRotateResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -30990,6 +31310,14 @@ type GetKindsResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetKindsResponse403Headers the declared response headers of an HTTP 403 response for GetKinds
+type GetKindsResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetKindsResponse413Headers the declared response headers of an HTTP 413 response for GetKinds
 type GetKindsResponse413Headers struct {
 	CacheControl     *string
@@ -31028,6 +31356,8 @@ type GetKindsResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -31040,6 +31370,8 @@ type GetKindsResponse struct {
 	Headers400 *GetKindsResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetKindsResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetKindsResponse403Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *GetKindsResponse413Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -31061,6 +31393,11 @@ func (r GetKindsResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetKindsResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetKindsResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
@@ -31141,6 +31478,14 @@ type GetKindsKindInstancesResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetKindsKindInstancesResponse403Headers the declared response headers of an HTTP 403 response for GetKindsKindInstances
+type GetKindsKindInstancesResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetKindsKindInstancesResponse404Headers the declared response headers of an HTTP 404 response for GetKindsKindInstances
 type GetKindsKindInstancesResponse404Headers struct {
 	CacheControl     *string
@@ -31187,6 +31532,8 @@ type GetKindsKindInstancesResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
@@ -31201,6 +31548,8 @@ type GetKindsKindInstancesResponse struct {
 	Headers400 *GetKindsKindInstancesResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetKindsKindInstancesResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetKindsKindInstancesResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *GetKindsKindInstancesResponse404Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
@@ -31224,6 +31573,11 @@ func (r GetKindsKindInstancesResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetKindsKindInstancesResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetKindsKindInstancesResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -31309,6 +31663,14 @@ type GetKindsKindInstancesIdResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetKindsKindInstancesIdResponse403Headers the declared response headers of an HTTP 403 response for GetKindsKindInstancesId
+type GetKindsKindInstancesIdResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetKindsKindInstancesIdResponse404Headers the declared response headers of an HTTP 404 response for GetKindsKindInstancesId
 type GetKindsKindInstancesIdResponse404Headers struct {
 	CacheControl     *string
@@ -31355,6 +31717,8 @@ type GetKindsKindInstancesIdResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
@@ -31369,6 +31733,8 @@ type GetKindsKindInstancesIdResponse struct {
 	Headers400 *GetKindsKindInstancesIdResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetKindsKindInstancesIdResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetKindsKindInstancesIdResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *GetKindsKindInstancesIdResponse404Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
@@ -31392,6 +31758,11 @@ func (r GetKindsKindInstancesIdResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetKindsKindInstancesIdResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetKindsKindInstancesIdResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -31477,6 +31848,14 @@ type GetKindsKindInstancesIdViewsViewResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetKindsKindInstancesIdViewsViewResponse403Headers the declared response headers of an HTTP 403 response for GetKindsKindInstancesIdViewsView
+type GetKindsKindInstancesIdViewsViewResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetKindsKindInstancesIdViewsViewResponse404Headers the declared response headers of an HTTP 404 response for GetKindsKindInstancesIdViewsView
 type GetKindsKindInstancesIdViewsViewResponse404Headers struct {
 	CacheControl     *string
@@ -31531,6 +31910,8 @@ type GetKindsKindInstancesIdViewsViewResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON410 the response for an HTTP 410 `application/json` response
@@ -31547,6 +31928,8 @@ type GetKindsKindInstancesIdViewsViewResponse struct {
 	Headers400 *GetKindsKindInstancesIdViewsViewResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetKindsKindInstancesIdViewsViewResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetKindsKindInstancesIdViewsViewResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *GetKindsKindInstancesIdViewsViewResponse404Headers
 	// Headers410 the parsed response headers for an HTTP 410 response
@@ -31572,6 +31955,11 @@ func (r GetKindsKindInstancesIdViewsViewResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetKindsKindInstancesIdViewsViewResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetKindsKindInstancesIdViewsViewResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -31682,6 +32070,7 @@ type PostLedgerAmendRateHistoryResponse404Headers struct {
 // PostLedgerAmendRateHistoryResponse409Headers the declared response headers of an HTTP 409 response for PostLedgerAmendRateHistory
 type PostLedgerAmendRateHistoryResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -31875,6 +32264,14 @@ type GetLedgerCheckpointsResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetLedgerCheckpointsResponse403Headers the declared response headers of an HTTP 403 response for GetLedgerCheckpoints
+type GetLedgerCheckpointsResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetLedgerCheckpointsResponse413Headers the declared response headers of an HTTP 413 response for GetLedgerCheckpoints
 type GetLedgerCheckpointsResponse413Headers struct {
 	CacheControl     *string
@@ -31911,6 +32308,8 @@ type GetLedgerCheckpointsResponse struct {
 	JSON200 *LedgerCheckpoints
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -31921,6 +32320,8 @@ type GetLedgerCheckpointsResponse struct {
 	Headers200 *GetLedgerCheckpointsResponse200Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetLedgerCheckpointsResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetLedgerCheckpointsResponse403Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *GetLedgerCheckpointsResponse413Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -31937,6 +32338,11 @@ func (r GetLedgerCheckpointsResponse) GetJSON200() *LedgerCheckpoints {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetLedgerCheckpointsResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetLedgerCheckpointsResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
@@ -32009,6 +32415,14 @@ type GetLedgerMigrationResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetLedgerMigrationResponse403Headers the declared response headers of an HTTP 403 response for GetLedgerMigration
+type GetLedgerMigrationResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetLedgerMigrationResponse413Headers the declared response headers of an HTTP 413 response for GetLedgerMigration
 type GetLedgerMigrationResponse413Headers struct {
 	CacheControl     *string
@@ -32045,6 +32459,8 @@ type GetLedgerMigrationResponse struct {
 	JSON200 *LedgerMigration
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -32055,6 +32471,8 @@ type GetLedgerMigrationResponse struct {
 	Headers200 *GetLedgerMigrationResponse200Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetLedgerMigrationResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetLedgerMigrationResponse403Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *GetLedgerMigrationResponse413Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -32071,6 +32489,11 @@ func (r GetLedgerMigrationResponse) GetJSON200() *LedgerMigration {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetLedgerMigrationResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetLedgerMigrationResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
@@ -32151,6 +32574,14 @@ type GetLedgerRateHistoryResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetLedgerRateHistoryResponse403Headers the declared response headers of an HTTP 403 response for GetLedgerRateHistory
+type GetLedgerRateHistoryResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetLedgerRateHistoryResponse413Headers the declared response headers of an HTTP 413 response for GetLedgerRateHistory
 type GetLedgerRateHistoryResponse413Headers struct {
 	CacheControl     *string
@@ -32189,6 +32620,8 @@ type GetLedgerRateHistoryResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -32201,6 +32634,8 @@ type GetLedgerRateHistoryResponse struct {
 	Headers400 *GetLedgerRateHistoryResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetLedgerRateHistoryResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetLedgerRateHistoryResponse403Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *GetLedgerRateHistoryResponse413Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -32222,6 +32657,11 @@ func (r GetLedgerRateHistoryResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetLedgerRateHistoryResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetLedgerRateHistoryResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
@@ -32294,6 +32734,14 @@ type GetLedgerReconciliationResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetLedgerReconciliationResponse403Headers the declared response headers of an HTTP 403 response for GetLedgerReconciliation
+type GetLedgerReconciliationResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetLedgerReconciliationResponse413Headers the declared response headers of an HTTP 413 response for GetLedgerReconciliation
 type GetLedgerReconciliationResponse413Headers struct {
 	CacheControl     *string
@@ -32330,6 +32778,8 @@ type GetLedgerReconciliationResponse struct {
 	JSON200 *LedgerReconciliation
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -32340,6 +32790,8 @@ type GetLedgerReconciliationResponse struct {
 	Headers200 *GetLedgerReconciliationResponse200Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetLedgerReconciliationResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetLedgerReconciliationResponse403Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *GetLedgerReconciliationResponse413Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -32356,6 +32808,11 @@ func (r GetLedgerReconciliationResponse) GetJSON200() *LedgerReconciliation {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetLedgerReconciliationResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetLedgerReconciliationResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
@@ -32428,6 +32885,14 @@ type GetLedgerTotalsResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetLedgerTotalsResponse403Headers the declared response headers of an HTTP 403 response for GetLedgerTotals
+type GetLedgerTotalsResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetLedgerTotalsResponse413Headers the declared response headers of an HTTP 413 response for GetLedgerTotals
 type GetLedgerTotalsResponse413Headers struct {
 	CacheControl     *string
@@ -32464,6 +32929,8 @@ type GetLedgerTotalsResponse struct {
 	JSON200 *LedgerTotals
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -32474,6 +32941,8 @@ type GetLedgerTotalsResponse struct {
 	Headers200 *GetLedgerTotalsResponse200Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetLedgerTotalsResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetLedgerTotalsResponse403Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *GetLedgerTotalsResponse413Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -32490,6 +32959,11 @@ func (r GetLedgerTotalsResponse) GetJSON200() *LedgerTotals {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetLedgerTotalsResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetLedgerTotalsResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
@@ -32938,6 +33412,7 @@ type DeleteOverlaySectionResponse403Headers struct {
 // DeleteOverlaySectionResponse409Headers the declared response headers of an HTTP 409 response for DeleteOverlaySection
 type DeleteOverlaySectionResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -32945,6 +33420,14 @@ type DeleteOverlaySectionResponse409Headers struct {
 
 // DeleteOverlaySectionResponse413Headers the declared response headers of an HTTP 413 response for DeleteOverlaySection
 type DeleteOverlaySectionResponse413Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
+// DeleteOverlaySectionResponse428Headers the declared response headers of an HTTP 428 response for DeleteOverlaySection
+type DeleteOverlaySectionResponse428Headers struct {
 	CacheControl     *string
 	XClientRequestId *string
 	XRequestId       *string
@@ -33004,6 +33487,8 @@ type DeleteOverlaySectionResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -33024,6 +33509,8 @@ type DeleteOverlaySectionResponse struct {
 	Headers409 *DeleteOverlaySectionResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *DeleteOverlaySectionResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *DeleteOverlaySectionResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *DeleteOverlaySectionResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -33062,6 +33549,11 @@ func (r DeleteOverlaySectionResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r DeleteOverlaySectionResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r DeleteOverlaySectionResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -33167,6 +33659,7 @@ type PostPlaneRecordWriteResponse404Headers struct {
 // PostPlaneRecordWriteResponse409Headers the declared response headers of an HTTP 409 response for PostPlaneRecordWrite
 type PostPlaneRecordWriteResponse409Headers struct {
 	CacheControl     *string
+	RetryAfter       *int
 	XClientRequestId *string
 	XRequestId       *string
 	Traceparent      *string
@@ -35087,6 +35580,14 @@ type GetRecordsResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetRecordsResponse403Headers the declared response headers of an HTTP 403 response for GetRecords
+type GetRecordsResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetRecordsResponse404Headers the declared response headers of an HTTP 404 response for GetRecords
 type GetRecordsResponse404Headers struct {
 	CacheControl     *string
@@ -35141,6 +35642,8 @@ type GetRecordsResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON410 the response for an HTTP 410 `application/json` response
@@ -35157,6 +35660,8 @@ type GetRecordsResponse struct {
 	Headers400 *GetRecordsResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetRecordsResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetRecordsResponse403Headers
 	// Headers404 the parsed response headers for an HTTP 404 response
 	Headers404 *GetRecordsResponse404Headers
 	// Headers410 the parsed response headers for an HTTP 410 response
@@ -35182,6 +35687,11 @@ func (r GetRecordsResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetRecordsResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetRecordsResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
@@ -35492,6 +36002,14 @@ type PostRestartResponse413Headers struct {
 	Traceparent      *string
 }
 
+// PostRestartResponse428Headers the declared response headers of an HTTP 428 response for PostRestart
+type PostRestartResponse428Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // PostRestartResponse429Headers the declared response headers of an HTTP 429 response for PostRestart
 type PostRestartResponse429Headers struct {
 	CacheControl     *string
@@ -35545,6 +36063,8 @@ type PostRestartResponse struct {
 	JSON409 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
+	// JSON428 the response for an HTTP 428 `application/json` response
+	JSON428 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
 	JSON429 *Error
 	// JSON500 the response for an HTTP 500 `application/json` response
@@ -35565,6 +36085,8 @@ type PostRestartResponse struct {
 	Headers409 *PostRestartResponse409Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *PostRestartResponse413Headers
+	// Headers428 the parsed response headers for an HTTP 428 response
+	Headers428 *PostRestartResponse428Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *PostRestartResponse429Headers
 	// Headers500 the parsed response headers for an HTTP 500 response
@@ -35603,6 +36125,11 @@ func (r PostRestartResponse) GetJSON409() *Error {
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
 func (r PostRestartResponse) GetJSON413() *Error {
 	return r.JSON413
+}
+
+// GetJSON428 returns the response for an HTTP 428 `application/json` response
+func (r PostRestartResponse) GetJSON428() *Error {
+	return r.JSON428
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
@@ -35688,6 +36215,14 @@ type GetTrustResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetTrustResponse403Headers the declared response headers of an HTTP 403 response for GetTrust
+type GetTrustResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetTrustResponse413Headers the declared response headers of an HTTP 413 response for GetTrust
 type GetTrustResponse413Headers struct {
 	CacheControl     *string
@@ -35726,6 +36261,8 @@ type GetTrustResponse struct {
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -35738,6 +36275,8 @@ type GetTrustResponse struct {
 	Headers400 *GetTrustResponse400Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetTrustResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetTrustResponse403Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *GetTrustResponse413Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -35759,6 +36298,11 @@ func (r GetTrustResponse) GetJSON400() *Error {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetTrustResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetTrustResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
@@ -35862,6 +36406,7 @@ type PostTrustApproveResponse404Headers struct {
 // PostTrustApproveResponse409Headers the declared response headers of an HTTP 409 response for PostTrustApprove
 type PostTrustApproveResponse409Headers struct {
 	CacheControl       *string
+	RetryAfter         *int
 	XClientRequestId   *string
 	XRequestId         *string
 	Traceparent        *string
@@ -36106,6 +36651,7 @@ type PostTrustRevokeResponse404Headers struct {
 // PostTrustRevokeResponse409Headers the declared response headers of an HTTP 409 response for PostTrustRevoke
 type PostTrustRevokeResponse409Headers struct {
 	CacheControl       *string
+	RetryAfter         *int
 	XClientRequestId   *string
 	XRequestId         *string
 	Traceparent        *string
@@ -36522,6 +37068,14 @@ type GetVerifyResponse401Headers struct {
 	Traceparent      *string
 }
 
+// GetVerifyResponse403Headers the declared response headers of an HTTP 403 response for GetVerify
+type GetVerifyResponse403Headers struct {
+	CacheControl     *string
+	XClientRequestId *string
+	XRequestId       *string
+	Traceparent      *string
+}
+
 // GetVerifyResponse413Headers the declared response headers of an HTTP 413 response for GetVerify
 type GetVerifyResponse413Headers struct {
 	CacheControl     *string
@@ -36558,6 +37112,8 @@ type GetVerifyResponse struct {
 	JSON200 *VerifyView
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
 	// JSON413 the response for an HTTP 413 `application/json` response
 	JSON413 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -36568,6 +37124,8 @@ type GetVerifyResponse struct {
 	Headers200 *GetVerifyResponse200Headers
 	// Headers401 the parsed response headers for an HTTP 401 response
 	Headers401 *GetVerifyResponse401Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *GetVerifyResponse403Headers
 	// Headers413 the parsed response headers for an HTTP 413 response
 	Headers413 *GetVerifyResponse413Headers
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -36584,6 +37142,11 @@ func (r GetVerifyResponse) GetJSON200() *VerifyView {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r GetVerifyResponse) GetJSON401() *Error {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetVerifyResponse) GetJSON403() *Error {
+	return r.JSON403
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
@@ -36821,6 +37384,7 @@ type PostTermNameApproveResponse404Headers struct {
 // PostTermNameApproveResponse409Headers the declared response headers of an HTTP 409 response for PostTermNameApprove
 type PostTermNameApproveResponse409Headers struct {
 	CacheControl       *string
+	RetryAfter         *int
 	XClientRequestId   *string
 	XRequestId         *string
 	Traceparent        *string
@@ -37671,7 +38235,7 @@ func (c *ClientWithResponses) PostAuthCacheFlushWithResponse(ctx context.Context
 
 // PostChainBreakWithResponse Deliberately break the journal chain (disaster recovery)
 //
-// Admitted through the same gates as every other new verb, then handed to the store. The request body is not read. With `Idempotency-Key`, a retry is answered the first answer and breaks the chain no second time.
+// Admitted through the same gates as every other new verb. This engine's audit chain is append-only and it refuses the break: every admitted request is answered 409 `conflict` (reason `state_conflict`) and nothing changes. The request body is not read and `Idempotency-Key` is not consulted.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -38109,7 +38673,7 @@ func (c *ClientWithResponses) PutGroupsNameWithResponse(ctx context.Context, nam
 	return parsePutGroupsNameResponse(rsp, cancel)
 }
 
-// GetGroupsNameUsageWithResponse The group's derived current-window usage per (window, member set) enforcement bucket vs its caps: the self-service dashboard read (spend derives from the token ledger x the CURRENT rate card at read time)
+// GetGroupsNameUsageWithResponse The group's derived current-window usage per (window, member set) enforcement bucket vs its caps: the self-service dashboard read (spend derives from the ledger's counts, each priced at read time at the rate card in force when it was earned)
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -39226,7 +39790,7 @@ func (c *ClientWithResponses) GetWhoamiWithResponse(ctx context.Context, reqEdit
 
 // PostTermNameApproveWithBodyWithResponse Approve the item a plane sighted at one of its members, at the reviewed fingerprint
 //
-// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies every answer: `applied`, `not_applied` or `unknown`.
+// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies the effect of the decision: `applied`, `not_applied` or `unknown`. A 401, 403, 413 or 429 is refused before any decision and carries no such header; on any other answer without it, treat the effect as `unknown`.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -39244,7 +39808,7 @@ func (c *ClientWithResponses) PostTermNameApproveWithBodyWithResponse(ctx contex
 
 // PostTermNameApproveWithResponse Approve the item a plane sighted at one of its members, at the reviewed fingerprint
 //
-// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies every answer: `applied`, `not_applied` or `unknown`.
+// Addressed by the root config term a running plane declares (`{term}`) and the member's name. The plane's own sighting of the member records the item it offers and reports its fingerprint, and approves nothing; this approves that item's trust key `<instance>/<name>/<item>` at that fingerprint, the same decision `POST /trust/approve` makes. The fingerprint must equal the item's current sighting: an item that changed since it was reviewed is 409 `reviewed_digest_stale`, and nothing changes. A member with no sighted item under the term is 404 `unknown_resource`; a name that names more than one sighted item key (two instances of the plane, or two items) is 409 `state_conflict` (approve the key through `POST /trust/approve`). The decision is kept durably before the answer; every attempt is audited once, as `trust_approve` naming the key when the trust book decided, else as `member_approve`. `Idempotency-Key` makes the request replayable as on `POST /trust/approve`, the key binding the member the path names with the body: the same key and body for another member is 409 `idempotency_mismatch`. `x-busbar-trust-effect` classifies the effect of the decision: `applied`, `not_applied` or `unknown`. A 401, 403, 413 or 429 is refused before any decision and carries no such header; on any other answer without it, treat the effect as `unknown`.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -39720,6 +40284,13 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -39885,6 +40456,12 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -39931,6 +40508,33 @@ func parsePutAdminAuthResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PutAdminAuthResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PutAdminAuthResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -40436,6 +41040,13 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -40527,6 +41138,33 @@ func parseGetAuditHeadResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetAuditHeadResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 404:
 		var headers GetAuditHeadResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -40701,6 +41339,13 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -40819,6 +41464,33 @@ func parseGetAuditKeysResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetAuditKeysResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 404:
 		var headers GetAuditKeysResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -40993,6 +41665,13 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -41111,6 +41790,33 @@ func parseGetAuditRangeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetAuditRangeResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 404:
 		var headers GetAuditRangeResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -42326,6 +43032,13 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 		}
 		response.JSON404 = &dest
 
+	case isJSON && status.code == 409:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -42477,6 +43190,33 @@ func parsePostChainBreakResponse(rsp *http.Response, abort context.CancelFunc) (
 			}
 		}
 		response.Headers404 = &headers
+	case status.code == 409:
+		var headers PostChainBreakResponse409Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers409 = &headers
 	case status.code == 413:
 		var headers PostChainBreakResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -42828,6 +43568,12 @@ func parsePostCommitUpgradeResponse(rsp *http.Response, abort context.CancelFunc
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
 				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
 			}
 		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
@@ -43354,6 +44100,13 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -43519,6 +44272,12 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -43565,6 +44324,33 @@ func parsePostConfigApplyResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PostConfigApplyResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PostConfigApplyResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -44118,12 +44904,26 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 		}
 		response.JSON403 = &dest
 
+	case isJSON && status.code == 409:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON413 = &dest
+
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
 
 	case isJSON && status.code == 429:
 		var dest Error
@@ -44282,6 +45082,39 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers403 = &headers
+	case status.code == 409:
+		var headers PostConfigReloadResponse409Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers409 = &headers
 	case status.code == 413:
 		var headers PostConfigReloadResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -44309,6 +45142,33 @@ func parsePostConfigReloadResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PostConfigReloadResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PostConfigReloadResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -44517,6 +45377,13 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -44709,6 +45576,12 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -44755,6 +45628,33 @@ func parsePostConfigRollbackResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PostConfigRollbackResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PostConfigRollbackResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -45267,6 +46167,13 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -45459,6 +46366,12 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -45505,6 +46418,33 @@ func parsePutConfigSettingsResponse(rsp *http.Response, abort context.CancelFunc
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PutConfigSettingsResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PutConfigSettingsResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -45685,6 +46625,13 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -45722,6 +46669,12 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
 				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.ETag = &value
 			}
 		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
@@ -45803,6 +46756,33 @@ func parseGetConfigTreeResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetConfigTreeResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 404:
 		var headers GetConfigTreeResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -47447,6 +48427,13 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -47645,6 +48632,12 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -47691,6 +48684,33 @@ func parsePostGroupsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PostGroupsResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PostGroupsResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -47895,6 +48915,13 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -48087,6 +49114,12 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -48133,6 +49166,33 @@ func parseDeleteGroupsNameResponse(rsp *http.Response, abort context.CancelFunc)
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers DeleteGroupsNameResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers DeleteGroupsNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -48713,6 +49773,13 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -48905,6 +49972,12 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -48951,6 +50024,33 @@ func parsePatchGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PatchGroupsNameResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PatchGroupsNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -49159,6 +50259,13 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -49351,6 +50458,12 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -49397,6 +50510,33 @@ func parsePutGroupsNameResponse(rsp *http.Response, abort context.CancelFunc) (r
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PutGroupsNameResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PutGroupsNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -50343,6 +51483,13 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -50541,6 +51688,12 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -50587,6 +51740,33 @@ func parsePostHooksResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PostHooksResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PostHooksResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -50791,6 +51971,13 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -50983,6 +52170,12 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -51029,6 +52222,33 @@ func parseDeleteHooksNameResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers DeleteHooksNameResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers DeleteHooksNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -51609,6 +52829,13 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -51801,6 +53028,12 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -51847,6 +53080,33 @@ func parsePutHooksNameResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PutHooksNameResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PutHooksNameResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -52055,6 +53315,13 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -52085,6 +53352,12 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
 				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.ETag = &value
 			}
 		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
@@ -52234,6 +53507,12 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -52280,6 +53559,33 @@ func parseDeleteHooksNameAttachmentsTargetResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers DeleteHooksNameAttachmentsTargetResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers DeleteHooksNameAttachmentsTargetResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -52461,6 +53767,13 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -52491,6 +53804,12 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
 				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.ETag = &value
 			}
 		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
@@ -52640,6 +53959,12 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -52686,6 +54011,33 @@ func parsePutHooksNameAttachmentsTargetResponse(rsp *http.Response, abort contex
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PutHooksNameAttachmentsTargetResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PutHooksNameAttachmentsTargetResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -53599,6 +54951,13 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -53791,6 +55150,12 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -53837,6 +55202,33 @@ func parsePatchHooksNameSettingsResponse(rsp *http.Response, abort context.Cance
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PatchHooksNameSettingsResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PatchHooksNameSettingsResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -55193,6 +56585,12 @@ func parsePostKeysResponse(rsp *http.Response, abort context.CancelFunc) (result
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -55443,6 +56841,13 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -55675,6 +57080,33 @@ func parseDeleteKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (re
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers DeleteKeysIdResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers DeleteKeysIdResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -56255,6 +57687,13 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -56292,6 +57731,12 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
 				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.ETag = &value
 			}
 		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
@@ -56487,6 +57932,33 @@ func parsePatchKeysIdResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PatchKeysIdResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PatchKeysIdResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -57321,6 +58793,12 @@ func parsePostKeysIdRotateResponse(rsp *http.Response, abort context.CancelFunc)
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -57947,6 +59425,13 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -58058,6 +59543,33 @@ func parseGetKindsResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetKindsResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 413:
 		var headers GetKindsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -58205,6 +59717,13 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -58323,6 +59842,33 @@ func parseGetKindsKindInstancesResponse(rsp *http.Response, abort context.Cancel
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetKindsKindInstancesResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 404:
 		var headers GetKindsKindInstancesResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -58497,6 +60043,13 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -58615,6 +60168,33 @@ func parseGetKindsKindInstancesIdResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetKindsKindInstancesIdResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 404:
 		var headers GetKindsKindInstancesIdResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -58789,6 +60369,13 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -58914,6 +60501,33 @@ func parseGetKindsKindInstancesIdViewsViewResponse(rsp *http.Response, abort con
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetKindsKindInstancesIdViewsViewResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 404:
 		var headers GetKindsKindInstancesIdViewsViewResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -59322,6 +60936,12 @@ func parsePostLedgerAmendRateHistoryResponse(rsp *http.Response, abort context.C
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -59514,6 +61134,13 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -59598,6 +61225,33 @@ func parseGetLedgerCheckpointsResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetLedgerCheckpointsResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 413:
 		var headers GetLedgerCheckpointsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -59738,6 +61392,13 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -59822,6 +61483,33 @@ func parseGetLedgerMigrationResponse(rsp *http.Response, abort context.CancelFun
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetLedgerMigrationResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 413:
 		var headers GetLedgerMigrationResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -59969,6 +61657,13 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -60080,6 +61775,33 @@ func parseGetLedgerRateHistoryResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetLedgerRateHistoryResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 413:
 		var headers GetLedgerRateHistoryResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -60220,6 +61942,13 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -60304,6 +62033,33 @@ func parseGetLedgerReconciliationResponse(rsp *http.Response, abort context.Canc
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetLedgerReconciliationResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 413:
 		var headers GetLedgerReconciliationResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -60444,6 +62200,13 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -60528,6 +62291,33 @@ func parseGetLedgerTotalsResponse(rsp *http.Response, abort context.CancelFunc) 
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetLedgerTotalsResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 413:
 		var headers GetLedgerTotalsResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -61326,6 +63116,13 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -61491,6 +63288,12 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 				headers.CacheControl = &value
 			}
 		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
+			}
+		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
@@ -61537,6 +63340,33 @@ func parseDeleteOverlaySectionResponse(rsp *http.Response, abort context.CancelF
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers DeleteOverlaySectionResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers DeleteOverlaySectionResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -61922,6 +63752,12 @@ func parsePostPlaneRecordWriteResponse(rsp *http.Response, abort context.CancelF
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
 				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
 			}
 		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
@@ -65289,6 +67125,13 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 404:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -65414,6 +67257,33 @@ func parseGetRecordsResponse(rsp *http.Response, abort context.CancelFunc) (resu
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetRecordsResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 404:
 		var headers GetRecordsResponse404Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -66004,6 +67874,13 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 		}
 		response.JSON413 = &dest
 
+	case isJSON && status.code == 428:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON428 = &dest
+
 	case isJSON && status.code == 429:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -66209,6 +68086,33 @@ func parsePostRestartResponse(rsp *http.Response, abort context.CancelFunc) (res
 			}
 		}
 		response.Headers413 = &headers
+	case status.code == 428:
+		var headers PostRestartResponse428Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers428 = &headers
 	case status.code == 429:
 		var headers PostRestartResponse429Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -66389,6 +68293,13 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -66500,6 +68411,33 @@ func parseGetTrustResponse(rsp *http.Response, abort context.CancelFunc) (result
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetTrustResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 413:
 		var headers GetTrustResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -66877,6 +68815,12 @@ func parsePostTrustApproveResponse(rsp *http.Response, abort context.CancelFunc)
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
 				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
 			}
 		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
@@ -67353,6 +69297,12 @@ func parsePostTrustRevokeResponse(rsp *http.Response, abort context.CancelFunc) 
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
 				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
 			}
 		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
@@ -67958,6 +69908,13 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 		}
 		response.JSON401 = &dest
 
+	case isJSON && status.code == 403:
+		var dest Error
+		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case isJSON && status.code == 413:
 		var dest Error
 		if err := unmarshalJSONResponse(bodyBytes, &dest); err != nil {
@@ -68042,6 +69999,33 @@ func parseGetVerifyResponse(rsp *http.Response, abort context.CancelFunc) (resul
 			}
 		}
 		response.Headers401 = &headers
+	case status.code == 403:
+		var headers GetVerifyResponse403Headers
+		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Client-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XClientRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("X-Request-Id"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-Id", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.XRequestId = &value
+			}
+		}
+		if values := headerSnapshot.Values("traceparent"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "traceparent", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
+				headers.Traceparent = &value
+			}
+		}
+		response.Headers403 = &headers
 	case status.code == 413:
 		var headers GetVerifyResponse413Headers
 		if values := headerSnapshot.Values("Cache-Control"); len(values) > 0 {
@@ -68636,6 +70620,12 @@ func parsePostTermNameApproveResponse(rsp *http.Response, abort context.CancelFu
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", strings.Join(values, ", "), &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err == nil {
 				headers.CacheControl = &value
+			}
+		}
+		if values := headerSnapshot.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err == nil {
+				headers.RetryAfter = &value
 			}
 		}
 		if values := headerSnapshot.Values("X-Client-Request-Id"); len(values) > 0 {

@@ -3,7 +3,7 @@ package busbar
 import "testing"
 
 // This fixture follows the wire response emitted by Admin::info in Engine
-// 1.6.0 at 9e99db22c8c1e9d02b099f3660a2f9749e42fe30.
+// 1.6.0 at 77937db1ec6097faafa3aba884abde658c02cf40.
 const engineInfoBody = `{"version":"1.6.0","api_revision":1,"build":{"auth_modules":["keys"],"hook_plugins":[],"weighted_floor":true},"incarnation":"0123456789abcdef0123456789abcdef","started_at_ms":1793836800123,"config_generation":42,"config_digest":null,"warnings":[{"code":"overlay_ignored","message":"booted with --config-only: the persisted config overlay was not merged; a later reload or apply re-merges it","since_ms":1793836800123}],"readiness":{"ready":true,"reasons":[]},"crypto":{"validated_mode":false,"validation":null}}`
 
 func TestEngine160InfoResponse(t *testing.T) {

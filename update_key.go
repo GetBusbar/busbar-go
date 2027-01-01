@@ -94,6 +94,9 @@ func (r *UpdateKeyReq) UnmarshalJSON(data []byte) error {
 		}
 		switch name {
 		case "enabled":
+			if isJSONNull(raw) {
+				return fmt.Errorf("error reading 'enabled': null is not allowed")
+			}
 			if err := json.Unmarshal(raw, &parsed.Enabled); err != nil {
 				return err
 			}
