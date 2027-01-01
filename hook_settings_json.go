@@ -357,8 +357,10 @@ func mergeSettingsEdit(currentEdit, patchEdit map[string]any) (map[string]any, e
 		edit[key] = value
 	}
 	if patchSet != nil || len(patchRemove) > 0 {
-		set := make(map[string]any, len(currentSet)+len(patchSet))
-		maps.Copy(set, currentSet)
+		set := maps.Clone(currentSet)
+		if set == nil {
+			set = make(map[string]any)
+		}
 		maps.Copy(set, patchSet)
 		for _, name := range patchRemove {
 			delete(set, name)
@@ -370,15 +372,17 @@ func mergeSettingsEdit(currentEdit, patchEdit map[string]any) (map[string]any, e
 		}
 	}
 	if patchSet != nil || patchRemove != nil {
-		remove := make([]string, 0, len(currentRemove)+len(patchRemove))
-		seen := make(map[string]bool, cap(remove))
+		var remove []string
+		seen := make(map[string]bool, len(patchSet))
 		for name := range patchSet {
 			seen[name] = true
 		}
-		for _, name := range append(currentRemove, patchRemove...) {
-			if !seen[name] {
-				remove = append(remove, name)
-				seen[name] = true
+		for _, list := range [][]string{currentRemove, patchRemove} {
+			for _, name := range list {
+				if !seen[name] {
+					remove = append(remove, name)
+					seen[name] = true
+				}
 			}
 		}
 		if len(remove) > 0 || (patchRemove != nil && len(currentRemove) == 0) {
