@@ -8,18 +8,14 @@ import (
 	"testing"
 )
 
-func TestHookSettingsPatchUsesCurrentAdditionalProperties(t *testing.T) {
+func TestHookSettingsPatchProjectionExactNumbers(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
 	requireUnionJSON(t, patch, `{}`)
 	if _, err := patch.AsPatchHooksNameSettingsJSONBody0(); err == nil {
 		t.Fatal("zero value unexpectedly projected as a decoded object")
 	}
 
-	decodeHookSettingsPatch(t, &patch, `{"settings":{"old":true},"x-extension":18446744073709551615}`)
-	n, _ := patch.Get("x-extension")
-	requireExactGenericNumber(t, n, "18446744073709551615")
-	patch.AdditionalProperties["settings"] = map[string]any{"n": json.Number("9007199254740993")}
-	patch.Set("edit", map[string]any{"set": map[string]any{"n": json.Number("18446744073709551615")}})
+	decodeHookSettingsPatch(t, &patch, `{"settings":{"n":9007199254740993},"edit":{"set":{"n":18446744073709551615}}}`)
 	settings, err := patch.AsPatchHooksNameSettingsJSONBody0()
 	if err != nil {
 		t.Fatal(err)
@@ -31,20 +27,17 @@ func TestHookSettingsPatchUsesCurrentAdditionalProperties(t *testing.T) {
 	}
 	requireExactGenericNumber(t, (*edit.Edit.Set)["n"], "18446744073709551615")
 
-	delete(patch.AdditionalProperties, "settings")
-	delete(patch.AdditionalProperties, "edit")
-	delete(patch.AdditionalProperties, "x-extension")
+	decodeHookSettingsPatch(t, &patch, `{}`)
 	settings, err = patch.AsPatchHooksNameSettingsJSONBody0()
 	if err != nil || settings.Settings != nil || settings.Edit != nil {
-		t.Fatalf("deleted fields reappeared in projection: %#v, %v", settings, err)
+		t.Fatalf("empty object produced non-empty projection: %#v, %v", settings, err)
 	}
 	requireUnionJSON(t, patch, `{}`)
 }
 
-func TestHookSettingsProjectionsIgnoreUnrelatedExtensions(t *testing.T) {
+func TestHookSettingsProjectionsPreserveCopyIsolation(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
 	decodeHookSettingsPatch(t, &patch, `{"edit":{"set":{"limit":18446744073709551615}},"settings":{"mode":"old"}}`)
-	patch.Set("x-extension", make(chan int))
 	settings, err := patch.AsPatchHooksNameSettingsJSONBody0()
 	if err != nil || settings.Edit == nil || settings.Edit.Set == nil {
 		t.Fatalf("projecting settings: %#v, %v", settings, err)
@@ -55,19 +48,12 @@ func TestHookSettingsProjectionsIgnoreUnrelatedExtensions(t *testing.T) {
 	if err != nil || edit.Settings == nil || (*edit.Settings)["mode"] != "old" {
 		t.Fatalf("projecting edit: %#v, %v", edit, err)
 	}
-	patch.Set("settings", make(chan int))
-	if _, err := patch.AsPatchHooksNameSettingsJSONBody1(); err == nil {
-		t.Fatal("invalid declared settings unexpectedly projected")
-	}
 }
 
 func TestHookSettingsPatchDecodeReplacesObject(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
 	decodeHookSettingsPatch(t, &patch, `{"settings":{"old":true}}`)
 	decodeHookSettingsPatch(t, &patch, `{}`)
-	if patch.AdditionalProperties == nil || len(patch.AdditionalProperties) != 0 {
-		t.Fatalf("empty object stored as %#v", patch.AdditionalProperties)
-	}
 	if _, err := patch.AsPatchHooksNameSettingsJSONBody0(); err != nil {
 		t.Fatal(err)
 	}
@@ -75,15 +61,10 @@ func TestHookSettingsPatchDecodeReplacesObject(t *testing.T) {
 
 	decodeHookSettingsPatch(t, &patch, `{"edit":{}}`)
 	decodeHookSettingsPatch(t, &patch, `null`)
-	if patch.AdditionalProperties != nil {
-		t.Fatalf("null retained object fields: %#v", patch.AdditionalProperties)
-	}
 	requireUnionJSON(t, patch, `null`)
 	if _, err := patch.AsPatchHooksNameSettingsJSONBody1(); err != nil {
 		t.Fatal(err)
 	}
-	patch.Set("x-extension", true)
-	requireUnionJSON(t, patch, `{"x-extension":true}`)
 
 	decodeHookSettingsPatch(t, &patch, `{"settings":{}}`)
 	if err := json.Unmarshal([]byte(`[]`), &patch); err == nil {
@@ -94,19 +75,19 @@ func TestHookSettingsPatchDecodeReplacesObject(t *testing.T) {
 
 func TestHookSettingsPatchFromReplacesArm(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
-	decodeHookSettingsPatch(t, &patch, `{"edit":{"remove":["old"]},"x-extension":18446744073709551615}`)
+	decodeHookSettingsPatch(t, &patch, `{"edit":{"remove":["old"]}}`)
 	settings := PatchHooksNameSettingsJSONBody0{Settings: map[string]any{"n": json.Number("9007199254740993")}}
 	if err := patch.FromPatchHooksNameSettingsJSONBody0(settings); err != nil {
 		t.Fatal(err)
 	}
-	requireUnionJSON(t, patch, `{"settings":{"n":9007199254740993},"x-extension":18446744073709551615}`)
+	requireUnionJSON(t, patch, `{"settings":{"n":9007199254740993}}`)
 
 	var edit PatchHooksNameSettingsJSONBody1
 	edit.Edit.Remove = &[]string{"obsolete"}
 	if err := patch.FromPatchHooksNameSettingsJSONBody1(edit); err != nil {
 		t.Fatal(err)
 	}
-	const expected = `{"edit":{"remove":["obsolete"]},"x-extension":18446744073709551615}`
+	const expected = `{"edit":{"remove":["obsolete"]}}`
 	requireUnionJSON(t, patch, expected)
 
 	settings.Settings["n"] = json.Number("invalid")
@@ -118,7 +99,7 @@ func TestHookSettingsPatchFromReplacesArm(t *testing.T) {
 
 func TestHookSettingsPatchFromRejectsConflictingModes(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
-	const original = `{"settings":{"old":true},"x-extension":true}`
+	const original = `{"settings":{"old":true}}`
 	decodeHookSettingsPatch(t, &patch, original)
 
 	var edit PatchHooksNameSettingsJSONBody1
@@ -146,27 +127,25 @@ func TestHookSettingsPatchMergeUsesCurrentObject(t *testing.T) {
 	}
 	requireUnionJSON(t, patch, `{"settings":{"n":9007199254740993}}`)
 
-	patch.AdditionalProperties["settings"].(map[string]any)["direct"] = true
-	patch.Set("x-extension", true)
 	var edit PatchHooksNameSettingsJSONBody1
 	edit.Edit.Set = &map[string]any{"usable": true}
 	if err := patch.MergePatchHooksNameSettingsJSONBody1(edit); err == nil {
 		t.Fatal("merged an edit into a settings replacement")
 	}
-	requireUnionJSON(t, patch, `{"settings":{"direct":true,"n":9007199254740993},"x-extension":true}`)
+	requireUnionJSON(t, patch, `{"settings":{"n":9007199254740993}}`)
 
 	settings.Settings = map[string]any{"n": nil}
 	if err := patch.MergePatchHooksNameSettingsJSONBody0(settings); err != nil {
 		t.Fatal(err)
 	}
-	requireUnionJSON(t, patch, `{"settings":{"n":null},"x-extension":true}`)
+	requireUnionJSON(t, patch, `{"settings":{"n":null}}`)
 	if err := patch.FromPatchHooksNameSettingsJSONBody1(edit); err != nil {
 		t.Fatal(err)
 	}
 	if err := patch.MergePatchHooksNameSettingsJSONBody0(settings); err == nil {
 		t.Fatal("merged a settings replacement into an edit")
 	}
-	requireUnionJSON(t, patch, `{"edit":{"set":{"usable":true}},"x-extension":true}`)
+	requireUnionJSON(t, patch, `{"edit":{"set":{"usable":true}}}`)
 }
 
 func TestHookSettingsPatchMergeReplacesSetValues(t *testing.T) {

@@ -123,9 +123,9 @@ func TestCanceledTypedRequestSkipsBodyEncoding(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	// This value reports a JSON error if the builder attempts to encode it.
-	body := PostGroupsJSONRequestBody{AdditionalProperties: map[string]any{"invalid": make(chan int)}}
+	body := PostHooksJSONRequestBody{AdditionalProperties: map[string]any{"invalid": make(chan int)}}
 	client := &Client{Server: "https://example.test/"}
-	if _, err := client.PostGroups(ctx, nil, body); !errors.Is(err, context.Canceled) {
+	if _, err := client.PostHooks(ctx, nil, body); !errors.Is(err, context.Canceled) {
 		t.Fatalf("expected cancellation before encoding the body, got %v", err)
 	}
 }

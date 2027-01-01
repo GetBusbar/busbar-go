@@ -142,6 +142,7 @@ func TestUpdateKeyUnmarshalKeepsValuesOnError(t *testing.T) {
 		`{"enabled":false,"group":1}`,
 		`{"enabled":false,"expirse_at":1793836800}`,
 		`{"group":"new","enabled":"off"}`,
+		`{"group":"new","enabled":null}`,
 	} {
 		enabled := true
 		group := "original"

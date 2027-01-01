@@ -257,10 +257,17 @@ func adaptViewFilters(document any) error {
 			continue
 		}
 		schema, _ := parameter["schema"].(map[string]any)
-		if !schemaHasType(schema, "string") {
-			return fmt.Errorf("GET %s query parameter %q requires a string schema for the repeatable filter override", instanceViewPath, "filter")
+		switch {
+		case schemaHasType(schema, "string"):
+			parameter["schema"] = map[string]any{"type": "array", "items": schema}
+		case schemaHasType(schema, "array"):
+			items, _ := schema["items"].(map[string]any)
+			if !schemaHasType(items, "string") {
+				return fmt.Errorf("GET %s query parameter %q requires a string or string-array schema for the repeatable filter override", instanceViewPath, "filter")
+			}
+		default:
+			return fmt.Errorf("GET %s query parameter %q requires a string or string-array schema for the repeatable filter override", instanceViewPath, "filter")
 		}
-		parameter["schema"] = map[string]any{"type": "array", "items": schema}
 		parameter["style"] = "form"
 		parameter["explode"] = true
 		rewritten++

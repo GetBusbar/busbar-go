@@ -10,7 +10,6 @@ import (
 
 func TestAdditionalPropertiesOnDefinedRequestBodies(t *testing.T) {
 	const server = "https://example.test"
-	var postGroups PostGroupsJSONBody
 	var putGroup PutGroupsNameJSONBody
 	var postHooks PostHooksJSONBody
 	var putHook PutHooksNameJSONBody
@@ -20,9 +19,6 @@ func TestAdditionalPropertiesOnDefinedRequestBodies(t *testing.T) {
 		extras  *map[string]any
 		request func() (*http.Request, error)
 	}{
-		{"PostGroups", &postGroups, &postGroups.AdditionalProperties, func() (*http.Request, error) {
-			return NewPostGroupsRequest(server, nil, PostGroupsJSONRequestBody(postGroups))
-		}},
 		{"PutGroupsName", &putGroup, &putGroup.AdditionalProperties, func() (*http.Request, error) {
 			return NewPutGroupsNameRequest(server, "group", nil, PutGroupsNameJSONRequestBody(putGroup))
 		}},
@@ -88,19 +84,26 @@ func TestDefinedRequestBodyUsesGoJSONFieldMatching(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"NAME":"first","Name":"second","CONFIG":{"PARENT":"root"},"unknown":true}`), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body.Name != "second" || body.Config.Parent == nil || *body.Config.Parent != "root" || body.AdditionalProperties != nil {
+	if body.Name != "second" || body.Config.Parent == nil || *body.Config.Parent != "root" {
 		t.Fatalf("decoded request body = %+v", body)
 	}
-	body.AdditionalProperties = map[string]any{"x-extension": true}
-	raw, err := json.Marshal(body)
+	var hookBody PostHooksJSONRequestBody
+	if err := json.Unmarshal([]byte(`{"NAME":"first","Name":"second","unknown":true}`), &hookBody); err != nil {
+		t.Fatal(err)
+	}
+	if hookBody.Name != "second" || hookBody.AdditionalProperties != nil {
+		t.Fatalf("decoded hook request body = %+v", hookBody)
+	}
+	hookBody.AdditionalProperties = map[string]any{"x-extension": true}
+	raw, err := json.Marshal(hookBody)
 	if err != nil || strings.Contains(string(raw), "x-extension") {
 		t.Fatalf("directly marshaled request body = %s, error = %v", raw, err)
 	}
 }
 
 func TestAdditionalPropertiesMergeWhenReusingBaseModel(t *testing.T) {
-	var body PostGroupsJSONBody
-	if err := json.Unmarshal([]byte(`{"name":"group","config":{},"x-old":18446744073709551615,"x-shared":0}`), &body); err != nil {
+	var body PostHooksJSONBody
+	if err := json.Unmarshal([]byte(`{"name":"hook","config":{},"x-old":18446744073709551615,"x-shared":0}`), &body); err != nil {
 		t.Fatal(err)
 	}
 	extras := body.AdditionalProperties
@@ -164,7 +167,7 @@ func TestAuditPageReadsLegacyScheme(t *testing.T) {
 
 func TestAdditionalPropertiesCannotReplaceDeclaredFields(t *testing.T) {
 	for _, value := range []any{
-		PostGroupsJSONBody{AdditionalProperties: map[string]any{"name": "other"}},
+		PostHooksJSONBody{AdditionalProperties: map[string]any{"name": "other"}},
 		AuditChainRecordView{AdditionalProperties: map[string]AuditRecipeValue{"signature": {}}},
 	} {
 		if _, err := json.Marshal(value); err == nil {

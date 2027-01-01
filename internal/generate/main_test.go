@@ -434,7 +434,8 @@ func TestAdaptViewFiltersFailsClosedOnDrift(t *testing.T) {
 	}{
 		{"missing path", map[string]any{"paths": map[string]any{}}, "found 0"},
 		{"ref parameter", document(map[string]any{"$ref": "#/components/parameters/ViewFilter"}), "found 0"},
-		{"non-string schema", document(filter(map[string]any{"type": "integer"})), "requires a string schema"},
+		{"non-string schema", document(filter(map[string]any{"type": "integer"})), "requires a string"},
+		{"non-string array items", document(filter(map[string]any{"type": "array", "items": map[string]any{"type": "integer"}})), "requires a string"},
 		{"duplicate", document(filter(map[string]any{"type": "string"}), filter(map[string]any{"type": "string"})), "found 2"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -451,6 +452,15 @@ func TestAdaptViewFiltersFailsClosedOnDrift(t *testing.T) {
 	schema, _ := parameter["schema"].(map[string]any)
 	if schema["type"] != "array" || parameter["style"] != "form" || parameter["explode"] != true {
 		t.Fatalf("filter parameter not rewritten to a repeatable array: %v", parameter)
+	}
+
+	nativeArray := filter(map[string]any{"type": "array", "items": map[string]any{"type": "string"}})
+	if err := adaptViewFilters(document(nativeArray)); err != nil {
+		t.Fatal(err)
+	}
+	nativeSchema, _ := nativeArray["schema"].(map[string]any)
+	if nativeSchema["type"] != "array" || nativeArray["style"] != "form" || nativeArray["explode"] != true {
+		t.Fatalf("native array filter parameter not preserved as repeatable array: %v", nativeArray)
 	}
 }
 

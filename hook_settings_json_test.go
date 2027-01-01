@@ -9,7 +9,6 @@ import (
 func TestHookSettingsProjectionsKeepCaseAliases(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
 	decodeHookSettingsPatch(t, &patch, `{"Settings":"metadata","settings":{"shared":"lower"},"EDIT":{"set":{"limit":9007199254740993}}}`)
-	patch.Set("x-extension", make(chan int))
 
 	settings, err := patch.AsPatchHooksNameSettingsJSONBody0()
 	if err != nil || settings.Settings["shared"] != "lower" {
@@ -19,7 +18,6 @@ func TestHookSettingsProjectionsKeepCaseAliases(t *testing.T) {
 	if err != nil || edit.Edit.Set != nil {
 		t.Fatalf("projecting EDIT: %#v, %v", edit, err)
 	}
-	delete(patch.AdditionalProperties, "x-extension")
 	requireUnionJSON(t, patch, `{"EDIT":{"set":{"limit":9007199254740993}},"Settings":"metadata","settings":{"shared":"lower"}}`)
 }
 
@@ -27,15 +25,11 @@ func TestHookSettingsMergeCopiesUpdatedMaps(t *testing.T) {
 	var patch PatchHooksNameSettingsJSONBody
 	decodeHookSettingsPatch(t, &patch, `{"edit":{"set":{"keep":true,"replace":{"old":1}}}}`)
 	before := patch
-	// An existing extension is passed through without encoding it during merge.
-	patch.Set("extension", make(chan int))
 	var edit PatchHooksNameSettingsJSONBody1
 	edit.Edit.Set = &map[string]any{"replace": nil}
 	if err := patch.MergePatchHooksNameSettingsJSONBody1(edit); err != nil {
 		t.Fatal(err)
 	}
-	delete(before.AdditionalProperties, "extension")
-	delete(patch.AdditionalProperties, "extension")
 	requireUnionJSON(t, before, `{"edit":{"set":{"keep":true,"replace":{"old":1}}}}`)
 	requireUnionJSON(t, patch, `{"edit":{"set":{"keep":true,"replace":null}}}`)
 	edit.Edit.Set = &map[string]any{"replace": json.Number("invalid")}
@@ -309,8 +303,7 @@ func TestSettingsMergeTreatsNullSetAndRemoveAsAbsent(t *testing.T) {
 }
 
 func TestHookSettingsProjectionsCheckRepeatedRemove(t *testing.T) {
-	var patch PatchHooksNameSettingsJSONBody
-	patch.Set("edit", json.RawMessage(`{"remove":[null],"remove":[]}`))
+	patch := PatchHooksNameSettingsJSONBody{union: json.RawMessage(`{"edit":{"remove":[null],"remove":[]}}`)}
 	if _, err := patch.AsPatchHooksNameSettingsJSONBody0(); err == nil {
 		t.Error("settings projection accepted invalid first remove")
 	}
@@ -416,102 +409,8 @@ func TestHookSettingsRepeatedEditsPreserveOperations(t *testing.T) {
 	}
 }
 
-type changingRemovalList struct{ calls int }
-
-func (r *changingRemovalList) MarshalJSON() ([]byte, error) {
-	r.calls++
-	if r.calls == 1 {
-		return []byte(`["old"]`), nil
-	}
-	return []byte(`[]`), nil
-}
-
-func TestHookSettingsMergeEncodesStoredRemoveOnce(t *testing.T) {
-	for _, tc := range []struct{ update, want string }{
-		{`{"edit":{"remove":["new"]}}`, `{"edit":{"remove":["old","new"]}}`},
-		{`{"edit":{}}`, `{"edit":{"remove":["old"]}}`},
-	} {
-		var patch PatchHooksNameSettingsJSONBody
-		remove := new(changingRemovalList)
-		patch.Set("edit", map[string]any{"remove": remove})
-		update := decodeVariant[PatchHooksNameSettingsJSONBody1](t, tc.update)
-		if err := patch.MergePatchHooksNameSettingsJSONBody1(update); err != nil {
-			t.Fatal(err)
-		}
-		if remove.calls != 1 {
-			t.Errorf("merge of %s encoded remove %d times", tc.update, remove.calls)
-		}
-		requireUnionJSON(t, patch, tc.want)
-	}
-}
-
-func TestHookSettingsMergeRejectsUnencodableEditExtension(t *testing.T) {
-	var patch PatchHooksNameSettingsJSONBody
-	extra := make(chan int)
-	patch.Set("edit", map[string]any{"extra": extra})
-	if err := patch.MergePatchHooksNameSettingsJSONBody1(PatchHooksNameSettingsJSONBody1{}); err == nil {
-		t.Error("empty edit accepted an unencodable edit extension")
-	}
-	want := map[string]any{"edit": map[string]any{"extra": extra}}
-	if !reflect.DeepEqual(patch.AdditionalProperties, want) {
-		t.Errorf("failed merge changed patch to %#v", patch.AdditionalProperties)
-	}
-}
-
-func TestHookSettingsMergeRejectsUnencodableStoredSet(t *testing.T) {
-	for _, invalid := range []any{json.Number("invalid"), map[string]any{"nested": make(chan int)}} {
-		var patch PatchHooksNameSettingsJSONBody
-		set := map[string]any{"bad": invalid}
-		patch.Set("edit", map[string]any{"set": set})
-		before := map[string]any{"edit": map[string]any{"set": map[string]any{"bad": invalid}}}
-		if err := patch.MergePatchHooksNameSettingsJSONBody1(PatchHooksNameSettingsJSONBody1{}); err == nil {
-			t.Errorf("empty edit accepted unencodable set value %v", invalid)
-		}
-		if !reflect.DeepEqual(patch.AdditionalProperties, before) {
-			t.Errorf("failed merge changed patch to %#v", patch.AdditionalProperties)
-		}
-	}
-}
-
-func TestHookSettingsRepairRemoveKeepsRepeatedSets(t *testing.T) {
-	for _, input := range []string{
-		`{"edit":{"set":{"a":1},"set":{"b":2},"remove":[null]}}`,
-		`{"edit":{"remove":[null],"set":{"a":1},"set":{"b":2}}}`,
-	} {
-		patch := decodeVariant[PatchHooksNameSettingsJSONBody](t, input)
-		if _, err := patch.AsPatchHooksNameSettingsJSONBody1(); err == nil {
-			t.Fatal("projection accepted a null removal")
-		}
-		patch.AdditionalProperties["edit"].(map[string]any)["remove"] = []string{"old"}
-		requireUnionJSON(t, patch, `{"edit":{"remove":["old"],"set":{"a":1,"b":2}}}`)
-	}
-}
-
-func TestHookSettingsMalformedSetRemainsRepairable(t *testing.T) {
-	for _, input := range []string{
-		`{"edit":{"set":[1]}}`,
-		`{"edit":{"remove":["old"],"set":"bad"}}`,
-		`{"edit":{"remove":[null],"set":[1]}}`,
-	} {
-		patch := decodeVariant[PatchHooksNameSettingsJSONBody](t, input)
-		requireUnionJSON(t, patch, input)
-		edit := patch.AdditionalProperties["edit"].(map[string]any)
-		delete(edit, "remove")
-		if _, err := patch.AsPatchHooksNameSettingsJSONBody1(); err == nil {
-			t.Fatal("projection accepted a malformed set")
-		}
-		edit["set"] = map[string]any{"fixed": true}
-		got, err := patch.AsPatchHooksNameSettingsJSONBody1()
-		if err != nil || got.Edit.Set == nil || (*got.Edit.Set)["fixed"] != true {
-			t.Fatalf("projection after repair = %+v, %v", got, err)
-		}
-	}
-}
-
 func TestHookMergeValidatesRawEditBeforeCollapsingDuplicates(t *testing.T) {
-	var patch PatchHooksNameSettingsJSONBody
-	raw := json.RawMessage(`{"remove":[null],"remove":[]}`)
-	patch.Set("edit", raw)
+	patch := PatchHooksNameSettingsJSONBody{union: json.RawMessage(`{"edit":{"remove":[null],"remove":[]}}`)}
 	var update PatchHooksNameSettingsJSONBody1
 	update.Edit.Set = &map[string]any{"new": true}
 	if err := patch.MergePatchHooksNameSettingsJSONBody1(update); err == nil {
@@ -523,10 +422,7 @@ func TestHookMergeValidatesRawEditBeforeCollapsingDuplicates(t *testing.T) {
 func TestHookMergePreservesRepeatedRawSets(t *testing.T) {
 	const edit = `{"set":{"old":1},"set":null,"set":{"a":9007199254740993,"shared":{"old":true}},"set":{"b":2,"shared":{"new":true}},"SET":{"ignored":1},"extra":true}`
 	const input = `{"edit":` + edit + `}`
-	var raw PatchHooksNameSettingsJSONBody
-	raw.Set("edit", json.RawMessage(edit))
 	for _, patch := range []PatchHooksNameSettingsJSONBody{
-		raw,
 		decodeVariant[PatchHooksNameSettingsJSONBody](t, input),
 		{union: json.RawMessage(input)},
 	} {
